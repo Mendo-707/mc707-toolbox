@@ -179,6 +179,8 @@ function recShow() {
     pct = KR.total ? KR.done / KR.total : 0,
     left = KR.done ? ((Date.now() - KR.t0) / KR.done) * (KR.total - KR.done) : 0,
     mins = Math.round(left / 60000);
+  const count = W.ov.querySelector('.kbRecCount');
+  if (count) count.textContent = W.rec.size + ' of ' + count.dataset.all + ' recorded';
   q('.kbRecBar').style.width = Math.round(pct * 100) + '%';
   q('.kbRecPct').textContent = Math.round(pct * 100) + '%';
   q('.kbRecNow').textContent = KR.cur
@@ -246,17 +248,17 @@ function setupSteps() {
       3,
       recd >= all,
       'Record them, to hear them with no MC-707',
-      'With KIT AUDITION loaded and the MC-707’s USB audio set up (Audio), the app plays each instrument and records it, a second or two each. ' +
-        recd +
-        ' of ' +
-        all +
-        ' recorded. The recordings stay in this app on this computer.',
-      el(
-        'button',
-        { type: 'button', class: 'btn' + (KR.on ? ' on' : ''), onclick: recordAll, disabled: !KR.on && !kbLive() },
-        KR.on ? 'Stop' : recd ? 'Record the rest' : 'Record them all'
-      ),
-      recd
+      'With KIT AUDITION loaded and the MC-707’s USB audio set up (Audio), the app plays each instrument and records it, a second or two each. The recordings stay in this app on this computer.',
+      /* (kept up to date while the pass runs: recShow) */
+      el('b', { class: 'kbRecCount', 'data-all': all }, recd + ' of ' + all + ' recorded'),
+      KR.on
+        ? el('small', { class: 'hint' }, 'Recording now: the panel below shows how it is going.')
+        : el(
+            'button',
+            { type: 'button', class: 'btn', onclick: recordAll, disabled: !kbLive() },
+            recd ? 'Record the rest' : 'Record them all'
+          ),
+      recd && !KR.on
         ? el(
             'button',
             {
@@ -266,8 +268,7 @@ function setupSteps() {
             },
             'Clear recordings'
           )
-        : null,
-      el('small', { class: 'hint' }, KR.on ? 'Recording: see below.' : '')
+        : null
     )
   );
 }
