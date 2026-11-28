@@ -197,6 +197,13 @@ MC-707 ignores a new instrument number sent over SysEx (by hand in the editor to
 other settings change. The copied instrument data is not in the kit's SysEx address space (a full
 read of a kit slot only answers where the parameter tables say).
 
+A kit record's key entry (20 bytes at 160 + key × 20) as the factory kits fill it: instrument number u16 at
+0 (the table's numbering, Sound List number − 1; 0 is Off), level 6, pan 8 (signed: the factory toms sit at
+±20), reverb send 10 (kicks 30, the rest 60), mute group 11 (closed and open hats share 1), coarse tune 13
+and fine tune 14 (signed); 3 and 7 hold 0xCD, unused. The update file's instrument table (216-byte
+records, Off first) holds Sound List instruments 1-711 in order, names matching the list (version 1.82).
+The Kit builder (src/ui/kit-data.js) builds kits this way on the update file's INIT KIT.
+
 
 ## Project files (.mpj)
 

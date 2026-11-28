@@ -476,7 +476,8 @@ export async function templateBuilderOpen() {
 }
 
 /* ---------- saving ---------- */
-async function writeFile(file, bytes) {
+/** Save a project file's bytes: where the user picks (the MC-707's drive), else to Downloads. The place, or null. */
+export async function writeFile(file, bytes) {
   if (HOST && HOST.saveBinary) return (await HOST.saveBinary(file, bytes, 'mpj')) || null;
   /* in a browser that can, pick where it goes: the MC-707's drive */
   if (window.showSaveFilePicker) {

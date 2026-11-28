@@ -93,6 +93,16 @@ Open the [web version](https://mendo-707.github.io/mc707-toolbox/), or download 
 
 Empty templates (no sounds), one per layout, are here too: [MC707-Project-Templates.zip](templates/MC707-Project-Templates.zip).
 
+### Kit builder (new, being tested)
+
+**MC-707 › Kit builder** makes a drum kit on the computer from the MC-707's own 700-odd drum instruments, listed by name and grouped (kicks, snares, hats, cymbals, toms, percussion, effects) with search:
+
+- **Pads:** 16 pads laid out as on the MC-707. Double-click an instrument (or drag it) onto a pad, then set its level, pan, reverb send, tuning and choke group (hats cut each other off by themselves). Start from any kit in your sounds, factory kits included.
+- **Hearing them:** an instrument plays on your MC-707 once the **KIT AUDITION** project is loaded there (the builder saves it; every instrument sits on a key of track 1). Then **Record them all** plays and records each one over USB audio (about half an hour, once), and from then on they play in the app with no MC-707 connected.
+- **Saving:** **Save to my sounds** keeps the kit with your sounds, ready for Scene Mode's drum clips, Save as project and the Template builder. **Save as project file** makes a project with the kit on track 1, clip 1, to load on the MC-707.
+
+The MC-707 doesn't take a new drum instrument over USB, so a kit reaches it in a project file. The instruments are read from your MC-707 update file (MC707_UPA_up.bin) on your computer, and the recordings are made from your own MC-707 and stay on your computer: none of Roland's sounds are in the app.
+
 ### Save as an MC-707 project file
 
 **File › Save as MC-707 project (.mpj)** (also in the MC-707 menu, and Scene Mode's Write menu) turns the song into a project file to copy onto the MC-707's SD card and load there, with no computer: Scene Mode's clips and scenes (or, if it has none, the ones it would make from the song, leaving the song as it is), each clip's notes as Scene Mode writes them over USB, the scene chain (stopping on the last scene), the tempo and a name. It starts from Roland's empty project for your Track setup, names each clip after its pattern, and sets every track to play its clips' sounds (Sound Source CLIP), so each clip carries the tone or factory drum kit you gave it in Scene Mode, written exactly as the MC-707 stores it. Factory kits come in with the factory tones from the MC-707 update file (Sound browser › Grab from). Clips without a sound keep the template's (TR-808 and TR-909 kits, a piano); kits grabbed from the MC-707 or made in the editor, and Pump and other motion, are not in the file yet. Copy the file to the SD card in storage mode (see above) and load it with **PROJECT › LOAD**: it opens on the first scene with the scene chain on, so **PLAY** plays the song. Save the project on the MC-707 to keep any changes you make there.

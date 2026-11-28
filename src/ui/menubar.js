@@ -26,6 +26,7 @@ import { LINKS, openLink } from '../core/version.js';
 import { synthAct, synthViewOpen, synthViewSet } from '../zen/zc-synth.js';
 import { songToClipsOpen } from '../zen/zc-seq.js';
 import { templateBuilderOpen } from './template-builder.js';
+import { kitBuilderOpen } from './kit-builder.js';
 import { tutorialOpen } from './tutorial.js';
 import { backupsOn, backupsOpen } from './backups.js';
 import { saveMpjOpen } from '../scene/save-mpj.js';
@@ -209,6 +210,7 @@ function initMenubar() {
         ['Open an MC-707 project file (.mpj)…', () => mpjPick()],
         ['Save as MC-707 project (.mpj)…', () => saveMpjOpen()],
         ['Template builder…', () => templateBuilderOpen()],
+        ['Kit builder…', () => kitBuilderOpen()],
         0,
         ['Set up your MC-707…', go('#bSetup')],
         ['MIDI and sound…', go('#bMidi')]

@@ -1,0 +1,241 @@
+/* MC-707 › Kit builder (ui/kit-builder.js, kit-browser.js, kit-pads.js) */
+.kbBox {
+  max-width: 1180px;
+  max-height: calc(100vh - 32px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.kbHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kbHead h3 {
+  margin: 0 auto 0 0;
+}
+.kbKitName {
+  width: 190px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.kbSteps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  gap: 8px;
+}
+.kbStep {
+  flex: 1.4;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel2);
+}
+.kbStep:first-child:not(:last-child) {
+  flex: 0.8;
+}
+.kbStep .hint {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.kbStep.done b::after {
+  content: ' ✓';
+  color: #5fd38d;
+}
+.kbRec {
+  display: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--raise);
+  position: relative;
+}
+.kbRec.on {
+  display: block;
+  margin-bottom: 16px;
+}
+.kbRecBar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  border-radius: 3px;
+  background: var(--acc);
+}
+.kbRecTxt {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  white-space: nowrap;
+  color: var(--mute);
+}
+.kbMain {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(0, 1.55fr);
+  gap: 14px;
+  min-height: 0;
+  flex: 1;
+}
+.kbBrowse {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+.kbFind input {
+  width: 100%;
+}
+.kbCats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.kbList {
+  flex: 1;
+  min-height: 240px;
+  max-height: 52vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel2);
+}
+.kbItem {
+  display: grid;
+  grid-template-columns: 34px 1fr auto 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px 3px 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
+  cursor: pointer;
+  font-size: 13px;
+}
+.kbItem:hover,
+.kbItem:focus-visible {
+  background: var(--raise);
+}
+.kbItem.on {
+  background: color-mix(in srgb, var(--acc) 22%, var(--panel2));
+}
+.kbItem.off {
+  opacity: 0.4;
+  cursor: default;
+}
+.kbItem small,
+.kbNo {
+  color: var(--mute);
+  font-size: 11px;
+}
+.kbItem.rec .kbNo::after {
+  content: ' ●';
+  color: var(--acc);
+}
+.kbPut {
+  padding: 0 6px;
+}
+.kbRight {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.kbPads {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+}
+.kbPad {
+  --h: 210;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid hsl(var(--h) 60% 50% / 55%);
+  background: linear-gradient(160deg, hsl(var(--h) 70% 50% / 28%), hsl(var(--h) 70% 30% / 18%));
+  color: var(--ink);
+  font: inherit;
+  font-size: 11.5px;
+  line-height: 1.15;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+}
+.kbPad span {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+.kbPad small {
+  color: var(--mute);
+  font-weight: 700;
+}
+.kbPad.empty {
+  border-style: dashed;
+  border-color: var(--line);
+  background: transparent;
+  color: var(--mute);
+}
+.kbPad.on {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+.kbPad.drop {
+  outline: 2px dashed var(--acc);
+}
+.kbPanel {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 12px;
+  background: var(--panel2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kbPanelHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kbPadInst {
+  margin-right: auto;
+  font-weight: 600;
+}
+.kbKnobs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+.kbKnob {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+}
+.kbKnob span {
+  color: var(--mute);
+}
+.kbKnob input[type='range'] {
+  width: 100%;
+}
+.kbKnob output {
+  font-variant-numeric: tabular-nums;
+}
+.kbStart {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.kbStart select {
+  flex: 1;
+}

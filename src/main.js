@@ -131,6 +131,9 @@ import { autoConnectAtLaunch, midiFound } from './ui/auto-connect.js';
 import { applyComposed, composeNow } from './scene/compose.js';
 import { TB, tbBytes, templateBuilderOpen } from './ui/template-builder.js';
 import { mpjRead } from './core/mpj-write.js';
+import { KB, kitBuilderOpen } from './ui/kit-builder.js';
+import { PAD_NOTES, auditionAt, auditionBytes, kitBytes } from './ui/kit-data.js';
+import { trimHit } from './ui/kit-record.js';
 import { compose, composer } from './library/compose.js';
 import { mpjBytes, mpjSong } from './scene/save-mpj.js';
 import { backupsOffer } from './ui/backups.js';
@@ -351,6 +354,15 @@ PROJ.t = projTitle;
     mpj: { open: mpjOpen, read: readMpj, loopAudio, song: mpjSong, bytes: mpjBytes },
     compose: { compose, composer, apply: applyComposed, now: composeNow },
     tpl: { TB, bytes: tbBytes, open: templateBuilderOpen, read: mpjRead },
+    kit: {
+      KB,
+      open: kitBuilderOpen,
+      bytes: kitBytes,
+      audition: auditionBytes,
+      at: auditionAt,
+      trim: trimHit,
+      PAD_NOTES
+    },
     get S() {
       return S;
     },

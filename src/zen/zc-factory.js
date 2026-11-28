@@ -371,6 +371,28 @@ export function fwKits(b) {
   return out;
 }
 /**
+ * For the Kit builder: every drum instrument in an update file (the whole table, 216 bytes each, number 0
+ * Off) and the INIT KIT record to build kits on, or null when the file has neither. A kit's keys hold
+ * instruments by table number; a project keeps a copy of each key's instrument (fwKitBytes).
+ * @param {Uint8Array} b
+ * @returns {{base: Uint8Array, table: Uint8Array, count: number} | null}
+ */
+export function fwDrumSet(b) {
+  let init = -1;
+  for (let o = 0; o + KIT_REC <= b.length; o += 4)
+    if (b[o] === 73 && nameAt(b, o) === 'INIT KIT' && looksLikeKit(b, o)) {
+      init = o;
+      break;
+    }
+  if (init < 0) return null;
+  /* the table: from Off, as many printable records as follow */
+  const at = instTable(b, 64);
+  if (at < 0) return null;
+  let count = 0;
+  while (at + (count + 1) * INST_REC <= b.length && printable(b, at + count * INST_REC)) count++;
+  return { base: b.slice(init, init + KIT_REC), table: b.slice(at, at + count * INST_REC), count };
+}
+/**
  * A factory kit's bytes for a project: its record and its 88 keys' instruments one after another, or null
  * when mpj is not a whole kit.
  * @returns {{rec: Uint8Array, keys: Uint8Array} | null}
