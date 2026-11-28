@@ -390,7 +390,18 @@ export function fwDrumSet(b) {
   if (at < 0) return null;
   let count = 0;
   while (at + (count + 1) * INST_REC <= b.length && printable(b, at + count * INST_REC)) count++;
-  return { base: b.slice(init, init + KIT_REC), table: b.slice(at, at + count * INST_REC), count };
+  /* the newest instruments (the Sound List's last few, 712-716 in version 1.82) are in a short table of their
+     own after the kits: Off, them, then INIT INST. They follow the main table's numbers. */
+  const more = [];
+  for (let o = init + KIT_REC; o + INST_REC * 2 <= b.length && o < init + KIT_REC + 0x8000; o += 4) {
+    if (nameAt(b, o) !== 'Off' || o === at || !printable(b, o + INST_REC)) continue;
+    for (let p = o + INST_REC; printable(b, p) && nameAt(b, p) !== 'INIT INST'; p += INST_REC) more.push(p);
+    break;
+  }
+  const table = new Uint8Array((count + more.length) * INST_REC);
+  table.set(b.subarray(at, at + count * INST_REC));
+  more.forEach((p, i) => table.set(b.subarray(p, p + INST_REC), (count + i) * INST_REC));
+  return { base: b.slice(init, init + KIT_REC), table, count: count + more.length };
 }
 /**
  * A factory kit's bytes for a project: its record and its 88 keys' instruments one after another, or null

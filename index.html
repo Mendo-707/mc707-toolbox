@@ -9979,29 +9979,6 @@ body[data-mode='scene'] #scene {
 }
 .kbRec {
   display: none;
-  width: 100%;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--raise);
-  position: relative;
-}
-.kbRec.on {
-  display: block;
-  margin-bottom: 16px;
-}
-.kbRecBar {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 0;
-  border-radius: 3px;
-  background: var(--acc);
-}
-.kbRecTxt {
-  position: absolute;
-  top: 8px;
-  left: 0;
-  white-space: nowrap;
-  color: var(--mute);
 }
 .kbMain {
   display: grid;
@@ -10048,7 +10025,7 @@ body[data-mode='scene'] #scene {
   background: var(--raise);
 }
 .kbItem.on {
-  background: color-mix(in srgb, var(--acc) 22%, var(--panel2));
+  background: color-mix(in srgb, var(--hot) 22%, var(--panel2));
 }
 .kbItem.off {
   opacity: 0.4;
@@ -10061,7 +10038,7 @@ body[data-mode='scene'] #scene {
 }
 .kbItem.rec .kbNo::after {
   content: ' ●';
-  color: var(--acc);
+  color: var(--hot);
 }
 .kbPut {
   padding: 0 6px;
@@ -10114,11 +10091,11 @@ body[data-mode='scene'] #scene {
   color: var(--mute);
 }
 .kbPad.on {
-  outline: 2px solid var(--acc);
+  outline: 2px solid var(--hot);
   outline-offset: 1px;
 }
 .kbPad.drop {
-  outline: 2px dashed var(--acc);
+  outline: 2px dashed var(--hot);
 }
 .kbPanel {
   border: 1px solid var(--line);
@@ -10167,6 +10144,66 @@ body[data-mode='scene'] #scene {
 }
 .kbStart select {
   flex: 1;
+}
+/* the recording pass */
+.kbRec.on {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: auto;
+  padding: 10px 12px;
+  margin: 0;
+  border: 1px solid color-mix(in srgb, #5fd38d 45%, var(--line));
+  border-radius: 9px;
+  background: var(--panel2);
+}
+.kbRecTop,
+.kbRecFoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.kbRecNow {
+  margin-right: auto;
+}
+.kbRecPct {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.kbRecTrack {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--raise);
+  overflow: hidden;
+}
+.kbRec .kbRecBar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: #5fd38d;
+  transition: width 0.3s;
+}
+.kbRecStat {
+  margin-right: auto;
+  color: var(--mute);
+}
+.kbRecLvl {
+  width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--raise);
+  overflow: hidden;
+}
+.kbRecLvl i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #5fd38d;
+  transition: width 0.15s;
+}
+.kbRecLvl i.low {
+  background: var(--hot);
 }
 </style>
     <style>
@@ -32722,7 +32759,16 @@ html.os-darwin.native-menu #menubar .mproj {
     if (at2 < 0) return null;
     let count = 0;
     while (at2 + (count + 1) * INST_REC <= b.length && printable(b, at2 + count * INST_REC)) count++;
-    return { base: b.slice(init2, init2 + KIT_REC), table: b.slice(at2, at2 + count * INST_REC), count };
+    const more2 = [];
+    for (let o = init2 + KIT_REC; o + INST_REC * 2 <= b.length && o < init2 + KIT_REC + 32768; o += 4) {
+      if (nameAt(b, o) !== "Off" || o === at2 || !printable(b, o + INST_REC)) continue;
+      for (let p = o + INST_REC; printable(b, p) && nameAt(b, p) !== "INIT INST"; p += INST_REC) more2.push(p);
+      break;
+    }
+    const table = new Uint8Array((count + more2.length) * INST_REC);
+    table.set(b.subarray(at2, at2 + count * INST_REC));
+    more2.forEach((p, i) => table.set(b.subarray(p, p + INST_REC), (count + i) * INST_REC));
+    return { base: b.slice(init2, init2 + KIT_REC), table, count: count + more2.length };
   }
   function fwKitBytes(mpj) {
     try {
@@ -73656,7 +73702,21 @@ html.os-darwin.native-menu #menubar .mproj {
   var kbSetPut = (set2) => req("set", "readwrite", (s) => s.put(set2, "set"));
   var kbRecGet = (no) => req("rec", "readonly", (s) => s.get(no)).then((x) => x || null);
   var kbRecPut = (no, rec) => req("rec", "readwrite", (s) => s.put(rec, no));
-  var kbRecKeys = () => req("rec", "readonly", (s) => s.getAllKeys()).then((k2) => new Set(k2 || []));
+  async function kbRecKeys() {
+    const d = await db2();
+    return new Promise((ok, no) => {
+      const out2 = /* @__PURE__ */ new Set(), t = d.transaction("rec", "readwrite"), r = t.objectStore("rec").openCursor();
+      r.onsuccess = () => {
+        const c = r.result;
+        if (!c) return;
+        if (c.value && c.value.silent) c.delete();
+        else out2.add(c.key);
+        c.continue();
+      };
+      t.oncomplete = () => ok(out2);
+      t.onerror = () => no(t.error);
+    });
+  }
   var kbRecClear = () => req("rec", "readwrite", (s) => s.clear());
   var b642 = (u) => {
     let s = "";
@@ -73725,7 +73785,7 @@ html.os-darwin.native-menu #menubar .mproj {
   }
 
   // src/ui/kit-record.js
-  var KR = { on: false, stop: false, done: 0, total: 0, name: "" };
+  var KR = { on: false, stop: false, done: 0, total: 0, made: 0, silent: 0, cur: 0, t0: 0, peak: 0, error: "" };
   var sleep2 = (ms) => new Promise((r) => setTimeout(r, ms));
   var ch = () => Math.max(0, (S.tracks[0].ch || 1) - 1);
   var onClip = -1;
@@ -73837,14 +73897,27 @@ html.os-darwin.native-menu #menubar .mproj {
     };
     AUDREC.sinks.push(sk);
     capAttachOne(def2.cap);
-    Object.assign(KR, { on: true, stop: false, done: 0, total: list3.length });
+    Object.assign(KR, {
+      on: true,
+      stop: false,
+      done: 0,
+      total: list3.length,
+      made: 0,
+      silent: 0,
+      cur: 0,
+      peak: 0,
+      error: ""
+    });
+    KR.t0 = Date.now();
+    if (progress) progress();
     let made3 = 0, silent = 0;
     try {
       for (const no of list3) {
         if (KR.stop) break;
         const at2 = auditionAt(set2, no);
         if (!at2) continue;
-        KR.name = String(no);
+        KR.cur = no;
+        if (progress) progress();
         buf = null;
         const t = await mcHit(at2, 110);
         buf = new Float32Array(Math.round(sr * (MAX_S + TAIL_S + 0.1)));
@@ -73856,12 +73929,21 @@ html.os-darwin.native-menu #menubar .mproj {
           if (loud >= 0 ? got - loud > sr * TAIL_S : got > sr * 0.8) break;
         }
         const pcm = trimHit(buf.subarray(0, got), sr);
-        await kbRecPut(no, pcm ? { sr, pcm } : { sr, pcm: new Int16Array(0), silent: true });
-        cache.delete(no);
-        if (pcm) made3++;
-        else silent++;
+        let pk2 = 0;
+        for (let i = 0; i < got; i++) pk2 = Math.max(pk2, Math.abs(buf[i]));
+        KR.peak = pk2;
+        if (pcm) {
+          await kbRecPut(no, { sr, pcm });
+          cache.delete(no);
+          made3++;
+        } else silent++;
+        Object.assign(KR, { made: made3, silent });
         KR.done++;
-        if (progress) progress();
+        if (progress) progress(pcm ? no : 0);
+        if (!made3 && silent >= 8) {
+          KR.error = "Nothing came in from the MC-707. Check KIT AUDITION is loaded, track 1 is not muted, and the USB audio is set up in Audio.";
+          break;
+        }
       }
     } finally {
       buf = null;
@@ -73870,7 +73952,7 @@ html.os-darwin.native-menu #menubar .mproj {
       KR.on = false;
       if (progress) progress();
     }
-    return { made: made3, silent };
+    return { made: made3, silent, error: KR.error || void 0 };
   }
 
   // src/ui/kit-browser.js
@@ -74214,12 +74296,15 @@ html.os-darwin.native-menu #menubar .mproj {
     const list3 = [];
     for (let n = 2; n <= W2.set.count; n++) if (!W2.rec.has(n)) list3.push(n);
     if (!list3.length) return toast("Every instrument is recorded");
-    render3();
-    const r = await kbRecordAll(W2.set, list3, () => {
-      const bar2 = W2.ov && W2.ov.querySelector(".kbRecBar");
-      if (bar2) bar2.style.width = Math.round(KR.done / Math.max(1, KR.total) * 100) + "%";
-      const t = W2.ov && W2.ov.querySelector(".kbRecTxt");
-      if (t) t.textContent = "Recording " + KR.done + " of " + KR.total + "… (Stop to pause; it carries on later)";
+    let shown5 = false;
+    const r = await kbRecordAll(W2.set, list3, (got) => {
+      if (!shown5 && KR.on) shown5 = true, render3();
+      if (got) {
+        W2.rec.add(got);
+        const row2 = W2.ov && W2.ov.querySelector('.kbItem[data-no="' + got + '"]');
+        if (row2) row2.classList.add("rec");
+      }
+      recShow();
     });
     W2.rec = await kbRecKeys();
     if (r.error) toast(r.error);
@@ -74228,6 +74313,19 @@ html.os-darwin.native-menu #menubar .mproj {
         "Recorded " + r.made + " instruments" + (r.silent ? " (" + r.silent + " made no sound: is KIT AUDITION loaded?)" : "")
       );
     render3();
+  }
+  function recShow() {
+    const box = W2.ov && W2.ov.querySelector(".kbRec");
+    if (!box) return;
+    box.classList.toggle("on", KR.on);
+    const q = (s) => box.querySelector(s), pct = KR.total ? KR.done / KR.total : 0, left = KR.done ? (Date.now() - KR.t0) / KR.done * (KR.total - KR.done) : 0, mins = Math.round(left / 6e4);
+    q(".kbRecBar").style.width = Math.round(pct * 100) + "%";
+    q(".kbRecPct").textContent = Math.round(pct * 100) + "%";
+    q(".kbRecNow").textContent = KR.cur ? "Recording " + (KR.done + 1) + " of " + KR.total + ": " + drumInst(KR.cur).name : "Starting…";
+    q(".kbRecStat").textContent = KR.made + " recorded" + (KR.silent ? " · " + KR.silent + " silent (tried again next time)" : "") + (KR.done >= 3 ? " · about " + (mins < 1 ? "a minute" : mins + " min") + " left" : "");
+    const m = q(".kbRecLvl i");
+    m.style.width = Math.min(100, Math.round(Math.sqrt(KR.peak) * 100)) + "%";
+    m.classList.toggle("low", KR.done > 0 && KR.peak < 2e-3);
   }
   function setupSteps() {
     const set2 = W2.set, recd = [...W2.rec].length, step = (n, done3, title, text2, ...btns) => el(
@@ -74257,7 +74355,7 @@ html.os-darwin.native-menu #menubar .mproj {
         1,
         true,
         "Update file read",
-        all + " drum instruments" + (set2.from ? ", from " + set2.from : "") + ".",
+        all + " drum instruments" + (set2.from ? ", from " + set2.from : "") + "." + (set2.count < drumInstCount() ? " Read it again to add the newest " + (drumInstCount() - set2.count) + "." : ""),
         el("button", { type: "button", class: "btn sm", onclick: readUpdate }, "Read another…")
       ),
       step(
@@ -74286,12 +74384,7 @@ html.os-darwin.native-menu #menubar .mproj {
           },
           "Clear recordings"
         ) : null,
-        el(
-          "div",
-          { class: "kbRec" + (KR.on ? " on" : "") },
-          el("i", { class: "kbRecBar" }),
-          el("small", { class: "kbRecTxt" })
-        )
+        el("small", { class: "hint" }, KR.on ? "Recording: see below." : "")
       )
     );
   }
@@ -74339,6 +74432,25 @@ html.os-darwin.native-menu #menubar .mproj {
         el("button", { type: "button", class: "btn", "aria-label": "Close", onclick: close }, "✕")
       ),
       setupSteps(),
+      /* the recording pass, while it runs */
+      el(
+        "div",
+        { class: "kbRec" + (KR.on ? " on" : ""), role: "status", "aria-live": "polite" },
+        el(
+          "div",
+          { class: "kbRecTop" },
+          el("b", { class: "kbRecNow" }),
+          el("span", { class: "kbRecPct" }),
+          el("button", { type: "button", class: "btn sm", onclick: () => KR.stop = true }, "Stop")
+        ),
+        el("div", { class: "kbRecTrack" }, el("i", { class: "kbRecBar" })),
+        el(
+          "div",
+          { class: "kbRecFoot" },
+          el("small", { class: "kbRecStat" }),
+          el("span", { class: "kbRecLvl", title: "How loud the last one came in" }, el("i"))
+        )
+      ),
       set2 ? el(
         "div",
         { class: "kbMain" },
@@ -74369,6 +74481,7 @@ html.os-darwin.native-menu #menubar .mproj {
     );
     ov.textContent = "";
     ov.append(box);
+    recShow();
   }
   function loadKit(e) {
     try {
@@ -77787,6 +77900,7 @@ html.os-darwin.native-menu #menubar .mproj {
       tpl: { TB, bytes: tbBytes, open: templateBuilderOpen, read: mpjRead },
       kit: {
         KB,
+        KR,
         open: kitBuilderOpen,
         bytes: kitBytes,
         audition: auditionBytes,

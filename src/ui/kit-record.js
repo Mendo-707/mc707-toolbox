@@ -11,7 +11,9 @@ import { AUDREC, capAttachOne, capDetach, capOpen } from '../services/audio-capt
 import { grabDef } from './grabber.js';
 import { auditionAt, kbRecGet, kbRecPut } from './kit-data.js';
 
-export const KR = { on: false, stop: false, done: 0, total: 0, name: '' };
+/** The recording pass: on, stop (asked to), done of total, made (with sound), silent, cur (the number
+    playing), t0 (when it started, ms), peak (the last hit's), error. */
+export const KR = { on: false, stop: false, done: 0, total: 0, made: 0, silent: 0, cur: 0, t0: 0, peak: 0, error: '' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 /* track 1's channel on the MC-707 (the audition project's drum track), and the clip it is on */
 const ch = () => Math.max(0, (S.tracks[0].ch || 1) - 1);
@@ -152,7 +154,19 @@ export async function kbRecordAll(set, list, progress) {
   };
   AUDREC.sinks.push(sk);
   capAttachOne(def.cap);
-  Object.assign(KR, { on: true, stop: false, done: 0, total: list.length });
+  Object.assign(KR, {
+    on: true,
+    stop: false,
+    done: 0,
+    total: list.length,
+    made: 0,
+    silent: 0,
+    cur: 0,
+    peak: 0,
+    error: ''
+  });
+  KR.t0 = Date.now();
+  if (progress) progress();
   let made = 0,
     silent = 0;
   try {
@@ -160,7 +174,8 @@ export async function kbRecordAll(set, list, progress) {
       if (KR.stop) break;
       const at = auditionAt(set, no);
       if (!at) continue;
-      KR.name = String(no);
+      KR.cur = no;
+      if (progress) progress();
       buf = null;
       const t = await mcHit(at, 110);
       /* collect from just before the note, for the longest a hit may ring */
@@ -174,12 +189,24 @@ export async function kbRecordAll(set, list, progress) {
         if (loud >= 0 ? got - loud > sr * TAIL_S : got > sr * 0.8) break;
       }
       const pcm = trimHit(buf.subarray(0, got), sr);
-      await kbRecPut(no, pcm ? { sr, pcm } : { sr, pcm: new Int16Array(0), silent: true });
-      cache.delete(no);
-      if (pcm) made++;
-      else silent++;
+      let pk = 0;
+      for (let i = 0; i < got; i++) pk = Math.max(pk, Math.abs(buf[i]));
+      KR.peak = pk;
+      /* (a silent one is not kept: the next pass tries it again) */
+      if (pcm) {
+        await kbRecPut(no, { sr, pcm });
+        cache.delete(no);
+        made++;
+      } else silent++;
+      Object.assign(KR, { made, silent });
       KR.done++;
-      if (progress) progress();
+      if (progress) progress(pcm ? no : 0);
+      /* nothing at all from the first ones: the wrong project, or no audio coming in */
+      if (!made && silent >= 8) {
+        KR.error =
+          'Nothing came in from the MC-707. Check KIT AUDITION is loaded, track 1 is not muted, and the USB audio is set up in Audio.';
+        break;
+      }
     }
   } finally {
     buf = null;
@@ -188,5 +215,5 @@ export async function kbRecordAll(set, list, progress) {
     KR.on = false;
     if (progress) progress();
   }
-  return { made, silent };
+  return { made, silent, error: KR.error || undefined };
 }

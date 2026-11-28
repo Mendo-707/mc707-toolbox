@@ -133,7 +133,7 @@ import { TB, tbBytes, templateBuilderOpen } from './ui/template-builder.js';
 import { mpjRead } from './core/mpj-write.js';
 import { KB, kitBuilderOpen } from './ui/kit-builder.js';
 import { PAD_NOTES, auditionAt, auditionBytes, kitBytes } from './ui/kit-data.js';
-import { trimHit } from './ui/kit-record.js';
+import { KR, trimHit } from './ui/kit-record.js';
 import { compose, composer } from './library/compose.js';
 import { mpjBytes, mpjSong } from './scene/save-mpj.js';
 import { backupsOffer } from './ui/backups.js';
@@ -356,6 +356,7 @@ PROJ.t = projTitle;
     tpl: { TB, bytes: tbBytes, open: templateBuilderOpen, read: mpjRead },
     kit: {
       KB,
+      KR,
       open: kitBuilderOpen,
       bytes: kitBytes,
       audition: auditionBytes,

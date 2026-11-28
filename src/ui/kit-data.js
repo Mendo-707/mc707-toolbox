@@ -56,8 +56,25 @@ export const kbSetPut = set => req('set', 'readwrite', s => s.put(set, 'set'));
 /** A recording of instrument no: {sr, pcm: Int16Array (mono)}, or null. */
 export const kbRecGet = no => req('rec', 'readonly', s => s.get(no)).then(x => x || null);
 export const kbRecPut = (no, rec) => req('rec', 'readwrite', s => s.put(rec, no));
-/** The instrument numbers that have a recording. */
-export const kbRecKeys = () => req('rec', 'readonly', s => s.getAllKeys()).then(k => new Set(k || []));
+/** The instrument numbers that have a recording (one kept as silent by an earlier version is dropped, to be
+    recorded again). */
+export async function kbRecKeys() {
+  const d = await db();
+  return new Promise((ok, no) => {
+    const out = new Set(),
+      t = d.transaction('rec', 'readwrite'),
+      r = t.objectStore('rec').openCursor();
+    r.onsuccess = () => {
+      const c = r.result;
+      if (!c) return;
+      if (c.value && c.value.silent) c.delete();
+      else out.add(c.key);
+      c.continue();
+    };
+    t.oncomplete = () => ok(out);
+    t.onerror = () => no(t.error);
+  });
+}
 export const kbRecClear = () => req('rec', 'readwrite', s => s.clear());
 
 /* ---------- kits ---------- */

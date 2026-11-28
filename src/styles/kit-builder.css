@@ -50,29 +50,6 @@
 }
 .kbRec {
   display: none;
-  width: 100%;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--raise);
-  position: relative;
-}
-.kbRec.on {
-  display: block;
-  margin-bottom: 16px;
-}
-.kbRecBar {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 0;
-  border-radius: 3px;
-  background: var(--acc);
-}
-.kbRecTxt {
-  position: absolute;
-  top: 8px;
-  left: 0;
-  white-space: nowrap;
-  color: var(--mute);
 }
 .kbMain {
   display: grid;
@@ -119,7 +96,7 @@
   background: var(--raise);
 }
 .kbItem.on {
-  background: color-mix(in srgb, var(--acc) 22%, var(--panel2));
+  background: color-mix(in srgb, var(--hot) 22%, var(--panel2));
 }
 .kbItem.off {
   opacity: 0.4;
@@ -132,7 +109,7 @@
 }
 .kbItem.rec .kbNo::after {
   content: ' ●';
-  color: var(--acc);
+  color: var(--hot);
 }
 .kbPut {
   padding: 0 6px;
@@ -185,11 +162,11 @@
   color: var(--mute);
 }
 .kbPad.on {
-  outline: 2px solid var(--acc);
+  outline: 2px solid var(--hot);
   outline-offset: 1px;
 }
 .kbPad.drop {
-  outline: 2px dashed var(--acc);
+  outline: 2px dashed var(--hot);
 }
 .kbPanel {
   border: 1px solid var(--line);
@@ -238,4 +215,64 @@
 }
 .kbStart select {
   flex: 1;
+}
+/* the recording pass */
+.kbRec.on {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: auto;
+  padding: 10px 12px;
+  margin: 0;
+  border: 1px solid color-mix(in srgb, #5fd38d 45%, var(--line));
+  border-radius: 9px;
+  background: var(--panel2);
+}
+.kbRecTop,
+.kbRecFoot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.kbRecNow {
+  margin-right: auto;
+}
+.kbRecPct {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.kbRecTrack {
+  position: relative;
+  height: 10px;
+  border-radius: 5px;
+  background: var(--raise);
+  overflow: hidden;
+}
+.kbRec .kbRecBar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0;
+  background: #5fd38d;
+  transition: width 0.3s;
+}
+.kbRecStat {
+  margin-right: auto;
+  color: var(--mute);
+}
+.kbRecLvl {
+  width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--raise);
+  overflow: hidden;
+}
+.kbRecLvl i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #5fd38d;
+  transition: width 0.15s;
+}
+.kbRecLvl i.low {
+  background: var(--hot);
 }

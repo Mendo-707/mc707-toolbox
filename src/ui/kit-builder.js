@@ -11,7 +11,7 @@
 import { el, toast } from '../core/dom.js';
 import { mpjBlank, mpjFill } from '../core/mpj-write.js';
 import { fwDrumSet } from '../zen/zc-factory.js';
-import { drumInst } from '../zen/zc-drum-insts.js';
+import { drumInst, drumInstCount } from '../zen/zc-drum-insts.js';
 import { newSound } from '../zen/zc-tone.js';
 import { ZS, soundAddMany, soundsLoad } from '../zen/zc-sounds.js';
 import { writeFile } from './template-builder.js';
@@ -147,12 +147,16 @@ async function recordAll() {
   const list = [];
   for (let n = 2; n <= W.set.count; n++) if (!W.rec.has(n)) list.push(n);
   if (!list.length) return toast('Every instrument is recorded');
-  render();
-  const r = await kbRecordAll(W.set, list, () => {
-    const bar = W.ov && W.ov.querySelector('.kbRecBar');
-    if (bar) bar.style.width = Math.round((KR.done / Math.max(1, KR.total)) * 100) + '%';
-    const t = W.ov && W.ov.querySelector('.kbRecTxt');
-    if (t) t.textContent = 'Recording ' + KR.done + ' of ' + KR.total + '… (Stop to pause; it carries on later)';
+  let shown = false;
+  const r = await kbRecordAll(W.set, list, got => {
+    /* the panel appears once the pass has started, then only its numbers change */
+    if (!shown && KR.on) ((shown = true), render());
+    if (got) {
+      W.rec.add(got);
+      const row = W.ov && W.ov.querySelector('.kbItem[data-no="' + got + '"]');
+      if (row) row.classList.add('rec');
+    }
+    recShow();
   });
   W.rec = await kbRecKeys();
   if (r.error) toast(r.error);
@@ -164,6 +168,30 @@ async function recordAll() {
         (r.silent ? ' (' + r.silent + ' made no sound: is KIT AUDITION loaded?)' : '')
     );
   render();
+}
+
+/* the recording panel's numbers: how far, what is playing, how it is going, how long is left */
+function recShow() {
+  const box = W.ov && W.ov.querySelector('.kbRec');
+  if (!box) return;
+  box.classList.toggle('on', KR.on);
+  const q = s => box.querySelector(s),
+    pct = KR.total ? KR.done / KR.total : 0,
+    left = KR.done ? ((Date.now() - KR.t0) / KR.done) * (KR.total - KR.done) : 0,
+    mins = Math.round(left / 60000);
+  q('.kbRecBar').style.width = Math.round(pct * 100) + '%';
+  q('.kbRecPct').textContent = Math.round(pct * 100) + '%';
+  q('.kbRecNow').textContent = KR.cur
+    ? 'Recording ' + (KR.done + 1) + ' of ' + KR.total + ': ' + drumInst(KR.cur).name
+    : 'Starting…';
+  q('.kbRecStat').textContent =
+    KR.made +
+    ' recorded' +
+    (KR.silent ? ' · ' + KR.silent + ' silent (tried again next time)' : '') +
+    (KR.done >= 3 ? ' · about ' + (mins < 1 ? 'a minute' : mins + ' min') + ' left' : '');
+  const m = q('.kbRecLvl i');
+  m.style.width = Math.min(100, Math.round(Math.sqrt(KR.peak) * 100)) + '%';
+  m.classList.toggle('low', KR.done > 0 && KR.peak < 0.002);
 }
 
 /* ---------- the window ---------- */
@@ -198,7 +226,11 @@ function setupSteps() {
       1,
       true,
       'Update file read',
-      all + ' drum instruments' + (set.from ? ', from ' + set.from : '') + '.',
+      all +
+        ' drum instruments' +
+        (set.from ? ', from ' + set.from : '') +
+        '.' +
+        (set.count < drumInstCount() ? ' Read it again to add the newest ' + (drumInstCount() - set.count) + '.' : ''),
       el('button', { type: 'button', class: 'btn sm', onclick: readUpdate }, 'Read another…')
     ),
     step(
@@ -235,12 +267,7 @@ function setupSteps() {
             'Clear recordings'
           )
         : null,
-      el(
-        'div',
-        { class: 'kbRec' + (KR.on ? ' on' : '') },
-        el('i', { class: 'kbRecBar' }),
-        el('small', { class: 'kbRecTxt' })
-      )
+      el('small', { class: 'hint' }, KR.on ? 'Recording: see below.' : '')
     )
   );
 }
@@ -288,6 +315,25 @@ function render() {
       el('button', { type: 'button', class: 'btn', 'aria-label': 'Close', onclick: close }, '✕')
     ),
     setupSteps(),
+    /* the recording pass, while it runs */
+    el(
+      'div',
+      { class: 'kbRec' + (KR.on ? ' on' : ''), role: 'status', 'aria-live': 'polite' },
+      el(
+        'div',
+        { class: 'kbRecTop' },
+        el('b', { class: 'kbRecNow' }),
+        el('span', { class: 'kbRecPct' }),
+        el('button', { type: 'button', class: 'btn sm', onclick: () => (KR.stop = true) }, 'Stop')
+      ),
+      el('div', { class: 'kbRecTrack' }, el('i', { class: 'kbRecBar' })),
+      el(
+        'div',
+        { class: 'kbRecFoot' },
+        el('small', { class: 'kbRecStat' }),
+        el('span', { class: 'kbRecLvl', title: 'How loud the last one came in' }, el('i'))
+      )
+    ),
     set
       ? el(
           'div',
@@ -320,6 +366,7 @@ function render() {
   );
   ov.textContent = '';
   ov.append(box);
+  recShow();
 }
 /* start from a kit in your sounds (a factory kit, or one made here): its pads' instruments and settings */
 function loadKit(e) {
