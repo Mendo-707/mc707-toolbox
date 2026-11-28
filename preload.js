@@ -16,7 +16,10 @@ contextBridge.exposeInMainWorld('toolbox', {
   backupFolder: () => ipcRenderer.invoke('backup-folder'),
   openFolder: (kind) => ipcRenderer.invoke('open-folder', kind),
   chooseFolder: (kind) => ipcRenderer.invoke('choose-folder', kind),
-  saveRecording: (files, sub) => ipcRenderer.invoke('save-recording', files, sub),
+  // files [{name, data}] into the recordings folder (kind 'drums': the Kit builder's), in folder sub
+  saveRecording: (files, sub, kind) => ipcRenderer.invoke('save-recording', files, sub, kind),
+  // where a folder is: 'recordings', 'drums' or 'projects'
+  folderPath: (kind) => ipcRenderer.invoke('folder-path', kind),
   toggleFullScreen: () => ipcRenderer.invoke('toggle-fullscreen'),
   isFullScreen: () => ipcRenderer.invoke('is-fullscreen'),
   onFullScreen: (cb) => ipcRenderer.on('fullscreen', (_e, on) => cb(!!on)),

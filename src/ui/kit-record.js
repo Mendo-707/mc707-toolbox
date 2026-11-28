@@ -32,32 +32,87 @@ function bufferOf(rec) {
 }
 /** True when the MC-707 can play instruments (it is connected). */
 export const kbLive = () => !!MIDI.out;
-/**
- * Play Sound List instrument no: its recording, or on the MC-707 (audition project). Level 0-127 and tune
- * in semitones shape a recording as they will the kit. Resolves to 'rec', 'mc' or '' (nothing to play).
- */
-export async function kbPlay(set, no, o = {}) {
-  ensureAudio();
+/** The recording of instrument no, ready to play (cached), or null. */
+export async function kbRecOf(no) {
   let rec = cache.get(no);
   if (rec === undefined) {
     rec = await kbRecGet(no).catch(() => null);
     cache.set(no, rec);
   }
-  if (rec && rec.pcm && rec.pcm.length) {
-    if (playing) playing.stop();
-    const src = AU.ctx.createBufferSource(),
-      g = AU.ctx.createGain(),
-      p = AU.ctx.createStereoPanner ? AU.ctx.createStereoPanner() : null;
-    src.buffer = rec.buf || (rec.buf = bufferOf(rec));
-    src.playbackRate.value = Math.pow(2, ((o.tune || 0) + (o.fine || 0) / 100) / 12);
-    g.gain.value = Math.pow((o.level ?? 127) / 127, 2) * 0.9;
-    src.connect(g);
-    if (p) {
-      p.pan.value = Math.max(-1, Math.min(1, (o.pan || 0) / 64));
-      g.connect(p).connect(AU.out || AU.ctx.destination);
-    } else g.connect(AU.out || AU.ctx.destination);
-    src.start();
-    playing = src;
+  if (!rec || !rec.pcm || !rec.pcm.length) return null;
+  ensureAudio();
+  if (!rec.buf) rec.buf = bufferOf(rec);
+  return rec;
+}
+/* a small room for the pads' reverb send, made once (a stand-in for the MC-707's reverb, so the setting is
+   heard) */
+let room = null;
+function roomOf(ctx) {
+  if (room && room.context === ctx) return room;
+  const sec = 1.3,
+    n = Math.round(ctx.sampleRate * sec),
+    ir = ctx.createBuffer(2, n, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) {
+    const d = ir.getChannelData(c);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2);
+  }
+  room = ctx.createConvolver();
+  room.buffer = ir;
+  const out = ctx.createGain();
+  out.gain.value = 0.35;
+  room.connect(out).connect(AU.out || ctx.destination);
+  return room;
+}
+/* the voice playing in each choke group, so the next in the group cuts it off as on the MC-707 */
+const choked = new Map();
+/**
+ * Play a recording at time `at` (AudioContext seconds) with a pad's level, pan, tune and choke group.
+ * @returns the source node
+ */
+export function kbVoice(rec, o = {}, at = 0) {
+  const ctx = AU.ctx,
+    src = ctx.createBufferSource(),
+    g = ctx.createGain(),
+    p = ctx.createStereoPanner ? ctx.createStereoPanner() : null,
+    t = Math.max(ctx.currentTime, at || 0);
+  src.buffer = rec.buf;
+  src.playbackRate.value = Math.pow(2, ((o.tune || 0) + (o.fine || 0) / 100) / 12);
+  const lvl = Math.pow((o.level ?? 127) / 127, 2) * 0.9 * (o.vel ?? 1);
+  g.gain.setValueAtTime(lvl, t);
+  src.connect(g);
+  if (p) {
+    p.pan.value = Math.max(-1, Math.min(1, (o.pan || 0) / 64));
+    g.connect(p).connect(AU.out || ctx.destination);
+  } else g.connect(AU.out || ctx.destination);
+  const rev = (o.rev ?? 0) / 127;
+  if (rev > 0.01) {
+    const send = ctx.createGain();
+    send.gain.value = rev * rev;
+    g.connect(send).connect(roomOf(ctx));
+  }
+  if (o.choke) {
+    const was = choked.get(o.choke);
+    if (was && was.end > t) {
+      was.g.gain.setValueAtTime(was.lvl, t);
+      was.g.gain.linearRampToValueAtTime(0, t + 0.01);
+    }
+    choked.set(o.choke, { g, lvl, end: t + rec.buf.duration });
+  }
+  src.start(t);
+  return src;
+}
+/**
+ * Play Sound List instrument no: its recording, or on the MC-707 (audition project). Level 0-127 and tune
+ * in semitones shape a recording as they will the kit. Resolves to 'rec', 'mc' or '' (nothing to play).
+ * o.mono: stop the one heard before (browsing the list); pads play over each other.
+ */
+export async function kbPlay(set, no, o = {}) {
+  ensureAudio();
+  const rec = await kbRecOf(no);
+  if (rec) {
+    if (o.mono && playing) playing.stop();
+    const src = kbVoice(rec, o);
+    if (o.mono) playing = src;
     return 'rec';
   }
   if (!kbLive() || !set) return '';

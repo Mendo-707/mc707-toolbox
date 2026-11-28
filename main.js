@@ -20,10 +20,13 @@ app.setPath('userData', path.join(app.getPath('appData'), 'MC-707 Toolbox'));
 function configPath() { return path.join(app.getPath('userData'), 'toolbox-folders.json'); }
 function readCfg() { try { return JSON.parse(fs.readFileSync(configPath(), 'utf8')); } catch (e) { return {}; } }
 function writeCfg(c) { try { fs.writeFileSync(configPath(), JSON.stringify(c)); } catch (e) {} }
+/* the folders the app keeps things in: recordings, the Kit builder's drum recordings, projects */
+const FOLDERS = { recordings: 'Recordings', drums: 'Drum Instruments', projects: 'Projects' };
+const folderKey = kind => (FOLDERS[kind] ? kind : 'projects');
 function folderFor(kind) {
   const cfg = readCfg();
-  const key = kind === 'recordings' ? 'recordings' : 'projects';
-  const def = path.join(app.getPath('documents'), 'MC-707 Toolbox', key === 'recordings' ? 'Recordings' : 'Projects');
+  const key = folderKey(kind);
+  const def = path.join(app.getPath('documents'), 'MC-707 Toolbox', FOLDERS[key]);
   const dir = cfg[key] || def;
   try { fs.mkdirSync(dir, { recursive: true }); } catch (e) {}
   return dir;
@@ -316,14 +319,15 @@ ipcMain.handle('open-folder', async (_e, kind) => {
   if (err) throw new Error(err);
   return dir;
 });
+ipcMain.handle('folder-path', async (_e, kind) => folderFor(kind));
 ipcMain.handle('choose-folder', async (_e, kind) => {
   const r = await dialog.showOpenDialog(win, { defaultPath: folderFor(kind), properties: ['openDirectory', 'createDirectory'] });
   if (r.canceled || !r.filePaths[0]) return null;
-  const cfg = readCfg(); cfg[kind === 'recordings' ? 'recordings' : 'projects'] = r.filePaths[0]; writeCfg(cfg);
+  const cfg = readCfg(); cfg[folderKey(kind)] = r.filePaths[0]; writeCfg(cfg);
   return r.filePaths[0];
 });
-ipcMain.handle('save-recording', async (_e, files, sub) => {
-  const base = folderFor('recordings');
+ipcMain.handle('save-recording', async (_e, files, sub, kind) => {
+  const base = folderFor(kind === 'drums' ? 'drums' : 'recordings');
   /* a folder name of its own (not . or ..), and every file inside it */
   const name = sub ? String(sub).replace(/[^\w.\- ]+/g, '-').replace(/^\.+$/, '') : '';
   const dir = name ? path.join(base, name) : base;

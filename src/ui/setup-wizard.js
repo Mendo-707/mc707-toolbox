@@ -2,6 +2,7 @@
 //
 // Owns: SU (the setup wizard).
 // Reads: S, REC, MIDI, AU.
+import { kitMidiIn } from './kit-builder.js';
 import { $, el, toast } from '../core/dom.js';
 import { LANES, noteName } from '../core/theory.js';
 import { TRACK_COLORS, isMcName, mcFind } from '../core/device.js';
@@ -64,6 +65,8 @@ function suMon() {
       : 'No MIDI clock received from the MC-707 yet.';
 }
 function onMidiIn(ev) {
+  /* (the Kit builder, while open, follows the MC-707's pads) */
+  if (kitMidiIn(ev)) return;
   if (document.body.dataset.mode === 'live' && $('#setup').hidden && liveMidi(ev)) return;
   if (REC.on && $('#setup').hidden) {
     recMidi(ev);

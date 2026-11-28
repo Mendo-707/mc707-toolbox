@@ -135,3 +135,70 @@ test('Kit builder data: the audition project holds every instrument, and recordi
   assert.equal(r.silent, null, 'silence is no recording');
   assert.deepEqual(errors, []);
 });
+
+test('Kit builder keys: arrows hear, Enter places, pad keys play, a pad drags onto another, Ctrl+Z undoes', async () => {
+  const { page, errors } = await openApp();
+  await page.evaluate(async () => (window.__app.ensureAudio(), await window.__app.connectMidi()));
+  await page.evaluate(() => window.__app.kit.open());
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('#kbOv button', { hasText: 'Pick the update file' }).click();
+  await (await chooser).setFiles(standIn(Array.from({ length: N }, (_, i) => (i ? 'Inst ' + (i + 1) : 'Off'))));
+  await page.waitForSelector('#kbOv .kbItem');
+  const notes = async fn => {
+    const n0 = await page.evaluate(() => window.__out.length);
+    await fn();
+    await page.waitForTimeout(500);
+    return page.evaluate(
+      n =>
+        window.__out
+          .slice(n)
+          .filter(m => (m[0] & 0xf0) === 0x90)
+          .map(m => m[1]),
+      n0
+    );
+  };
+  /* arrow keys: each instrument is heard (No. 2, then No. 3: keys 21 and 22 of clip 1) */
+  await page.locator('#kbOv .kbList').focus();
+  assert.deepEqual(await notes(() => page.keyboard.press('ArrowDown')), [21]);
+  assert.deepEqual(await notes(() => page.keyboard.press('ArrowDown')), [22]);
+  const scroll = await page.evaluate(() => document.querySelector('.kbList').scrollTop);
+  await page.keyboard.press('Enter');
+  /* (the names are the Sound List's: No. 3 is Jazz Kick 2) */
+  assert.match(
+    await page.locator('#kbOv .kbPad').nth(8).textContent(),
+    /Jazz Kick 2/,
+    'Enter puts it on the picked pad (9)'
+  );
+  assert.equal(
+    await page.evaluate(() => document.querySelector('.kbList').scrollTop),
+    scroll,
+    'the list keeps its place'
+  );
+  /* the pad's key (A for pad 9) plays it */
+  await page.locator('#kbOv h3').click();
+  assert.deepEqual(await notes(() => page.keyboard.press('a')), [22]);
+  /* drag pad 9 onto pad 1: swapped */
+  await page.locator('#kbOv .kbPad').nth(8).dragTo(page.locator('#kbOv .kbPad').nth(0));
+  assert.match(await page.locator('#kbOv .kbPad').nth(0).textContent(), /Jazz Kick 2/);
+  assert.doesNotMatch(await page.locator('#kbOv .kbPad').nth(8).textContent(), /Kick/);
+  /* undo twice: back where it was, then empty */
+  await page.keyboard.press('Control+z');
+  assert.match(await page.locator('#kbOv .kbPad').nth(8).textContent(), /Jazz Kick 2/);
+  await page.keyboard.press('Control+z');
+  assert.doesNotMatch(await page.locator('#kbOv .kbPad').nth(8).textContent(), /Kick/);
+  /* Escape closes it, wherever the focus is */
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#kbOv').count(), 0);
+  /* WAV files of recordings */
+  const w = await page.evaluate(() => {
+    const { kit } = window.__app,
+      b = kit.wav({ sr: 48000, pcm: new Int16Array([0, 1000, -1000]) });
+    return {
+      head: String.fromCharCode(...b.slice(0, 4)) + String.fromCharCode(...b.slice(8, 12)),
+      len: b.length,
+      name: kit.wavName(537)
+    };
+  });
+  assert.deepEqual(w, { head: 'RIFFWAVE', len: 50, name: 'Percussion/537 Cowbell 1.wav' });
+  assert.deepEqual(errors, []);
+});

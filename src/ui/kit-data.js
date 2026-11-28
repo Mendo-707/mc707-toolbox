@@ -53,6 +53,9 @@ async function req(store, mode, fn) {
 /** The drum set kept from the update file ({base, table, count, from}), or null. */
 export const kbSetGet = () => req('set', 'readonly', s => s.get('set')).then(x => x || null);
 export const kbSetPut = set => req('set', 'readwrite', s => s.put(set, 'set'));
+/** The folder the browser was given for WAV files (a FileSystemDirectoryHandle), or null. */
+export const kbDirGet = () => req('set', 'readonly', s => s.get('dir')).then(x => x || null);
+export const kbDirPut = h => req('set', 'readwrite', s => s.put(h, 'dir'));
 /** A recording of instrument no: {sr, pcm: Int16Array (mono)}, or null. */
 export const kbRecGet = no => req('rec', 'readonly', s => s.get(no)).then(x => x || null);
 export const kbRecPut = (no, rec) => req('rec', 'readwrite', s => s.put(rec, no));

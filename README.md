@@ -93,12 +93,14 @@ Open the [web version](https://mendo-707.github.io/mc707-toolbox/), or download 
 
 Empty templates (no sounds), one per layout, are here too: [MC707-Project-Templates.zip](templates/MC707-Project-Templates.zip).
 
-### Kit builder (new, being tested)
+### Kit builder
 
-**MC-707 › Kit builder** makes a drum kit on the computer from the MC-707's own 700-odd drum instruments, listed by name and grouped (kicks, snares, hats, cymbals, toms, percussion, effects) with search:
+**MC-707 › Kit builder** makes a drum kit on the computer from the MC-707's own 715 drum instruments, listed by name and grouped (kicks, snares, claps, sticks, hats, cymbals, toms, percussion, effects), with search.
 
-- **Pads:** 16 pads laid out as on the MC-707. Double-click an instrument (or drag it) onto a pad, then set its level, pan, reverb send, tuning and choke group (hats cut each other off by themselves). Start from any kit in your sounds, factory kits included.
-- **Hearing them:** an instrument plays on your MC-707 once the **KIT AUDITION** project is loaded there (the builder saves it; every instrument sits on a key of track 1). Then **Record them all** plays and records each one over USB audio (about half an hour, once), and from then on they play in the app with no MC-707 connected.
+- **Browsing:** click an instrument to hear it, or move through the list with the arrow keys, hearing each one as you go. Enter (or a double-click) puts it on the pad that's picked, or drag it onto any pad.
+- **Pads:** 16 pads laid out as on the MC-707, played from the computer keyboard (**Q–I** for pads 1–8, **A–K** for 9–16). Each pad has level, pan, reverb send, tuning and a choke group (hats cut each other off by themselves), and **◀ ▶** step through the other sounds of its group. Drag a pad onto another to swap them (**Ctrl** to copy). **Ctrl+Z** undoes. Start from an empty kit or any kit in your sounds, factory kits included.
+- **Try it in a beat:** house, hip hop, drum and bass, trap or a tom fill, looped on your pads so you hear the kit playing.
+- **Hearing the instruments:** load the **KIT AUDITION** project on the MC-707 (the builder saves it; every instrument sits on a key of track 1) and clicking one plays it there. **Record them all** then plays and records each one over USB audio (about 20 minutes, once, with a progress panel; stop any time and it carries on later), and from then on they play in the app with no MC-707. Each recording can also be saved as a WAV file in a folder you choose (one folder per group).
 - **Saving:** **Save to my sounds** keeps the kit with your sounds, ready for Scene Mode's drum clips, Save as project and the Template builder. **Save as project file** makes a project with the kit on track 1, clip 1, to load on the MC-707.
 
 The MC-707 doesn't take a new drum instrument over USB, so a kit reaches it in a project file. The instruments are read from your MC-707 update file (MC707_UPA_up.bin) on your computer, and the recordings are made from your own MC-707 and stay on your computer: none of Roland's sounds are in the app.
