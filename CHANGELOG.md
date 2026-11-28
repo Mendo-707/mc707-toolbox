@@ -2,6 +2,10 @@
 
 Every release of MC707 / 101 Toolbox (called MC-707 Toolbox before 1.7), newest first.
 
+## New in 1.10
+
+- **1.10.0: Kit builder**: MC-707 › Kit builder makes drum kits on the computer from the MC-707's 715 drum instruments. Browse them by group with the arrow keys, build 16 pads (played from the keyboard, Q-I and A-K), set level, pan, reverb, tuning and choke groups, try the kit in a beat, and save it to your sounds or as a project file for the MC-707. A one-off pass records every instrument from your MC-707 so they play with no MC-707 connected, optionally as WAV files in a folder you choose.
+
 ## New in 1.9
 
 - **1.9.11: Mixers always show**: a mixer window remembered off-screen (minimised, or on a monitor that is gone) now opens in the middle of the app's screen, and clicking Mixer again brings back a minimised or hidden mixer.
