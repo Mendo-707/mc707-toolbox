@@ -86,7 +86,7 @@ export function renderAudio() {
   const head = $('#audioHead');
   head.textContent = '';
   head.append(
-    el('h2', {}, 'Record audio'),
+    el('h2', {}, 'Record Audio'),
     el('div', { class: 'steps' }),
     el('button', { class: 'btn sm', onclick: closeAudio }, 'Close')
   );
@@ -96,7 +96,7 @@ export function renderAudio() {
   const rec = AUDREC.on || AUDREC.busy,
     m = audMode();
   /* 1. two clear choices: 2-channel stereo mix, or 8-channel (every track) */
-  const how = el('div', { class: 'wcard' }, el('h3', {}, '1. What do you want to record?'));
+  const how = el('div', { class: 'wcard' }, el('h3', {}, '1. What Do You Want to Record?'));
   const pick = v => {
     capCloseAll();
     AUDREC.metering = false;
@@ -153,7 +153,7 @@ export function renderAudio() {
         'div',
         { class: 'recareah' },
         el('span', { class: 'rtag' }, is8 ? '8 CHANNELS' : '2 CHANNELS'),
-        el('h3', {}, is8 ? '2. Set up 8-channel recording' : '2. Set up stereo mix recording')
+        el('h3', {}, is8 ? '2. Set Up 8-Channel Recording' : '2. Set Up Stereo Mix Recording')
       )
     );
     const pm = AUDREC.perm,
@@ -497,7 +497,7 @@ export function renderAudio() {
   /* 3. signal check */
   b.append(audioSignalCard());
   /* 4. what */
-  const wh = el('div', { class: 'wcard', style: 'margin-top:12px' }, el('h3', {}, '3. What to record'));
+  const wh = el('div', { class: 'wcard', style: 'margin-top:12px' }, el('h3', {}, '3. What to Record'));
   const rs = el('select', {
     'aria-label': 'Range',
     disabled: rec,
@@ -663,7 +663,7 @@ export function renderAudio() {
   }
   b.append(wh);
   /* 5. format + advanced */
-  const fm = el('div', { class: 'wcard', style: 'margin-top:12px' }, el('h3', {}, '4. File format'));
+  const fm = el('div', { class: 'wcard', style: 'margin-top:12px' }, el('h3', {}, '4. File Format'));
   const fs = el('select', {
     'aria-label': 'Format',
     disabled: rec,
@@ -727,7 +727,7 @@ export function renderAudio() {
   const adv = el(
     'details',
     { class: 'audhelp' },
-    el('summary', {}, 'Timing (latency)'),
+    el('summary', {}, 'Timing (Latency)'),
     el(
       'div',
       { class: 'xrow' },
@@ -809,7 +809,7 @@ export function renderAudio() {
     )
   );
   if (AUDREC.results.length) {
-    const rc = el('div', { class: 'wcard', style: 'margin-top:12px' }, el('h3', {}, 'Recorded files'));
+    const rc = el('div', { class: 'wcard', style: 'margin-top:12px' }, el('h3', {}, 'Recorded Files'));
     const tb = el('div', { class: 'sut' });
     AUDREC.results.forEach(r =>
       tb.append(

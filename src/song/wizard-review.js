@@ -188,7 +188,7 @@ export function wizStep4(b) {
     });
   }
   left.append(el('div', { class: 'tlwrap' }, g));
-  const opts = el('div', { class: 'wcard', style: 'margin-top:12px' }, el('h3', {}, 'When you create it'));
+  const opts = el('div', { class: 'wcard', style: 'margin-top:12px' }, el('h3', {}, 'When You Create It'));
   [
     ['names', 'Name the tracks and set suggested levels', w.mode === 'replace'],
     ['loop', 'Loop the first drop or hook so you can hear it straight away', true]
@@ -235,7 +235,7 @@ export function wizStep4(b) {
     el(
       'div',
       { class: 'wcard' },
-      el('h3', {}, 'Section notes'),
+      el('h3', {}, 'Section Notes'),
       el(
         'ul',
         {},
@@ -249,7 +249,7 @@ export function wizStep4(b) {
     el(
       'div',
       { class: 'wcard' },
-      el('h3', {}, 'Mixing and workflow'),
+      el('h3', {}, 'Mixing and Workflow'),
       el('ul', {}, ...GEN_TIPS.map(x => el('li', {}, x)))
     )
   );

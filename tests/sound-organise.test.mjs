@@ -14,11 +14,11 @@ const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 async function pick(page, ...path) {
   for (const label of path.slice(0, -1))
     await page
-      .locator('.cmenu .cmi.sub', { hasText: new RegExp('^' + esc(label)) })
+      .locator('.cmenu .cmi.sub', { hasText: new RegExp('^' + esc(label), 'i') })
       .last()
       .click();
   await page
-    .locator('.cmenu button.cmi', { hasText: new RegExp('^(✓ )?' + esc(path.at(-1)) + '$') })
+    .locator('.cmenu button.cmi', { hasText: new RegExp('^(✓ )?' + esc(path.at(-1)) + '$', 'i') })
     .last()
     .click();
 }
@@ -98,11 +98,11 @@ test('Sound browser: folders, picking several, tags, category, copy and move', a
   assert.equal(await page.locator('#zbOv .zbItem').count(), 2);
   /* a starter copied into the folder */
   await page.locator('#zbOv .zbBk', { hasText: 'Starters' }).click();
-  await row(page, 'Acid bass').click({ button: 'right' });
+  await row(page, 'Acid Bass').click({ button: 'right' });
   await pick(page, 'Copy to', '📁 Basses');
   await page.waitForTimeout(300);
   l = await lib(page);
-  assert.ok(l.some(e => e.name === 'Acid bass' && e.folder === 'Basses'));
+  assert.ok(l.some(e => e.name === 'Acid Bass' && e.folder === 'Basses'));
   /* a backup keeps the folders */
   const back = JSON.parse(await page.evaluate(`${z}.libraryJSON()`));
   assert.ok(back.folders.includes('Basses'));
@@ -119,7 +119,7 @@ test('Sound browser: folders, picking several, tags, category, copy and move', a
   assert.equal((await lib(page)).filter(e => e.folder === 'Low end').length, 3);
   await page.locator('#zbOv .zbBk', { hasText: 'Low end' }).click({ button: 'right' });
   await pick(page, 'Remove the folder…');
-  await page.locator('button', { hasText: /^Remove$/ }).click();
+  await page.locator('button', { hasText: /^Remove$/i }).click();
   await page.waitForTimeout(200);
   l = await lib(page);
   assert.equal(l.length, 7, 'no sound deleted (3 saved, 3 copies, 1 starter copied)');
@@ -130,7 +130,7 @@ test('Sound browser: folders, picking several, tags, category, copy and move', a
   assert.equal(await page.locator('#zbOv').count(), 0);
   assert.equal(await page.locator('#zcOv').count(), 1);
   await page.evaluate(`${z}.browse()`);
-  await page.locator('#zbOv button', { hasText: /^Done$/ }).click();
+  await page.locator('#zbOv button', { hasText: /^Done$/i }).click();
   assert.equal(await page.locator('#zbOv, #zcOv').count(), 0);
   assert.deepEqual(errors, []);
 });

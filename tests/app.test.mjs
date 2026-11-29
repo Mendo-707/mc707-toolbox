@@ -86,9 +86,16 @@ test('every screen and dialog opens without errors', async () => {
   await closeMenus();
   await page.locator('.lvEdit').first().click();
   assert.equal(await page.isVisible('#lvScEd'), true);
-  await page.evaluate(() => document.querySelector('#lvPadSet').click()); // Live › Settings and mapping
+  await page.evaluate(() => document.querySelector('#lvPadSet').click()); // Live › Settings
+  await page.click('.lsTab[data-tab=keys]');
   await page.waitForTimeout(200);
   assert.ok((await page.locator('.rvP').count()) >= 8);
+  for (const tab of ['play', 'pads', 'knobs', 'loop', 'tpl']) {
+    await page.click('.lsTab[data-tab=' + tab + ']');
+    await page.waitForTimeout(150);
+  }
+  await page.keyboard.press('Escape');
+  assert.equal(await page.isVisible('#lvSettings'), false, 'Escape closes Live Settings');
   await page.click('#lvStart');
   await page.waitForTimeout(1500);
   await page.click('#lvLock');
@@ -636,15 +643,17 @@ test('the start screen opens the last session or Live Mode, which asks for a gen
   await page.waitForSelector('#startOv');
   const cards = await page.$$eval('.stCard b', b => b.map(x => x.textContent));
   assert.deepEqual(cards, [
-    'Load last session',
-    'Blank song',
-    'Empty template',
-    'Song wizard',
+    'Load Last Session',
+    'Blank Song',
+    'Empty Template',
+    'Song Wizard',
     'Scene Mode',
-    'Template builder',
     'Live Mode',
     'Synth Mode',
-    'ZenCore editor'
+    'Pattern Builder',
+    'Template Builder',
+    'Kit Builder',
+    'ZenCore Editor'
   ]);
   const clips = await page.evaluate(() => window.__app.S.clips.length);
   assert.ok(clips > 0, 'the saved song is loaded behind the screen');
@@ -663,6 +672,7 @@ test('the start screen opens the last session or Live Mode, which asks for a gen
   await page.locator('.mdrop:not([hidden]) button', { hasText: 'Start screen' }).click();
   await page.locator('.stCard', { hasText: 'Live Mode' }).click();
   await page.waitForSelector('#lvPickOv');
+  await page.locator('.lpFam', { hasText: 'Dance and club' }).click();
   await page.locator('.lpStyle', { hasText: 'Acid techno' }).click();
   assert.equal(await page.locator('#lvPickOv').count(), 0);
   assert.equal(await page.evaluate(() => document.querySelector('#lvStyle').value), 'acidtechno');
@@ -743,8 +753,8 @@ test('ZenCore ideas: linked partials, effect presets and the step sequencer', as
   const v = k => page.evaluate(k => window.__app.zen.ZE.snd.v[k], k);
   /* link partials 1 and 3: a cutoff change on partial 1 reaches 3, not 2 */
   await page.locator('.zcTab', { hasText: 'Filter' }).click();
-  await page.locator('.zcLinkChip', { hasText: /^1$/ }).click();
-  await page.locator('.zcLinkChip', { hasText: /^3$/ }).click();
+  await page.locator('.zcLinkChip', { hasText: /^1$/i }).click();
+  await page.locator('.zcLinkChip', { hasText: /^3$/i }).click();
   const before2 = await v('PTL1.CUTOFF');
   await page.evaluate(() => {
     const r = [...document.querySelectorAll('.zcC')]
@@ -756,12 +766,12 @@ test('ZenCore ideas: linked partials, effect presets and the step sequencer', as
   assert.equal(await v('PTL0.CUTOFF'), 321);
   assert.equal(await v('PTL2.CUTOFF'), 321);
   assert.equal(await v('PTL1.CUTOFF'), before2);
-  await page.locator('.zcLinkChip', { hasText: /^1$/ }).click();
-  await page.locator('.zcLinkChip', { hasText: /^3$/ }).click();
+  await page.locator('.zcLinkChip', { hasText: /^1$/i }).click();
+  await page.locator('.zcLinkChip', { hasText: /^3$/i }).click();
   /* an effect preset sets the type and its settings in one go, and goes to the MC-707 */
   await page.locator('.zcTab', { hasText: 'MFX' }).click();
   const n = await page.evaluate(() => window.__out.length);
-  await page.selectOption('.zcC:has-text("Presets") select', { label: 'Delay: dotted 1/8 ping-pong' });
+  await page.selectOption('.zcC:has-text("Presets") select', { label: 'Delay: Dotted 1/8 Ping-Pong' });
   await page.waitForTimeout(700);
   assert.equal(await v('MFX.mfxType'), 37);
   assert.equal(await v('MFX.param_9'), 1, 'feedback mode CROSS');

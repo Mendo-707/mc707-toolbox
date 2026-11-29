@@ -1,0 +1,1264 @@
+/* MC-707 › Pattern Builder (ui/pattern-builder.js and its pb-*.js parts): a plugin-style window. A top bar
+   with the brand, the transport and the actions; the session and chord strips like a rack; the controls
+   (knobs, choice rows, switches) down the side and the pattern on a display; the drums as three tracks one
+   above the other. Loaded after live-settings.css, before surfaces.css. */
+.pbOv {
+  position: fixed;
+  inset: 0;
+  z-index: 8000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: radial-gradient(1400px 700px at 50% 20%, rgb(0 0 0 / 30%), transparent), rgb(0 0 0 / 64%);
+  backdrop-filter: blur(4px);
+  animation: pbFade 0.16s ease-out;
+}
+@keyframes pbFade {
+  from {
+    opacity: 0;
+  }
+}
+.pbBox {
+  --pbRootRow: rgba(255, 95, 69, 0.1);
+  --pbKeyDark: rgba(0, 0, 0, 0.12);
+  --tc: var(--hot);
+  --st: -10;
+  /* wells (inputs, choices, chips), the displays' panels, and part-coloured text */
+  --pbWell: color-mix(in srgb, #000 22%, var(--panel2));
+  --pbDeck: color-mix(in srgb, #000 18%, var(--panel));
+  --pbTint: 60%;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  width: min(1380px, 98vw);
+  height: min(920px, 96vh);
+  border-radius: 18px;
+  overflow: hidden;
+  color: var(--ink);
+  background:
+    radial-gradient(900px 260px at 0% 0%, color-mix(in srgb, #ff5f45 10%, transparent), transparent 70%),
+    radial-gradient(700px 300px at 100% 100%, color-mix(in srgb, #ff3d8b 7%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--ink) 3%, var(--panel)), var(--panel));
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  box-shadow:
+    0 40px 100px rgb(0 0 0 / 55%),
+    inset 0 1px 0 color-mix(in srgb, #fff 8%, transparent);
+  animation: pbUp 0.22s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes pbUp {
+  from {
+    transform: translateY(12px) scale(0.985);
+  }
+}
+/* ---------- top bar ---------- */
+.pbHead {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 54px 12px 20px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--ink) 7%, transparent),
+    color-mix(in srgb, var(--ink) 2%, transparent)
+  );
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.pbBrand {
+  display: flex;
+  flex-direction: column;
+  line-height: 0.9;
+  margin-right: 8px;
+  user-select: none;
+}
+.pbBrand b {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -0.4px;
+  background: linear-gradient(100deg, #ff5f45, #ff3d8b 60%, #ffb02e);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.pbBrand span {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 3.4px;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.pbTitle {
+  flex: 1;
+  min-width: 0;
+}
+.pbTitle h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pbTransport,
+.pbActs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pbActs {
+  padding-left: 10px;
+  border-left: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.pbPlay {
+  all: unset;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 15px;
+  cursor: pointer;
+  color: #fff;
+  background: linear-gradient(140deg, #ff6a4d, #ff3d8b);
+  box-shadow:
+    0 6px 18px color-mix(in srgb, #ff3d8b 40%, transparent),
+    inset 0 1px 0 rgb(255 255 255 / 35%);
+  transition: transform 0.1s;
+}
+.pbPlay:hover {
+  transform: scale(1.06);
+}
+.pbPlay.on {
+  background: linear-gradient(140deg, #2ee6c8, #22b39b);
+  box-shadow:
+    0 0 0 4px color-mix(in srgb, #2ee6c8 22%, transparent),
+    0 6px 18px color-mix(in srgb, #2ee6c8 40%, transparent);
+}
+.pbPlay:focus-visible,
+.pbClose:focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: 2px;
+}
+.pbIdea {
+  font-weight: 700;
+}
+.pbClose {
+  position: absolute;
+  top: 16px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+/* ---------- session and chords: a rack ---------- */
+.pbStrips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 20px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  background: color-mix(in srgb, var(--ink) 2%, transparent);
+}
+.pbSession,
+.pbChords {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.pbLab {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.pbGroup .pbLab {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
+}
+.pbField {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.pbField select,
+.pbField input,
+.pbList select {
+  height: 30px;
+  min-width: 70px;
+  border-radius: 8px;
+  font-weight: 600;
+  background: var(--pbWell);
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  color: var(--ink);
+  padding: 0 8px;
+}
+.pbField.wide select {
+  min-width: 160px;
+}
+.pbField.mid select {
+  min-width: 120px;
+}
+.pbField.swing .pbKnob {
+  flex-direction: row;
+  gap: 6px;
+  height: 30px;
+}
+.pbField input[type='number'] {
+  width: 74px;
+  font-variant-numeric: tabular-nums;
+}
+.pbSession .pbKnob {
+  width: auto;
+  padding: 0;
+}
+.pbSession .pbKnob .pbKnobSvg {
+  width: 34px;
+  height: 34px;
+}
+
+.pbChords > .btn {
+  height: 42px;
+}
+.pbChips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.pbChord {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 70px;
+  padding: 5px 10px 4px;
+  border-radius: 9px;
+  cursor: pointer;
+  background: var(--pbWell);
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  box-shadow: inset 0 0 18px color-mix(in srgb, #2ee6c8 6%, transparent);
+}
+.pbChord b {
+  font-size: 15px;
+  font-weight: 800;
+  color: color-mix(in srgb, #2ee6c8 70%, var(--ink));
+}
+.pbChord span {
+  font-size: 11.5px;
+  color: color-mix(in srgb, var(--ink) 62%, transparent);
+  font-weight: 600;
+}
+.pbChord:hover {
+  border-color: color-mix(in srgb, #2ee6c8 55%, transparent);
+}
+.pbChord:focus-visible {
+  outline: 2px solid #2ee6c8;
+  outline-offset: 2px;
+}
+.pbChord.add {
+  min-width: 42px;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: var(--mute);
+}
+.pbChord.ro {
+  cursor: default;
+}
+/* ---------- body ---------- */
+.pbBody {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+}
+.pbBody > * {
+  flex: 1;
+  min-width: 0;
+}
+.pbWork {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  min-height: 0;
+}
+.pbSide {
+  overflow: auto;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  padding: 14px 14px 36px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-right: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+  background: color-mix(in srgb, var(--ink) 1.5%, transparent);
+}
+.pbGroup {
+  border-radius: 13px;
+  padding: 10px 12px 12px;
+  background: color-mix(in srgb, var(--ink) 3.5%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.pbGroup h4 {
+  margin: 0 0 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--tc) 55%, var(--mute));
+}
+.pbCtls {
+  gap: 10px 6px;
+}
+.pbCtls {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.pbKnobRow {
+  display: grid;
+  grid-template-columns: repeat(var(--k, 4), minmax(0, 1fr));
+  column-gap: 12px;
+}
+.pbCtls > .pbTog {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+.pbWarn {
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffb02e;
+  padding: 4px 9px;
+  border-radius: 99px;
+  background: color-mix(in srgb, #ffb02e 12%, transparent);
+}
+
+.pbList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pbList select {
+  width: 100%;
+  height: 34px;
+  font-size: 14px;
+  color: color-mix(in srgb, var(--tc) 50%, var(--ink));
+}
+/* knob */
+.pbKnob {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: 100%;
+  min-width: 0;
+  cursor: ns-resize;
+  user-select: none;
+  touch-action: none;
+  border-radius: 10px;
+  padding: 2px 0;
+  outline: none;
+}
+.pbKnob:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--tc) 70%, transparent);
+}
+.pbKnobSvg {
+  width: 46px;
+  height: 46px;
+  overflow: visible;
+}
+.pbKTrack,
+.pbKFill {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+.pbKTrack {
+  stroke: color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.pbKFill {
+  stroke: var(--tc);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--tc) 60%, transparent));
+}
+.pbKCap {
+  fill: color-mix(in srgb, #fff 6%, var(--panel2));
+  stroke: color-mix(in srgb, var(--ink) 16%, transparent);
+  stroke-width: 1;
+}
+.pbKnob:hover .pbKCap,
+.pbKnob.drag .pbKCap {
+  fill: color-mix(in srgb, #fff 11%, var(--panel2));
+}
+.pbKDot {
+  stroke: var(--ink);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+.pbKLab {
+  font-size: 11px;
+  line-height: 1.15;
+  text-wrap: balance;
+  justify-content: center;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.1;
+  color: color-mix(in srgb, var(--ink) 82%, transparent);
+  max-width: 100%;
+  min-height: 2.2em;
+  display: flex;
+  align-items: flex-start;
+}
+.pbKVal {
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--mute);
+}
+.pbKnob.drag .pbKVal,
+.pbKnob:focus-visible .pbKVal {
+  color: var(--tc);
+}
+/* choices */
+.pbSeg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pbSegB {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--pbWell);
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.pbSegB button {
+  all: unset;
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  min-width: max-content;
+  white-space: nowrap;
+  line-height: 1.15;
+  text-align: center;
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  color: color-mix(in srgb, var(--ink) 70%, transparent);
+}
+.pbSegB button:hover {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.pbSegB button.on {
+  color: var(--tcInk, #fff);
+  background: linear-gradient(140deg, color-mix(in srgb, var(--tc) 92%, #fff), color-mix(in srgb, var(--tc) 80%, #000));
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--tc) 35%, transparent);
+}
+.pbSegB button:focus-visible {
+  outline: 2px solid var(--tc);
+  outline-offset: 1px;
+}
+/* switch */
+.pbTog {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px 5px 6px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  white-space: nowrap;
+}
+.pbTog i {
+  width: 26px;
+  height: 15px;
+  border-radius: 99px;
+  position: relative;
+  background: color-mix(in srgb, var(--ink) 18%, transparent);
+  transition: background 0.15s;
+}
+.pbTog i::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.15s;
+}
+.pbTog.on i {
+  background: var(--tc);
+}
+.pbTog.on i::after {
+  transform: translateX(11px);
+}
+.pbTog:focus-visible {
+  outline: 2px solid var(--tc);
+  outline-offset: 2px;
+}
+/* creative tools */
+.pbToolGrid {
+  display: grid;
+  grid-template-columns: repeat(var(--c, 3), minmax(0, 1fr));
+  gap: 5px;
+}
+.pbTool {
+  all: unset;
+  text-align: center;
+  padding: 7px 4px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.pbTool:hover {
+  background: color-mix(in srgb, var(--tc) 18%, transparent);
+  border-color: color-mix(in srgb, var(--tc) 45%, transparent);
+}
+.pbTool:active {
+  transform: scale(0.97);
+}
+.pbTool:focus-visible {
+  outline: 2px solid var(--tc);
+}
+/* drum tabs */
+.pbTabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 11px;
+  background: var(--pbWell);
+}
+.pbTabs button {
+  all: unset;
+  flex: 1;
+  white-space: nowrap;
+  text-align: center;
+  padding: 7px 6px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  color: var(--mute);
+}
+.pbTabs button.on {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--tc) 22%, var(--panel2));
+  box-shadow: inset 0 -2px 0 var(--tc);
+}
+.pbTabs button:focus-visible {
+  outline: 2px solid var(--tc);
+}
+/* ---------- the stage: displays ---------- */
+.pbStage {
+  overflow: auto;
+  padding: 14px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pbLayer {
+  flex: none;
+  border-radius: 14px;
+  background: var(--pbDeck);
+  border: 1px solid color-mix(in srgb, var(--ink) 9%, transparent);
+  overflow: hidden;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.pbLayer.on {
+  border-color: color-mix(in srgb, var(--tc) 60%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--tc) 30%, transparent),
+    0 10px 30px color-mix(in srgb, var(--tc) 10%, transparent);
+}
+.pbLayer.muted .pbCvWrap {
+  opacity: 0.35;
+}
+.pbLayer > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 8px 12px;
+  cursor: pointer;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 14%, transparent), transparent 60%);
+}
+.pbLayer.solo > header {
+  cursor: default;
+}
+.pbLayer > header b {
+  font-size: 15px;
+  font-weight: 800;
+}
+.pbLayer > header small {
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 600;
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pbMark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-style: normal;
+  font-size: 15px;
+  color: var(--tcInk, #fff);
+  background: linear-gradient(140deg, color-mix(in srgb, var(--tc) 90%, #fff), color-mix(in srgb, var(--tc) 70%, #000));
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--tc) 35%, transparent);
+  flex: none;
+}
+.pbCardBtns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.pbCvWrap {
+  padding: 0 0 2px;
+}
+.pbCvIn {
+  position: relative;
+  overflow: hidden;
+}
+/* the drums' bar view (8-bar patterns: all, or four bars at a time) */
+.pbStageBar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: -4px;
+}
+.pbView {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pbView .pbSegB button {
+  padding: 3px 8px;
+  font-size: 12px;
+}
+.pbView .pbSeg {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.pbView .pbSegB {
+  display: flex;
+}
+.pbAnchor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+}
+.pbCv:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--tc) 60%, transparent);
+  outline-offset: -2px;
+}
+.pbRollBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px 6px;
+  min-height: 18px;
+}
+.pbSelInfo {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--mute);
+}
+/* the drums' XY pad */
+.pbXY {
+  position: relative;
+  height: 138px;
+  border-radius: 11px;
+  cursor: crosshair;
+  touch-action: none;
+  outline: none;
+  background:
+    linear-gradient(0deg, transparent 49.6%, color-mix(in srgb, var(--ink) 10%, transparent) 50%, transparent 50.4%),
+    linear-gradient(90deg, transparent 49.6%, color-mix(in srgb, var(--ink) 10%, transparent) 50%, transparent 50.4%),
+    radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, #ff3d8b 30%, transparent), transparent 60%),
+    radial-gradient(120% 120% at 0% 100%, color-mix(in srgb, #2ee6c8 14%, transparent), transparent 60%),
+    color-mix(in srgb, #000 24%, var(--panel2));
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.pbXY:focus-visible {
+  box-shadow: 0 0 0 2px var(--tc);
+}
+.pbXYl {
+  position: absolute;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--ink) 45%, transparent);
+  pointer-events: none;
+}
+.pbXYl.t {
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.pbXYl.b {
+  bottom: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.pbXYl.l {
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.pbXYl.r {
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.pbPuck {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff, #ffd36b 40%, #ff9b2e);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, #ffb02e 30%, transparent),
+    0 0 18px #ffb02e;
+  pointer-events: none;
+}
+.pbCv {
+  display: block;
+  width: 100%;
+  cursor: crosshair;
+  touch-action: none;
+}
+.pbCv.small {
+  cursor: default;
+}
+.pbPh {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--lab, 0px) + var(--cw, 0px) * (var(--st) - var(--off, 0)));
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+  box-shadow: 0 0 8px var(--tc);
+  opacity: 0;
+  pointer-events: none;
+}
+.pbBox.playing .pbPh {
+  opacity: 0.85;
+}
+.pbBox.playing .phOut .pbPh {
+  opacity: 0;
+}
+.pbStack {
+  gap: 10px;
+}
+.pbBandCta {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, #ff5f45 35%, transparent);
+  background:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, #ff5f45 18%, transparent), transparent 70%),
+    color-mix(in srgb, #ff5f45 5%, transparent);
+}
+.pbScore {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 99px;
+  color: color-mix(in srgb, var(--tc) var(--pbTint), var(--ink));
+  background: color-mix(in srgb, var(--tc) 14%, transparent);
+  white-space: nowrap;
+}
+.pbXYBox h4 {
+  color: var(--mute);
+}
+/* creative tools in their sets */
+.pbToolSet + .pbToolSet {
+  margin-top: 8px;
+}
+.pbToolSet .pbLab {
+  margin-bottom: 4px;
+}
+.pbBandCta span {
+  color: var(--mute);
+}
+.pbGo {
+  font-weight: 800;
+  padding: 10px 18px;
+}
+/* ---------- start: pick a part ---------- */
+.pbPick {
+  overflow: auto;
+  padding: 24px 28px 30px;
+}
+.pbBox[data-screen='pick'] {
+  height: auto;
+  max-height: min(920px, 96vh);
+}
+.pbPickHead h2 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+.pbPickHead p {
+  margin: 4px 0 6px;
+  color: var(--mute);
+  font-size: 14px;
+}
+.pbPickGroup {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 20px 0 10px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.pbPickGroup::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  align-self: center;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 16%, transparent), transparent);
+}
+.pbPickGroup small {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.pbTypes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+.pbTypes.drums {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pbType {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto auto;
+  align-content: start;
+  column-gap: 12px;
+  row-gap: 3px;
+  padding: 16px;
+  min-height: 0;
+  border-radius: 16px;
+  cursor: pointer;
+  background:
+    radial-gradient(240px 120px at 0% 0%, color-mix(in srgb, var(--tc) 20%, transparent), transparent 70%),
+    color-mix(in srgb, var(--ink) 3%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  transition:
+    transform 0.14s,
+    border-color 0.14s,
+    box-shadow 0.14s;
+}
+.pbType .pbMark {
+  grid-row: 1 / span 3;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  font-size: 20px;
+  color: color-mix(in srgb, var(--tc) 85%, #fff);
+  background: color-mix(in srgb, var(--tc) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tc) 32%, transparent);
+  box-shadow: none;
+}
+.pbType:hover .pbMark {
+  color: #fff;
+  background: var(--tc);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--tc) 55%, transparent);
+}
+.pbType b {
+  font-size: 18px;
+  font-weight: 800;
+}
+.pbType span {
+  font-size: 13px;
+  color: color-mix(in srgb, var(--ink) 72%, transparent);
+  line-height: 1.3;
+}
+.pbType small {
+  margin-top: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--tc) 60%, var(--mute));
+}
+.pbType:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--tc) 55%, transparent);
+  box-shadow: 0 14px 34px color-mix(in srgb, var(--tc) 16%, transparent);
+}
+.pbType:focus-visible {
+  outline: 2px solid var(--tc);
+  outline-offset: 2px;
+}
+/* ---------- band ---------- */
+.pbBand {
+  overflow: auto;
+  padding: 18px 22px 24px;
+}
+.pbBandHead h3 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 800;
+}
+.pbBandHead .hint {
+  margin: 4px 0 10px;
+}
+.pbBandProg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.pbBandGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 540px), 1fr));
+  gap: 12px;
+}
+.pbBandCard {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--pbDeck);
+  border: 1px solid color-mix(in srgb, var(--tc) 35%, transparent);
+  transition: opacity 0.15s;
+}
+.pbBandCard.src {
+  grid-column: 1 / -1;
+  border-color: color-mix(in srgb, var(--tc) 75%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tc) 40%, transparent);
+}
+.pbBandCard.off {
+  opacity: 0.5;
+}
+.pbBandCard > header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px 9px 12px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 14%, transparent), transparent 70%);
+}
+.pbBandCard > header > div:first-of-type {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.pbBandCard header b {
+  font-size: 15px;
+  font-weight: 800;
+}
+.pbBandCard header small {
+  color: var(--mute);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pbBandCard header b {
+  white-space: nowrap;
+}
+.pbBandCard .pbCvWrap {
+  flex: 1;
+  padding: 6px 10px 10px;
+}
+.pbTag {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  border-radius: 99px;
+  color: var(--tcInk, #fff);
+  background: var(--tc);
+}
+/* ---------- popover ---------- */
+.pbPop {
+  position: absolute;
+  z-index: 10;
+  width: 300px;
+  max-height: 60vh;
+  overflow: auto;
+  padding: 6px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+  border: 1px solid var(--surfLine, var(--line));
+  box-shadow:
+    var(--surfShadow, 0 18px 50px rgb(0 0 0 / 50%)),
+    inset 0 1px 0 rgb(255 255 255 / 4%);
+  animation: surfIn 0.12s ease-out;
+}
+.pbPop.compact {
+  width: 340px;
+}
+.pbPopT {
+  padding: 6px 10px 4px;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.pbPopG {
+  padding: 8px 10px 3px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.pbPop button {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 30px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: background-color 0.1s;
+}
+.pbPop.compact button {
+  display: grid;
+  grid-template-columns: 118px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: baseline;
+}
+.pbPop.compact.chords {
+  width: 260px;
+}
+.pbPop.compact.chords button {
+  grid-template-columns: 76px minmax(0, 1fr);
+}
+.pbPop button b {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.pbPop button span {
+  font-size: 11.5px;
+  color: var(--mute);
+}
+.pbPop button:hover,
+.pbPop button:focus-visible {
+  outline: none;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--tc) 24%, transparent),
+    color-mix(in srgb, var(--tc) 9%, transparent)
+  );
+  box-shadow: inset 2px 0 0 var(--tc);
+}
+.pbPop button.danger:hover,
+.pbPop button.danger:focus-visible {
+  color: #ff6b6f;
+  background: color-mix(in srgb, #e5484d 16%, transparent);
+  box-shadow: inset 2px 0 0 #e5484d;
+}
+.pbPop button.on b::after {
+  content: ' ✓';
+  color: var(--tc);
+}
+/* ---------- smaller windows ---------- */
+@media (max-width: 1100px) {
+  .pbWork {
+    grid-template-columns: 290px minmax(0, 1fr);
+  }
+  .pbActs .btn {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+}
+@media (max-width: 1000px) {
+  .pbHead {
+    flex-wrap: wrap;
+  }
+  .pbTitle {
+    flex-basis: 40%;
+  }
+  .pbTabs button {
+    font-size: 12px;
+  }
+  .pbActs {
+    border-left: 0;
+    padding-left: 0;
+  }
+  .pbActs {
+    margin-left: auto;
+  }
+}
+@media (max-width: 860px) {
+  .pbWork {
+    grid-template-columns: 1fr;
+    overflow: auto;
+  }
+  .pbSide {
+    overflow: visible;
+    border-right: 0;
+  }
+  .pbStage {
+    overflow: visible;
+  }
+  .pbTypes.drums {
+    grid-template-columns: 1fr;
+  }
+  .pbBandGrid {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pbOv,
+  .pbBox,
+  .pbPop {
+    animation: none;
+  }
+  .pbType,
+  .pbPlay {
+    transition: none;
+  }
+}
+
+/* light theme: white wells and decks on the cream panel, part colours darker for text */
+:root[data-theme='light'] .pbBox {
+  --pbWell: #fff;
+  --pbDeck: color-mix(in srgb, #fff 70%, var(--panel));
+  --pbTint: 100%;
+  --pbRootRow: rgba(232, 69, 42, 0.08);
+  --pbKeyDark: rgba(0, 0, 0, 0.035);
+  --pbNoteEdge: rgba(0, 0, 0, 0.5);
+}
+:root[data-theme='light'] :is(.pbType small, .pbList select, .pbGroup h4, .pbScore) {
+  color: color-mix(in srgb, var(--tc) 60%, #000);
+}
+:root[data-theme='light'] .pbChord b {
+  color: #138a77;
+}
+:root[data-theme='light'] .pbType {
+  background:
+    radial-gradient(240px 120px at 0% 0%, color-mix(in srgb, var(--tc) 16%, transparent), transparent 70%), #fff;
+}
+:root[data-theme='light'] .pbType .pbMark {
+  color: color-mix(in srgb, var(--tc) 70%, #000);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .pbBox {
+    --pbWell: #fff;
+    --pbDeck: color-mix(in srgb, #fff 70%, var(--panel));
+    --pbTint: 100%;
+    --pbRootRow: rgba(232, 69, 42, 0.08);
+    --pbKeyDark: rgba(0, 0, 0, 0.035);
+    --pbNoteEdge: rgba(0, 0, 0, 0.5);
+  }
+  :root:not([data-theme='dark']) :is(.pbType small, .pbList select, .pbGroup h4, .pbScore) {
+    color: color-mix(in srgb, var(--tc) 60%, #000);
+  }
+  :root:not([data-theme='dark']) .pbChord b {
+    color: #138a77;
+  }
+  :root:not([data-theme='dark']) .pbType {
+    background:
+      radial-gradient(240px 120px at 0% 0%, color-mix(in srgb, var(--tc) 16%, transparent), transparent 70%), #fff;
+  }
+  :root:not([data-theme='dark']) .pbType .pbMark {
+    color: color-mix(in srgb, var(--tc) 70%, #000);
+  }
+}
+/* the session strip's choice rows stay on one line */
+.pbSession .pbSegB {
+  display: flex;
+}
+
+:root[data-theme='light'] .pbXY {
+  background:
+    linear-gradient(0deg, transparent 49.6%, rgb(0 0 0 / 8%) 50%, transparent 50.4%),
+    linear-gradient(90deg, transparent 49.6%, rgb(0 0 0 / 8%) 50%, transparent 50.4%),
+    radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, #ff3d8b 18%, transparent), transparent 60%),
+    radial-gradient(120% 120% at 0% 100%, color-mix(in srgb, #2ee6c8 18%, transparent), transparent 60%), #fff;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .pbXY {
+    background:
+      linear-gradient(0deg, transparent 49.6%, rgb(0 0 0 / 8%) 50%, transparent 50.4%),
+      linear-gradient(90deg, transparent 49.6%, rgb(0 0 0 / 8%) 50%, transparent 50.4%),
+      radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, #ff3d8b 18%, transparent), transparent 60%),
+      radial-gradient(120% 120% at 0% 100%, color-mix(in srgb, #2ee6c8 18%, transparent), transparent 60%), #fff;
+  }
+}
+/* the session strip's and the bar view's choices are short: never cut */
+:is(.pbSession, .pbView) .pbSegB button {
+  flex: none;
+  overflow: visible;
+}
+
+/* choices that wrap: even columns */
+.pbSegB.g2,
+.pbSegB.g3 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pbSegB.g3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+:is(.pbSegB.g2, .pbSegB.g3) button {
+  min-width: 0;
+}
+/* light theme: a selected choice on a deeper shade of its colour, with white text */
+:root[data-theme='light'] .pbSegB button.on {
+  color: #fff;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--tc) 82%, #000), color-mix(in srgb, var(--tc) 64%, #000));
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .pbSegB button.on {
+    color: #fff;
+    background: linear-gradient(
+      140deg,
+      color-mix(in srgb, var(--tc) 82%, #000),
+      color-mix(in srgb, var(--tc) 64%, #000)
+    );
+  }
+}

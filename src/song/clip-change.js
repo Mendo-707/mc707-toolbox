@@ -39,7 +39,7 @@ export function clipChangeItems(t, bar) {
     f != null ? { label: '⇄ Flip to ' + cmLabel(t, f), hint: 'Shift+K', action: () => setClipMark(t, b, f) } : null,
     ...cmPickItems(t, mk ? mk.k : null, k => setClipMark(t, b, k), 'Back to automatic here'),
     mk ? { label: 'Remove the clip change at bar ' + (b + 1), danger: true, action: () => delClipMark(mk) } : null,
-    cmFix()[t].n > 1 ? { label: 'Switch back and forth', sub: alternateItems(t, b) } : null
+    cmFix()[t].n > 1 ? { label: 'Switch Back and Forth', sub: alternateItems(t, b) } : null
   ];
 }
 /* the range a back-and-forth covers: the loop if the bar is inside it, otherwise from the bar to the song's end */
@@ -67,7 +67,7 @@ function alternateItems(t, b) {
     ...every(a, f),
     others.length
       ? {
-          label: 'With another clip',
+          label: 'With Another Clip',
           sub: others.map(k => ({ label: cmLabel(t, k), sub: every(a, k) }))
         }
       : null
@@ -119,7 +119,7 @@ export function clipChangeMenu(x, y) {
           { label: 'Track ' + devNum(t0) + ': ' + S.tracks[t0].name, disabled: true },
           ...clipChangeItems(t0, bar),
           '-',
-          { label: 'Another track', sub: tracks.filter(t => t !== t0).map(trackItem) }
+          { label: 'Another Track', sub: tracks.filter(t => t !== t0).map(trackItem) }
         ]
       : tracks.map(trackItem))
   ]);

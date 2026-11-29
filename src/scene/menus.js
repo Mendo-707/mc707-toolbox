@@ -80,18 +80,18 @@ export function clipMenu(t, k, x, y, onEdit) {
   const shift = d => ({ label: (d > 0 ? '+' : '') + d, action: () => setTranspose(t, k, tr + d) });
   const free = Array.from({ length: 16 }, (_, j) => j).filter(j => j !== k);
   showMenu(x, y, [
-    c ? { label: 'Edit the notes', action: () => onEdit(t, k, 'notes') } : null,
-    c ? { label: 'Edit the sound (ZenCore)', action: () => onEdit(t, k, 'sound') } : null,
-    { label: c ? 'Change pattern…' : 'Choose a pattern…', action: () => choosePattern(t, k) },
-    c && tone ? { label: toneOf(c) ? 'Change tone…' : 'Choose a tone…', action: () => chooseTone(t, k) } : null,
-    c && tone && toneOf(c) ? { label: 'Keep the MC-707 clip’s own sound', action: () => setTone(t, k, null) } : null,
+    c ? { label: 'Edit the Notes', action: () => onEdit(t, k, 'notes') } : null,
+    c ? { label: 'Edit the Sound (ZenCore)', action: () => onEdit(t, k, 'sound') } : null,
+    { label: c ? 'Change Pattern…' : 'Choose a Pattern…', action: () => choosePattern(t, k) },
+    c && tone ? { label: toneOf(c) ? 'Change Tone…' : 'Choose a Tone…', action: () => chooseTone(t, k) } : null,
+    c && tone && toneOf(c) ? { label: 'Keep the MC-707 Clip’s Own Sound', action: () => setTone(t, k, null) } : null,
     c && tone
       ? {
           label: 'Transpose' + (tr ? ' (' + (tr > 0 ? '+' : '') + tr + ')' : ''),
           sub: [shift(1), shift(-1), shift(12), shift(-12), { label: 'None', action: () => setTranspose(t, k, 0) }]
         }
       : null,
-    c ? { label: 'Play it on its own', action: () => playClip(t, k) } : null,
+    c ? { label: 'Play It on Its Own', action: () => playClip(t, k) } : null,
     c
       ? {
           label: 'Pump (sidechain)…' + (c.pump ? ' · ' + (c.pump.mode === 'level' ? 'Volume' : 'Filter') : ''),
@@ -112,7 +112,7 @@ export function clipMenu(t, k, x, y, onEdit) {
     SC.copy ? { label: 'Paste', hint: 'Ctrl+V', action: () => paste(t, k) } : null,
     c
       ? {
-          label: 'Move or swap with',
+          label: 'Move or Swap With',
           sub: free.map(j => ({
             label: 'clip ' + (j + 1) + (clipAt(t, j) ? ' (swap)' : ''),
             action: () => swapClips(t, k, j)
@@ -140,7 +140,7 @@ export function chipMenu(i, t, x, y) {
     })),
     have.length ? '-' : null,
     {
-      label: 'A new clip…',
+      label: 'A New Clip…',
       disabled: freeClip(t) < 0,
       action: () => {
         const k = freeClip(t);
@@ -154,27 +154,27 @@ export function chipMenu(i, t, x, y) {
 export function sceneMenu(i, x, y, play) {
   const n = rows().length;
   showMenu(x, y, [
-    { label: 'Play from this scene', action: () => play(i, false) },
-    { label: 'Loop this scene', action: () => play(i, true) },
-    { label: 'Write it to the MC-707', action: () => writeOneScene(i) },
+    { label: 'Play from This Scene', action: () => play(i, false) },
+    { label: 'Loop This Scene', action: () => play(i, true) },
+    { label: 'Write It to the MC-707', action: () => writeOneScene(i) },
     '-',
-    { label: 'Add a scene before it', action: () => addRow(i - 1) },
-    { label: 'Add a scene after it', action: () => addRow(i) },
-    { label: 'Copy it below', action: () => addRow(i, true) },
-    { label: 'Move up', disabled: i === 0, action: () => moveRow(i, -1) },
-    { label: 'Move down', disabled: i === n - 1, action: () => moveRow(i, 1) },
+    { label: 'Add a Scene Before It', action: () => addRow(i - 1) },
+    { label: 'Add a Scene After It', action: () => addRow(i) },
+    { label: 'Copy It Below', action: () => addRow(i, true) },
+    { label: 'Move Up', disabled: i === 0, action: () => moveRow(i, -1) },
+    { label: 'Move Down', disabled: i === n - 1, action: () => moveRow(i, 1) },
     '-',
-    { label: 'Remove the scene', danger: true, action: () => removeRow(i) }
+    { label: 'Remove the Scene', danger: true, action: () => removeRow(i) }
   ]);
 }
 /** A track's menu (its name on the board). */
 export function trackMenu(t, x, y) {
   showMenu(x, y, [
-    { label: 'Write its new and changed clips', action: () => writeTrack(t) },
-    { label: 'Write all its clips', action: () => writeTrack(t, true) },
-    { label: 'Check its 16 clips on the MC-707 (read-only)', action: () => checkTrack(t) },
+    { label: 'Write Its New and Changed Clips', action: () => writeTrack(t) },
+    { label: 'Write All Its Clips', action: () => writeTrack(t, true) },
+    { label: 'Check Its 16 Clips on the MC-707 (Read-Only)', action: () => checkTrack(t) },
     '-',
-    { label: 'Take it out of every scene', action: () => edit(q => q.rows.forEach(r => (r.pick[t] = -1))) }
+    { label: 'Take It Out of Every Scene', action: () => edit(q => q.rows.forEach(r => (r.pick[t] = -1))) }
   ]);
 }
 

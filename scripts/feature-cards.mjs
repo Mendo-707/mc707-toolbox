@@ -1,6 +1,8 @@
-// Makes the README's pictures (docs/features/): a banner, one card per main feature (Song Mode,
-// Scene Mode, Live Mode, Synth Mode, the ZenCore editor and the Slime Lab), each a screenshot of the built
-// app beside what it does, and a promo picture of the best of it all (promo.png). Run after npm run build:
+// Makes the README's pictures (docs/features/): a banner, one card per main feature (Song Mode, Scene
+// Mode, Live Mode, Synth Mode, the ZenCore editor, the Slime Lab and the Pattern Builder), each a
+// screenshot of the built app in a window frame beside what it does, in the feature's own colour, and a
+// promo picture of the best of it all (promo.png). Drawn at 1.5x so they stay sharp on high-density
+// screens. Run after npm run build:
 //   node scripts/feature-cards.mjs
 // Needs the test tools (npm run tools). The screenshots use the tests' stand-in MIDI device.
 import fs from 'node:fs';
@@ -9,7 +11,6 @@ import { openApp, closeBrowser, ROOT } from '../tests/helpers.mjs';
 
 const OUT = path.join(ROOT, 'docs', 'features');
 fs.mkdirSync(OUT, { recursive: true });
-const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
 const NAME = 'MC707 / 101 Toolbox';
 const png = f => 'data:image/png;base64,' + fs.readFileSync(f).toString('base64');
 const ICON = png(path.join(ROOT, 'icon.png'));
@@ -39,10 +40,7 @@ async function shots() {
     /* Live Mode as a new user finds it: a Composed set */
     storage: { 'mc707-synth': JSON.stringify(SYNTH), 'mc707-live': JSON.stringify({ flavor: 'composed' }) }
   });
-  /* the app's own font is a web font the tests don't load: a narrow one that is here */
-  await page.addStyleTag({
-    content: ':root{--font:"DejaVu Sans Condensed","DejaVu Sans",sans-serif !important}#toast{display:none!important}'
-  });
+  await page.addStyleTag({ content: '#toast{display:none!important}' });
   const raw = {};
   const shot = async n => {
     await page.waitForTimeout(500);
@@ -95,67 +93,84 @@ async function shots() {
   await page.keyboard.press('Escape');
   await page.locator('#zcOv .zcTab', { hasText: 'Filter' }).click();
   await shot('zen');
+  /* the Pattern Builder: a lead over its chords, then the band written for it */
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    localStorage.removeItem('mc707-patbuilder');
+    window.__app.pb.open('lead');
+  });
+  await page.waitForTimeout(700);
+  await shot('pb');
+  await page.locator('.pbGo').click();
+  await page.waitForTimeout(700);
+  await shot('band');
   if (errors.length) console.warn('page errors:', errors);
   return raw;
 }
 
 /* ---- the cards ---- */
 const CSS = `
-*{box-sizing:border-box}body{margin:0;width:1600px;height:1000px;background:#14151a;color:#ece9e2;font-family:"DejaVu Sans Condensed","DejaVu Sans",sans-serif;overflow:hidden;position:relative}
-.l{position:absolute;left:64px;top:64px;width:560px}
-.kicker{font-size:18px;letter-spacing:5px;color:#ff5f45;font-weight:bold;text-transform:uppercase}
-h1{font-size:62px;line-height:1.05;margin:18px 0 44px;letter-spacing:-1px;font-weight:bold}
-.it{display:flex;gap:20px;margin:0 0 30px}
-.n{flex:none;width:38px;height:38px;border-radius:8px;background:#ff5f45;color:#fff;font-weight:bold;font-size:18px;display:grid;place-items:center}
-.it b{display:block;font-size:24px;margin-bottom:6px}.it span{font-size:17.5px;line-height:1.45;color:#a7a9b2}
-.shot{position:absolute;left:660px;top:190px;width:900px;border-radius:12px;box-shadow:0 20px 60px #000c,0 0 0 1px #2a2c34}
-.brand{position:absolute;left:64px;bottom:44px;display:flex;align-items:center;gap:14px;color:#8f929c;font-size:17px;letter-spacing:5px;text-transform:uppercase}
-.brand img{width:40px;height:40px;image-rendering:pixelated}
+*{box-sizing:border-box}
+body{margin:0;width:1600px;height:1000px;color:#f1eee8;font-family:Inter,"DejaVu Sans",sans-serif;overflow:hidden;position:relative;
+  background:radial-gradient(900px 620px at 92% 18%,color-mix(in srgb,var(--ac) 30%,transparent),transparent 62%),
+  radial-gradient(700px 500px at 8% 105%,color-mix(in srgb,var(--ac) 14%,transparent),transparent 60%),#0f1015}
+body::before{content:'';position:absolute;inset:0;background-image:radial-gradient(rgb(255 255 255/7%) 1px,transparent 1.3px);background-size:26px 26px;
+  -webkit-mask-image:radial-gradient(900px 700px at 30% 40%,#000,transparent 75%)}
+.l{position:absolute;left:72px;top:78px;width:520px}
+.kicker{display:inline-flex;align-items:center;gap:10px;padding:8px 16px 8px 12px;border-radius:999px;font-size:15px;font-weight:700;letter-spacing:2.5px;text-transform:uppercase;
+  color:color-mix(in srgb,var(--ac) 70%,#fff);background:color-mix(in srgb,var(--ac) 14%,transparent);border:1px solid color-mix(in srgb,var(--ac) 35%,transparent)}
+.kicker i{width:9px;height:9px;border-radius:50%;background:var(--ac);box-shadow:0 0 12px var(--ac)}
+h1{font-family:"Inter Display",Inter,sans-serif;font-size:58px;line-height:1.04;margin:26px 0 16px;letter-spacing:-2px;font-weight:800;text-wrap:balance}
+.lede{font-size:19px;line-height:1.5;color:#a9abb4;margin:0 0 34px}
+.it{display:flex;gap:16px;margin:0 0 22px;align-items:flex-start}
+.n{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:15px;
+  color:color-mix(in srgb,var(--ac) 80%,#fff);background:color-mix(in srgb,var(--ac) 16%,transparent);border:1px solid color-mix(in srgb,var(--ac) 38%,transparent)}
+.it b{display:block;font-size:19px;font-weight:700;margin:5px 0 4px}.it span{font-size:16px;line-height:1.45;color:#9ea1ab}
+.win{position:absolute;left:640px;top:120px;width:1040px;border-radius:14px;overflow:hidden;background:#16171c;
+  box-shadow:0 50px 120px rgb(0 0 0/70%),0 0 0 1px rgb(255 255 255/9%),0 0 80px color-mix(in srgb,var(--ac) 18%,transparent)}
+.bar{height:38px;display:flex;align-items:center;gap:8px;padding:0 16px;background:#1d1e24;border-bottom:1px solid rgb(255 255 255/6%)}
+.bar i{width:12px;height:12px;border-radius:50%;background:#3a3c45}.bar span{margin-left:12px;font-size:13px;color:#7d808b;font-weight:600}
+.win img{display:block;width:100%}
+.brand{position:absolute;left:72px;bottom:52px;display:flex;align-items:center;gap:14px;color:#8d909a;font-size:15px;font-weight:600;letter-spacing:3px;text-transform:uppercase}
+.brand img{width:36px;height:36px;image-rendering:pixelated}.brand em{font-style:normal;color:color-mix(in srgb,var(--ac) 75%,#fff);letter-spacing:1px;text-transform:none;font-weight:700}
 `;
 /* MC-707 and MC-101 never break across lines */
 const nb = s => s.replace(/MC-(707|101)/g, 'MC&#8209;$1');
-function card({ kicker, title, items, shot }) {
-  return nb(`<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body>
-  <div class="l"><div class="kicker">${kicker}</div><h1>${title}</h1>
+function card({ kicker, title, lede, items, shot, ac }) {
+  return nb(`<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body style="--ac:${ac}">
+  <div class="l"><div class="kicker"><i></i>${kicker}</div><h1>${title}</h1><p class="lede">${lede}</p>
   ${items.map(([b, s], i) => `<div class="it"><div class="n">${i + 1}</div><div><b>${b}</b><span>${s}</span></div></div>`).join('')}
-  </div><img class="shot" src="${png(shot)}">
+  </div>
+  <div class="win"><div class="bar"><i></i><i></i><i></i><span>${NAME} · ${kicker}</span></div><img src="${png(shot)}"></div>
   <div class="brand"><img src="${ICON}">${NAME}</div></body></html>`);
 }
-/* the main features, in plain words (no fine details) */
+/* the main features, in plain words (no fine details): [shot, file, name, colour, title, lede, items] */
 const CARDS = [
   [
     'song',
     '1-song-mode.png',
     'Song Mode',
+    '#5aa9ff',
     'Make your own music',
+    'Write it, arrange it and hear it on the MC-707 note for note.',
     [
-      [
-        'Write your parts',
-        'Drums, bass, chords and melodies in a step grid or piano roll, or play them in on your keys.'
-      ],
-      [
-        'Arrange your track',
-        'Lay your patterns out on a timeline into a whole song, and hear it on the MC-707 as you go.'
-      ],
-      [
-        'A head start',
-        'Over 28,000 patterns in 42 styles, and a song wizard that sketches a song for you to make your own.'
-      ],
-      ['Record and export', 'Record every track’s audio from the MC-707 over USB, or export your song as MIDI.']
+      ['Write your parts', 'Drums, bass, chords and melodies in a step grid or piano roll, or play them in.'],
+      ['Arrange your track', 'Lay your patterns out on a timeline into a whole song.'],
+      ['A head start', 'Over 34,000 patterns in 50 styles, and a wizard that sketches a song for you.'],
+      ['Record and export', 'Record every track’s audio over USB, or export your song as MIDI.']
     ]
   ],
   [
     'scene',
     '2-scene-mode.png',
     'Scene Mode',
+    '#ffb02e',
     'Put the song on the MC-707',
+    'Clips and scenes, laid out just like the MC-707’s own screen.',
     [
-      [
-        'Clips and scenes',
-        'Your song as MC-707 clips and a chain of scenes, laid out just like the MC-707’s own screen.'
-      ],
       ['From your song', 'Turn a Song Mode arrangement into clips and scenes in one click.'],
-      ['Send it over', 'Write it to the MC-707 over USB, or save a project file to load from its SD card.'],
+      ['Send it over', 'Write it over USB, or save a project file for the SD card.'],
       ['No computer needed', 'The MC-707 then plays the whole song by itself, sounds and all.']
     ]
   ],
@@ -163,38 +178,39 @@ const CARDS = [
     'live',
     '3-live-mode.png',
     'Live Mode',
+    '#ff3d8b',
     'Play a set from 16 pads',
+    'Pick one of 50 styles and the app writes a set that fits together.',
     [
-      ['A set for any style', 'Pick a style and the app writes a full set of scenes that all fit together.'],
-      [
-        'Perform it',
-        'Change scenes, swap parts, drop breaks, fills and builds, and move the filters, all on the beat.'
-      ],
-      ['Loop rec', 'Record your own riff on the MC-707’s keys, or have the composer write a whole set around it.'],
-      ['Auto-pilot', 'Let the set play and change by itself, as much or as little as you like.']
+      ['Perform it', 'Change scenes, swap parts, drop breaks, fills and builds, all on the beat.'],
+      ['Your own riffs', 'Loop rec your playing into the set, or have the composer write around it.'],
+      ['Raven mode', 'Mute and key keys on the MC-707 and a USB keyboard, like the Quasimidi Raven.'],
+      ['Auto-pilot', 'Let the set play and change by itself, in a way that suits the genre.']
     ]
   ],
   [
     'synth',
     '4-synth-mode.png',
     'Synth Mode',
+    '#39e07a',
     'An 8-track synth for your DAW',
+    'The MC-707’s eight tracks as eight synths, mixed in one place.',
     [
-      ['Eight sounds', 'Pick, browse and mix the sound on each of the MC-707’s eight tracks.'],
+      ['Eight sounds', 'Pick, browse and mix the sound on each track.'],
       ['Edit any track', 'Open a track’s full sound editor right beside the others.'],
-      ['Setups', 'Save all eight sounds and the mix as one setup, and bring it back any time.'],
-      ['Play from anywhere', 'Play the MC-707 from your DAW or a keyboard, each track on its own channel.']
+      ['Setups', 'Save all eight sounds and the mix, and bring them back any time.']
     ]
   ],
   [
     'zen',
     '5-zencore-editor.png',
-    'ZenCore editor',
+    'ZenCore Editor',
+    '#2ee6c8',
     'Every setting on a big screen',
+    'The MC-707’s tones and drum kits, laid out clearly.',
     [
-      ['Tones and kits', 'Every part of the MC-707’s synth and drum sounds, laid out clearly.'],
       ['See your sound', 'Filters, envelopes and LFOs drawn as graphs you can drag.'],
-      ['Sound library', 'Your own sounds in folders, alongside starters and the MC-707’s factory tones.'],
+      ['Sound library', 'Your own sounds in folders, beside starters and factory tones.'],
       ['Use them anywhere', 'Put a sound on any track or clip, or save it for later.']
     ]
   ],
@@ -202,54 +218,78 @@ const CARDS = [
     'lab',
     '6-slime-lab.png',
     'Slime Lab',
+    '#a3e635',
     'Sound design made simple',
+    'Start from a classic sound and make it yours by ear.',
     [
-      ['Start from a classic', 'Basses, leads, pads and more, built in one go or step by step with why.'],
       ['Five simple knobs', 'Brightness, body, shape, motion and space, the same on every sound.'],
-      ['Variations', 'Grow new versions of your sound and pick the one you like by ear.'],
-      ['Fine-tune and save', 'Go deeper into the real settings when you want, and keep it in your sounds.']
+      ['Variations', 'Grow new versions of your sound and pick the one you like.'],
+      ['Go deeper', 'Fine-tune the real settings when you want, and keep it in your sounds.']
+    ]
+  ],
+  [
+    'pb',
+    '7-pattern-builder.png',
+    'Pattern Builder',
+    '#ff5f45',
+    'Patterns with a plugin’s tools',
+    'Drums, basslines, chords, leads and arps, built on real music theory.',
+    [
+      ['A screen for every part', 'Knobs and choices made for the job: grooves, voicings, motifs, arps.'],
+      ['Edit every note', 'Lock notes, draw velocities, re-roll the pitches or the rhythm alone.'],
+      ['Fill out the band', 'Finish one part and the others are written to go with it.'],
+      ['Straight to the song', 'Save to My patterns, or place it on its track in one click.']
     ]
   ]
 ];
 function banner() {
   return nb(`<!doctype html><html><head><meta charset="utf-8"><style>${CSS}
-  body{height:420px}.big{position:absolute;left:80px;top:70px;width:280px;height:280px;image-rendering:pixelated}
-  .t{position:absolute;left:420px;top:110px;right:80px}
-  .t h1{font-size:76px;margin:0 0 18px}.t p{font-size:26px;margin:0;line-height:1.45;color:#a7a9b2}
+  body{height:440px;--ac:#ff5f45}
+  .big{position:absolute;left:84px;top:84px;width:272px;height:272px;image-rendering:pixelated;filter:drop-shadow(0 20px 40px rgb(0 0 0/60%))}
+  .t{position:absolute;left:420px;top:104px;right:84px}
+  .t h1{font-size:78px;margin:0 0 16px}
+  .t p{font-size:24px;margin:0;line-height:1.5;color:#a9abb4;max-width:960px}
+  .pills{display:flex;gap:10px;margin-top:26px}
+  .pills span{padding:7px 14px;border-radius:999px;font-size:14px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#d8d5ce;background:rgb(255 255 255/6%);border:1px solid rgb(255 255 255/10%)}
+  .pills span.v{color:#fff;background:linear-gradient(120deg,#ff5f45,#ff3d8b);border:0}
   </style></head><body><img class="big" src="${ICON}">
-  <div class="t"><h1>${NAME}</h1><p>Write songs, put them on your MC-707 or MC-101, play live sets and design sounds, all from your computer.</p></div>
+  <div class="t"><h1>${NAME}</h1><p>Write songs, put them on your MC-707 or MC-101, play live sets, build patterns and design sounds, all from your computer.</p>
+  <div class="pills"><span class="v">Free</span><span>Windows · Mac · Linux · Web</span></div></div>
   </body></html>`);
 }
 
-/* one picture of the best of it: the name, then six features each with its screen */
+/* one picture of the best of it: the name, then eight features each with its screen */
 function promo(raw) {
   const tiles = [
-    ['song', 'Make your own music', 'Write, arrange and record songs, with 28,000 patterns to start from'],
-    ['scene', 'Songs on the MC-707', 'Clips and scenes it plays by itself, no computer needed'],
-    ['live', 'Play live from 16 pads', 'A full set in any style: scenes, breaks, builds and drops'],
-    ['synth', 'An 8-track synth', 'Pick, edit and mix all eight sounds, for your DAW'],
-    ['zen', 'Full sound editor', 'Every setting of the MC-707’s tones and kits'],
-    ['lab', 'Slime Lab', 'Sound design made simple: start, shape, explore']
+    ['song', '#5aa9ff', 'Make your own music', 'Write, arrange and record, with 34,000 patterns to start from'],
+    ['scene', '#ffb02e', 'Songs on the MC-707', 'Clips and scenes it plays by itself'],
+    ['live', '#ff3d8b', 'Play live from 16 pads', 'A full set in any of 50 styles'],
+    ['synth', '#39e07a', 'An 8-track synth', 'Pick, edit and mix all eight sounds'],
+    ['pb', '#ff5f45', 'Pattern Builder', 'Every part with a plugin’s tools'],
+    ['band', '#b98cff', 'Fill out the band', 'One part in, a whole band out'],
+    ['zen', '#2ee6c8', 'Full sound editor', 'Every setting of tones and kits'],
+    ['lab', '#a3e635', 'Slime Lab', 'Sound design made simple']
   ];
   return nb(`<!doctype html><html><head><meta charset="utf-8"><style>${CSS}
-  body{width:1920px;height:1080px;background:radial-gradient(1200px 700px at 80% -10%,#ff5f4526,transparent 60%),#14151a}
-  .top{position:absolute;left:72px;top:56px;right:72px;display:flex;align-items:center;gap:28px}
-  .top img{width:104px;height:104px;image-rendering:pixelated}
-  .top h1{font-size:64px;margin:0 0 6px;letter-spacing:-1px}.top p{margin:0;font-size:25px;color:#a7a9b2}
-  .tag{margin-left:auto;align-self:flex-start;padding:10px 18px;border:2px solid #ff5f45;border-radius:999px;color:#ff5f45;font-weight:bold;font-size:18px;letter-spacing:3px;text-transform:uppercase;white-space:nowrap}
-  .grid{position:absolute;left:72px;right:72px;top:228px;bottom:96px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:28px}
-  .tile{background:#1c1e25;border:1px solid #2a2c34;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
-  .tile .img{flex:1;background-size:cover;background-position:top left;border-bottom:1px solid #2a2c34}
-  .tile .c{padding:16px 20px 18px}.tile b{display:block;font-size:24px;margin-bottom:4px}.tile span{font-size:17px;color:#a7a9b2}
-  .foot{position:absolute;left:72px;right:72px;bottom:34px;display:flex;justify-content:space-between;color:#8f929c;font-size:19px;letter-spacing:2px}
-  .foot i{font-style:normal;color:#ff5f45}
+  body{width:1920px;height:1080px;--ac:#ff5f45}
+  .top{position:absolute;left:72px;top:56px;right:72px;display:flex;align-items:center;gap:26px}
+  .top img{width:96px;height:96px;image-rendering:pixelated}
+  .top h1{font-size:60px;margin:0 0 6px}.top p{margin:0;font-size:22px;color:#a9abb4}
+  .tag{margin-left:auto;align-self:center;padding:11px 20px;border-radius:999px;color:#fff;font-weight:800;font-size:17px;letter-spacing:2px;text-transform:uppercase;white-space:nowrap;background:linear-gradient(120deg,#ff5f45,#ff3d8b);box-shadow:0 10px 30px rgb(255 61 139/30%)}
+  .grid{position:absolute;left:72px;right:72px;top:206px;bottom:92px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(2,1fr);gap:24px}
+  .tile{position:relative;background:#17181e;border:1px solid rgb(255 255 255/8%);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 50px rgb(0 0 0/45%)}
+  .tile .img{flex:1;background-size:cover;background-position:top left;border-bottom:1px solid rgb(255 255 255/7%)}
+  .tile .c{padding:14px 18px 16px;background:linear-gradient(180deg,color-mix(in srgb,var(--tc) 10%,transparent),transparent)}
+  .tile b{display:flex;align-items:center;gap:9px;font-size:20px;margin-bottom:3px}.tile b::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--tc);box-shadow:0 0 10px var(--tc)}
+  .tile span{font-size:15px;color:#9ea1ab}
+  .foot{position:absolute;left:72px;right:72px;bottom:34px;display:flex;justify-content:space-between;color:#8d909a;font-size:17px;font-weight:600;letter-spacing:2px}
   </style></head><body>
-  <div class="top"><img src="${ICON}"><div><h1>${NAME}</h1><p>Songs, live sets and sounds for your Roland MC-707 and MC-101, all from your computer</p></div>
-  <div class="tag">Free · v${pkg.version}</div></div>
+  <div class="top"><img src="${ICON}"><div><h1>${NAME}</h1><p>Songs, live sets, patterns and sounds for your Roland MC-707 and MC-101</p></div>
+  <div class="tag">Free</div></div>
   <div class="grid">${tiles
     .map(
-      ([k, b, t]) =>
-        `<div class="tile"><div class="img" style="background-image:url('${png(raw[k])}')"></div><div class="c"><b>${b}</b><span>${t}</span></div></div>`
+      ([k, c, b, t]) =>
+        `<div class="tile" style="--tc:${c}"><div class="img" style="background-image:url('${png(raw[k])}')"></div><div class="c"><b>${b}</b><span>${t}</span></div></div>`
     )
     .join('')}</div>
   <div class="foot"><span>Windows · Mac · Linux · in the browser</span><span>One USB cable is all you need</span></div>
@@ -257,13 +297,14 @@ function promo(raw) {
 }
 
 const raw = await shots();
-const { page } = await openApp({ viewport: { width: 1600, height: 1000 } });
-for (const [k, file, kicker, title, items] of CARDS) {
-  await page.setContent(card({ kicker, title, items, shot: raw[k] }));
+const { page } = await openApp({ viewport: { width: 1600, height: 1000 }, scale: 1.5 });
+for (const [k, file, kicker, ac, title, lede, items] of CARDS) {
+  await page.setContent(card({ kicker, title, lede, items, shot: raw[k], ac }));
+  await page.waitForTimeout(150);
   await page.screenshot({ path: path.join(OUT, file) });
   console.log('made', file);
 }
-await page.setViewportSize({ width: 1600, height: 420 });
+await page.setViewportSize({ width: 1600, height: 440 });
 await page.setContent(banner());
 await page.screenshot({ path: path.join(OUT, '0-banner.png') });
 await page.setViewportSize({ width: 1920, height: 1080 });
@@ -273,4 +314,4 @@ await page.screenshot({ path: path.join(OUT, 'promo.png') });
 console.log('made promo.png');
 for (const f of Object.values(raw)) fs.unlinkSync(f);
 await closeBrowser();
-console.log('made 0-banner.png for', pkg.version);
+console.log('made 0-banner.png');

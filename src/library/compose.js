@@ -30,6 +30,7 @@ import {
   genShape,
   mutateBassT
 } from './compose-gen.js';
+import { HEAVY_GR, HEAVY_HOOKS, HEAVY_RIFFS } from './compose-heavy.js';
 
 /* drum lanes */
 const K = 0,
@@ -81,6 +82,16 @@ const RECIPES = {
   electro: R('electro', 'synth', 'stab', 'hard', ['m5', 'm6'], 'electro', { form: 'edm' }),
   breakbeat: R('breaks', 'synth', 'stab', 'hard', ['m5', 'm1'], 'bigbeat', { form: 'edm' }),
   bigbeat: R('breaks', 'synth', 'stab', 'hard', ['m5', 'm6'], 'bigbeat', { form: 'edm' }),
+  rollers: R('dnb', 'dnb', 'stab', 'sparse', ['m6', 'm7', 'm1'], 'neuro', { form: 'dnb' }),
+  dancefloor: R('dnb', 'dnbJump', 'keys', 'song', ['m1', 'm3', 'm4'], 'jumpup', { form: 'dnb' }),
+  darkstep: R('jungle', 'dnb', 'stab', 'hard', ['m6', 'm7', 'h1'], 'neuro', { form: 'dnb' }),
+
+  /* the heavy genres keep their own progressions (own: none made from the general chord moves) */
+  deathmetal: R('death', 'riff', 'power', 'metal', ['h1', 'h2', 'h8'], 'death', { form: 'song', own: true }),
+  thrash: R('thrash', 'riff', 'power', 'metal', ['h3', 'h4', 'h5'], 'thrash', { form: 'song', own: true }),
+  punk: R('punk', 'riff', 'power', 'punk', ['P1', 'P2', 'P3', 'P4'], 'punk', { form: 'song', own: true }),
+  hardcore: R('hardcore', 'riff', 'power', 'punk', ['h6', 'h3', 'h1'], 'hardcore', { form: 'hh', own: true }),
+  powerviolence: R('pv', 'riff', 'power', 'metal', ['h7', 'h8', 'h1'], 'pv', { form: 'hh', own: true }),
 
   funk: R('funk', 'funk', 'comp', 'song', ['v3', 'M6'], 'funk', { form: 'song', ext: 7, dom: true }),
   disco: R('disco', 'disco', 'comp', 'song', ['M1', 'm3'], 'disco', { form: 'song', ext: 7 }),
@@ -112,7 +123,8 @@ export const COMPOSE_STYLES = Object.keys(RECIPES);
 /* ---------------------------------------------------------- progressions ----
    Eight bars, one chord a bar, as scale degrees (1-7) of the song's scale; a trailing 'M' makes a
    minor-key chord major (the dominant), '7'/'9' add sevenths and ninths. m: minor keys, M: major,
-   j: jazzy (sevenths throughout), v: vamps for techno and funk. */
+   j: jazzy (sevenths throughout), v: vamps for techno and funk, h: heavy (the flat two and the tritone), P: punk
+   (major). */
 const PROGS = {
   m1: [1, 1, 6, 6, 4, 4, '5M', '5M'],
   m2: [1, 1, 7, 7, 6, 6, 7, 7],
@@ -133,10 +145,23 @@ const PROGS = {
   M6: ['1-7', '1-7', '4-7', '4-7', '1-7', '1-7', '5-7', '4-7'],
   v1: [1, 1, 1, 1, 1, 1, 1, 1],
   v2: [1, 1, 1, 1, 7, 7, 1, 1],
-  v3: ['1-7', '1-7', '1-7', '1-7', '4-7', '4-7', '1-7', '1-7']
+  v3: ['1-7', '1-7', '1-7', '1-7', '4-7', '4-7', '1-7', '1-7'],
+  h1: [1, 1, 'b2', 'b2', 1, 1, 'b2', 'b2'],
+  h2: [1, 1, 'b5', 'b5', 4, 4, 'b2', 'b2'],
+  h3: [1, 1, 7, 7, 6, 6, 7, 7],
+  h4: [1, 1, 3, 3, 'b2', 'b2', 1, 1],
+  h5: [1, 1, 4, 4, 7, 7, 6, 6],
+  h6: [1, 1, 'b2', 1, 1, 1, 7, 1],
+  h7: [1, 'b2', 'b5', 1, 1, 'b2', 'b5', 1],
+  h8: [1, 1, 6, 6, 'b5', 'b5', 4, 4],
+  P1: [1, 1, 4, 4, 5, 5, 4, 4],
+  P2: [1, 1, 5, 5, 6, 6, 4, 4],
+  P3: [1, 1, 'b7', 'b7', 4, 4, 1, 1],
+  P4: [1, 1, 4, 4, 1, 1, 5, 5]
 };
 /* the scale a progression wants (a minor-key style asked for a major progression keeps its own) */
-const progScale = (id, scale) => (id[0] === 'M' ? 'major' : id[0] === 'j' && scale === 'major' ? 'major' : 'minor');
+const progScale = (id, scale) =>
+  id[0] === 'M' || id[0] === 'P' ? 'major' : id[0] === 'j' && scale === 'major' ? 'major' : 'minor';
 
 /* a chord token: a degree, 'M'/'m' a major or minor chord where the scale has the other, 's' a sus4, a
    'b' before it the degree a semitone down (a major chord: the flat seventh in a major key), '-7'/'-9'
@@ -1115,6 +1140,47 @@ GR.cinematic = {
     if (v === 'build') rollPerc(p, r, nb);
   }
 };
+/* The heavy genres (compose-heavy.js): each variant's beat from lanes, a run down the toms closing a Main's
+   last bar, and a build of double kick under a snare that doubles up */
+const HV_LANE = { k: K, rim: RIM, s: SN, c: CL, h: CH, oh: OH, lt: LT, mt: MT, ht: HT, cr: CR, rd: RD, pc: PC },
+  HV_VEL = { X: 124, x: 104, g: 52 };
+const hvLanes = (p, r, nb, lanes) => {
+  for (const k in lanes) {
+    const parts = lanes[k].split('|').map(x => x.padEnd(16, '.'));
+    for (let b = 0; b < nb; b++)
+      [...parts[b % parts.length]].forEach((c, s) => HV_VEL[c] && p.add(b, s, 1, HV_LANE[k], hum(r, HV_VEL[c], 4)));
+  }
+};
+const hvTomTurn = (p, b) => {
+  p.notes = p.notes.filter(n => n.s < b * 16 + 12);
+  p.add(b, 12, 1, [HT, K], 104).add(b, 13, 1, HT, 108).add(b, 14, 1, MT, 114).add(b, 15, 1, [LT, K], 122);
+};
+const hvBuild = (p, r, nb) => {
+  p.add(0, 0, 1, [CR, K], 120);
+  for (let b = 0; b < nb; b++) {
+    const step = b < nb / 2 ? 4 : b < nb - 2 ? 2 : 1;
+    for (let s = 0; s < 16; s++) if (b >= nb / 2 || s % 2 === 0) p.add(b, s, 1, K, 96 + (b * 24) / nb);
+    for (let s = 0; s < 16; s += step) p.add(b, s, 1, SN, 70 + (50 * (b * 16 + s)) / (nb * 16));
+  }
+};
+const heavyGrammar = G => ({
+  kit(p, r, v, nb) {
+    if (v === 'build') return hvBuild(p, r, nb);
+    hvLanes(p, r, nb, G.kit[v] || G.kit.A);
+    if (/^[ABC]$/.test(v)) hvTomTurn(p, nb - 1);
+  },
+  hats(p, r, v, nb) {
+    hvLanes(p, r, nb, G.hats[v] || G.hats[v === 'C' ? 'B' : 'A']);
+  },
+  perc(p, r, v, nb) {
+    if (v === 'build') return rollPerc(p, r, nb);
+    if (v === 'drop') return crashPerc(p, r, nb);
+    if (v === 'intro') p.add(0, 0, 1, CR, 90);
+    if (v === 'verse') hvLanes(p, r, nb, G.perc.verse);
+    if (v === 'pre') rollTail(p, nb);
+  }
+});
+for (const g in HEAVY_GR) GR[g] = heavyGrammar(HEAVY_GR[g]);
 /* The styles a snare-roll riser does not belong in (boom bap, lo-fi, neo soul, G-funk, reggae, dub, funk,
    ambient): their build is a shaker that grows and a short pickup, the bass holds its roots and the
    riser holds its notes. */
@@ -1394,6 +1460,29 @@ for (const [name, g] of Object.entries(GR)) {
 }
 
 /* ---------- harmony helpers ---------- */
+/* the heavy genres' builds: no claps; double kick under a snare that doubles up, a half-time stomp into a run
+   down the toms, or the hits in threes; the rest as everyone's */
+const HEAVY_BUILDS = {
+  ...BUILDS,
+  kit: [
+    null,
+    (p, ctx) => {
+      const { nb } = ctx;
+      p.add(0, 0, 1, [CR, K], 120);
+      for (let b = 0; b < nb - 1; b++) {
+        for (let s = 0; s < 16; s++) p.add(b, s, 1, K, 100 + (b * 16) / nb);
+        p.add(b, 4, 1, SN, 116).add(b, 12, 1, SN, 118);
+      }
+      for (let s = 0; s < 12; s++) p.add(nb - 1, s, 1, SN, 80 + s * 4);
+    },
+    (p, ctx) => {
+      const { nb } = ctx;
+      for (let b = 0; b < nb - 1; b++) p.add(b, 0, 1, [K, CR], 120).add(b, 8, 1, [SN, CR], 120);
+      [HT, HT, MT, MT, LT, LT, LT, LT].forEach((t, i) => p.add(nb - 1, 4 + i, 1, t, 96 + i * 4));
+    },
+    BUILDS.kit[3]
+  ]
+};
 const nearest = (pc, around) => {
   let n = around - ((((around - pc) % 12) + 12) % 12);
   if (around - n > 6) n += 12;
@@ -2033,6 +2122,21 @@ BASS.pop = (p, v, ctx) => {
   if (v === 'intro') return;
   return longRoots(p, ctx, BLO, 1, 96);
 };
+/* the heavy genres: the bass on the guitar's riff, an octave or two under it (compose-heavy.js) */
+const riffOf = (gr, v) => (HEAVY_RIFFS[gr] || HEAVY_RIFFS.punk)[v === 'verse' ? 'A' : v] || HEAVY_RIFFS[gr].A;
+BASS.riff = (p, v, ctx) => {
+  if (v === 'build') return buildBass(p, ctx, 26);
+  if (v === 'outro') return longRoots(p, ctx, 26, 1, 104);
+  const { ch, nb, r } = ctx,
+    cells = riffOf(ctx.recipe.gr, v);
+  for (let b = 0; b < nb; b++) {
+    const root = bassNote(ch[b % ch.length], 26);
+    for (const [s, len, iv] of cells) {
+      if (b === nb - 1 && s >= 12 && v !== 'intro') continue;
+      p.add(b, s, len, root + (iv >= 12 ? iv - 12 : iv), hum(r, s % 4 === 0 ? 116 : 102, 4));
+    }
+  }
+};
 BASS.drone = (p, v, ctx) => {
   if (v === 'build') return buildBass(p, ctx, 28);
   longRoots(p, ctx, 28, 2, v === 'intro' ? 80 : 100);
@@ -2312,6 +2416,20 @@ CHORDS.pop = (p, v, ctx) => {
     60,
     86
   );
+};
+
+/* the heavy genres: power chords (root, fifth, octave) on every note of the riff the bass plays */
+CHORDS.power = (p, v, ctx) => {
+  const { ch, nb, r } = ctx,
+    cells = v === 'intro' ? [[0, 16, 0]] : riffOf(ctx.recipe.gr, v);
+  for (let b = 0; b < nb; b++) {
+    const root = nearest(ch[b % ch.length].root, 46);
+    for (const [s, len, iv] of cells) {
+      if (b === nb - 1 && s >= 12 && v !== 'intro') continue;
+      const n = root + iv;
+      p.add(b, s, len, [n, n + 7, n + 12], hum(r, s % 4 === 0 ? 112 : 98, 4));
+    }
+  }
 };
 
 /* ---------- pads ---------- */
@@ -2714,6 +2832,8 @@ const HOOKS = {
 HOOKS.whine = HOOKS.sparse;
 /* the phrase plans over 8 bars (four 2-bar phrases): the call (A), its answer (a), a second idea (B), the
    close (z: the call's first bar, then home) */
+HOOKS.metal = HEAVY_HOOKS.metal;
+HOOKS.punk = HEAVY_HOOKS.punk;
 const HOOK_FORMS = [
   ['A', 'a', 'A', 'z'],
   ['A', 'B', 'A', 'z'],
@@ -2911,7 +3031,12 @@ const PLUCK_WAY = {
   lofi: 'lick',
   reggae: 'echo',
   electro: 'arp',
-  trance: 'arp'
+  trance: 'arp',
+  death: 'trem',
+  thrash: 'trem',
+  pv: 'trem',
+  punk: 'lick',
+  hardcore: 'lick'
 };
 const PLUCK_CELLS = {
   tick: [
@@ -3006,6 +3131,7 @@ const arp = (p, v, ctx) => {
     return;
   }
   const way = PLUCK_WAY[recipe.gr] || (recipe.lead === 'hard' ? 'blip' : 'arp');
+  if (way === 'trem') return tremolo(p, v, ctx);
   if (way !== 'arp') return sparsePluck(p, v, ctx, way);
   /* (ambient takes its time: 8ths, and quarters in the intro and the break) */
   const step = (v === 'break' || v === 'intro' ? 2 : 1) * (recipe.gr === 'ambient' ? 2 : 1),
@@ -3024,6 +3150,31 @@ const arp = (p, v, ctx) => {
     }
   }
 };
+
+/* a second guitar's tremolo picking: each beat one of the chord's notes in 16ths (8ths in the intro and the
+   break, every other bar), climbing and falling across two bars */
+function tremolo(p, v, ctx) {
+  const { ch, nb, r } = ctx,
+    soft = v === 'intro' || v === 'break',
+    ways = [
+      [0, 1, 2, 1],
+      [2, 3, 2, 0]
+    ];
+  let prev = null;
+  for (let b = 0; b < nb; b++) {
+    if (soft && b % 2) continue;
+    const vc = voice(ch[b % ch.length], 62, prev, 3);
+    prev = vc;
+    const up = [...vc, vc[0] + 12];
+    ways[b % 2].forEach((d, q) => {
+      for (let i = 0; i < 4; i += soft ? 2 : 1) {
+        const s = q * 4 + i;
+        if (b === nb - 1 && s >= 12 && v === 'drop') continue;
+        p.add(b, s, soft ? 2 : 1, up[d], hum(r, i ? 78 : 92, 4));
+      }
+    });
+  }
+}
 
 /* ---------------------------------------------------------------- sounds ----
    Factory sounds for each part: kits for the drum roles, tones by part and variant ([intro, main A,
@@ -3049,7 +3200,12 @@ const KITS = {
   synth: ["80's Kit 1", 'TR-707&727 1', 'EDM Kit  5', "80's Kit 2"],
   pop: ['Pop Kit 1', 'Pop Kit 2', 'EDM Kit  5', 'Studio Kit 1'],
   ambient: ['Perc. Kit 3', 'Perc. Kit 1', 'SFX Kit 1', 'Perc. Kit 2'],
-  cinematic: ['Perc. Kit 2', 'Perc. Kit 3', 'SFX Kit 1', 'Studio Kit 2']
+  cinematic: ['Perc. Kit 2', 'Perc. Kit 3', 'SFX Kit 1', 'Studio Kit 2'],
+  death: ['Power Kit', 'Studio Kit 2', 'Room Kit', 'Power Kit'],
+  thrash: ['Studio Kit 1', 'Studio Kit 1', 'Room Kit', 'Power Kit'],
+  punk: ['Room Kit', 'Pop Kit 1', 'Room Kit', 'Studio Kit 2'],
+  hardcore: ['Power Kit', 'Room Kit', 'Room Kit', 'Studio Kit 2'],
+  pv: ['Power Kit', 'Room Kit', 'Studio Kit 2', 'Power Kit']
 };
 const KIT_OF = {
   jungle: 'dnb',
@@ -3209,6 +3365,41 @@ const SOUNDS = {
     ['Chronic Pad', 'Glass Pad'],
     ['Square Ld 1', 'Pulse Lead 1'],
     ['SEQ 3', 'Sine Seq MC']
+  ),
+  death: T(
+    ['Pick Bass 1', 'Pick Bass 1', 'Dist Bass', 'Pick Bass 2', 'Dist Bass'],
+    ['Metal 5150', 'Dist Gtr 1', 'Black Widow'],
+    ['AX Choir 1', 'Dark Vox'],
+    ['Metal Lead', 'Searing Lead'],
+    ['Dist Gtr 2', 'Oct Searing Gtr']
+  ),
+  thrash: T(
+    ['Pick Bass 1', 'Pick Bass 1', 'Pick Bass 2', 'Dist Bass', 'Pick Bass 1'],
+    ['MS1959 I', 'Dist Gtr 1', 'Power Trip'],
+    ['Strings 1', 'AX Choir 1'],
+    ['Searing Gtr 1', 'Crying Solo'],
+    ['Dist Gtr 2', 'Blue Mutes']
+  ),
+  punk: T(
+    ['Pick Bass 1', 'Pick Bass 1', 'Finger E Bs 1', 'Pick Bass 2', 'Pick Bass 1'],
+    ['Punker', 'R&R Chunk', 'Grungeroni'],
+    ['Rocker Org', 'AX Choir 1'],
+    ['Crunch Split', 'Fuzz Lead'],
+    ['Strum Distrt', 'Muted Gtr']
+  ),
+  hardcore: T(
+    ['Pick Bass 2', 'Pick Bass 2', 'Dist Bass', 'Pick Bass 1', 'Dist Bass'],
+    ['Black Widow', 'Grindstone', 'Metal 5150'],
+    ['AX Choir 2', 'Dark Vox'],
+    ['Searing Lead', 'Fuzz Lead'],
+    ['Blue Mutes', 'Dist Gtr 2']
+  ),
+  pv: T(
+    ['Dist Bass', 'Dist Bass', 'Dist Atk Bs', 'TB Dist Bass', 'Dist Bass'],
+    ['Grindstone', 'Black Widow', 'Feed Me!'],
+    ['Dark Vox', 'Horror Pad'],
+    ['Feed Me!', 'Metal Lead'],
+    ['Dist Gtr 2', 'Guitar Rip']
   ),
   bigbeat: T(
     ['Dist Bass', 'Dist Bass', 'TB Dist Bass', 'Dist Atk Bs', 'Dist Bass'],
@@ -3684,6 +3875,8 @@ function takeVary(p, role, v, ctx, tr) {
   if (role === 'bass' || role === 'acid') {
     if (v === 'intro' || v === 'half') return;
     const ops = pickN(tr, ['octave', 'approach', 'space', 'approach'], 1 + Math.floor(tr() * 2));
+    /* (a bass on a guitar riff plays only the riff's notes: no approach notes of its own) */
+    if (ctx.recipe.bass === 'riff') ops.splice(0, ops.length, ...ops.filter(o => o !== 'approach'));
     if (ops.includes('octave')) {
       const pos = pick(tr, [[2, 10], [6, 14], [3, 11], [7]]);
       for (const n of p.notes) if (pos.includes(step(n)) && n.n + 12 <= 60 && inBars(bar(n))) n.n += 12;
@@ -3705,6 +3898,8 @@ function takeVary(p, role, v, ctx, tr) {
     }
     return;
   }
+  /* (power chords stay root, fifth and octave, on the riff's own notes) */
+  if (role === 'chords' && ctx.recipe.chords === 'power') return;
   if (role === 'chords' || role === 'pad') {
     const groups = new Map();
     for (const n of p.notes) (groups.get(n.s) || groups.set(n.s, []).get(n.s)).push(n);
@@ -3815,7 +4010,7 @@ export function composer(style, opts = {}) {
     kin = Object.keys(PROGS).filter(id => id[0] === own[0] || (own[0] === 'v' && /^m[1-7]/.test(id))),
     pr0 = r(),
     sc0 = style.scale === 'major' && own[0] !== 'm' ? 'major' : progScale(own[0], style.scale),
-    made = pr0 >= 0.45 ? genProg(r, own[0], sc0) : null,
+    made = pr0 >= 0.45 && !recipe.own ? genProg(r, own[0], sc0) : null,
     progId = made
       ? 'g' + own[0] + ':' + made.join('.')
       : pr0 < 0.3 || kin.length < 2
@@ -3879,7 +4074,9 @@ export function composer(style, opts = {}) {
   motif.bass = BASS_FEEL[recipe.bass] && r() < 0.55 ? BASS_FEEL[recipe.bass] : null;
   /* (a chord rhythm that is the genre itself stays as written: the skank, the dembow, the trance gate) */
   motif.comp =
-    recipe.chords !== 'long' && r() < 0.45 && !['skank', 'dembowCh', 'pluckCh', 'tranceGate'].includes(recipe.chords);
+    recipe.chords !== 'long' &&
+    r() < 0.45 &&
+    !['skank', 'dembowCh', 'pluckCh', 'tranceGate', 'power'].includes(recipe.chords);
   motif.arp = r() < 0.5 ? genArp(r) : null;
   /* (its own random numbers, so the rest of the take is as it was) */
   motif.pad = ['hold', 'hold', 'high', 'open', 'again'][Math.floor(mulberry(hashStr(style.id + ':pad') ^ seed)() * 5)];
@@ -3900,7 +4097,9 @@ export function composer(style, opts = {}) {
     /* build1 to build3, rise1 to rise3: another shape of the build (BUILDS), for the parts that have one */
     const bm = /^(build|rise)([1-3])$/.exec(v0),
       v = bm ? bm[1] : v0,
-      shaped = bm && ((SOFT_BUILD.has(recipe.gr) ? SOFT_BUILDS : BUILDS)[role] || [])[+bm[2]];
+      shaped =
+        bm &&
+        ((SOFT_BUILD.has(recipe.gr) ? SOFT_BUILDS : HEAVY_GR[recipe.gr] ? HEAVY_BUILDS : BUILDS)[role] || [])[+bm[2]];
     if (shaped) shaped(p, ctx, recipe.bass === 'eight08' ? 28 : BLO);
     else if (role === 'kit') gr.kit(p, pr, v, nb);
     else if (role === 'hats') gr.hats(p, pr, v, nb);

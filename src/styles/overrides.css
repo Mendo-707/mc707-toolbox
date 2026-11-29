@@ -43,6 +43,19 @@
   cursor: ew-resize;
   background: linear-gradient(270deg, transparent, color-mix(in srgb, var(--c) 55%, transparent));
 }
+/* the resize grips show on the clip under the pointer (or the picked clip), so the clips' edges are not lined
+   with coloured bars */
+.clip .gripl,
+.clip .grip {
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.clip:hover .gripl,
+.clip:hover .grip,
+.clip.sel .gripl,
+.clip.sel .grip {
+  opacity: 1;
+}
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--raise) transparent;

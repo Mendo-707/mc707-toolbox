@@ -106,7 +106,8 @@ const LV_SAVE = [
   'theme',
   'human',
   'feel',
-  'mood'
+  'mood',
+  'sceneClips'
 ];
 export const LV = Object.assign(
   {

@@ -11,11 +11,15 @@
   padding: 16px;
 }
 .ptBox {
-  background: var(--panel);
+  /* (the glow, line and shadow come from surfaces.css, like the start screen) */
+  background: var(--surfGlow), var(--panel);
+  background-repeat: no-repeat;
   color: var(--ink);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow);
-  border-radius: 12px;
+  border: 1px solid var(--surfLine);
+  box-shadow:
+    var(--surfShadow),
+    inset 0 1px 0 rgb(255 255 255 / 4%);
+  border-radius: 16px;
   padding: 18px 20px;
   max-width: 880px;
   width: 100%;
@@ -24,8 +28,9 @@
 }
 .ptBox h3 {
   margin: 0 0 6px;
-  font-size: 20px;
-  font-weight: 700;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 .ptBox .hint {
   color: var(--mute);

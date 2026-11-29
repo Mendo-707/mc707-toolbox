@@ -2,6 +2,7 @@
 //
 // Reads: S, LV, TR.
 // Calls up the layers through hooks (core/hooks.js).
+import { liveSettingsOpen, liveSettingsPage } from './settings-page.js';
 import { riffShow } from './riff.js';
 import { loopPanel } from './loop-compose.js';
 import { liveMixerOpen } from './live-mixer.js';
@@ -12,7 +13,7 @@ import { S, scheduleSave } from '../core/state.js';
 import { TR, stopPlay } from '../services/transport.js';
 import { toggleFull } from '../ui/fullscreen.js';
 import { clipMapOpen } from '../clips/clips-screen.js';
-import { FAMLABEL, STYLES } from '../library/styles.js';
+import { FAMLABEL, FAMS, STYLES } from '../library/styles.js';
 import { LV, NOTEN, lvStyle, saveLive } from './state.js';
 import { LV_THEMES, liveSetTheme } from './themes.js';
 import { liveMoveNow } from './moves.js';
@@ -163,7 +164,7 @@ export function liveInit() {
       liveRender();
     }
   });
-  ['dnb', 'hh', 'edm', 'song'].forEach(f => {
+  FAMS.forEach(f => {
     const g = el('optgroup', { label: FAMLABEL[f] });
     STYLES.filter(s => s.fam === f).forEach(s => g.append(el('option', { value: s.id }, s.name)));
     if (g.children.length) styleSel.append(g);
@@ -392,17 +393,15 @@ export function liveInit() {
         {
           class: 'btn',
           id: 'lvPadSet',
-          onclick: () => {
-            const d = $('#lvSetDet');
-            d.open = true;
-            d.scrollIntoView({ block: 'nearest' });
-          }
+          title:
+            'Live Settings: playback, the MC-707 pads, keyboards and Raven mode, knobs, Loop Rec and the Live template',
+          onclick: () => liveSettingsOpen()
         },
-        'Mapping'
+        '⚙ Settings'
       )
     )
   );
-  /* playback options, in the settings panel at the bottom */
+  /* playback options, in Live Settings' Playback part */
   const playOpts = el(
     'div',
     { class: 'lvPlayOpts' },
@@ -668,7 +667,7 @@ export function liveInit() {
       el(
         'details',
         { class: 'lvMore' },
-        el('summary', {}, 'More moves'),
+        el('summary', {}, 'More Moves'),
         el(
           'div',
           { class: 'lvBtns' },
@@ -837,14 +836,7 @@ export function liveInit() {
     /* a controller keyboard's zones, while one is connected */
     el('div', { class: 'ctlBar', id: 'lvCtlBar', hidden: true })
   );
-  const sets = el(
-    'details',
-    { class: 'lvSet', id: 'lvSetDet' },
-    el('summary', {}, 'Settings and mapping'),
-    el('h4', {}, 'Playback'),
-    playOpts,
-    el('div', { id: 'lvSetBody' })
-  );
+  const sets = liveSettingsPage(playOpts);
   root.append(top, hero, el('div', { class: 'lvMain' }, left, fx), sets);
   const xy = $('#lvXY');
   const xyMove = ev => {

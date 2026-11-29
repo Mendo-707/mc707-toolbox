@@ -380,7 +380,7 @@ export function initShape() {
     if (h.kind === 'pt')
       items.push(
         {
-          label: 'Delete point',
+          label: 'Delete Point',
           danger: true,
           action: () => {
             pushUndo();
@@ -405,7 +405,7 @@ export function initShape() {
         ['gate', 'Gate (8 pulses)']
       ].map(([k, l]) => ({ label: l, action: () => shapePreset(k) })),
       '-',
-      { label: 'Reset this shape', danger: true, action: shapeReset }
+      { label: 'Reset This Shape', danger: true, action: shapeReset }
     );
     showMenu(e.clientX, e.clientY, items);
   });

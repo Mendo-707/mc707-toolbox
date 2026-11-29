@@ -61,7 +61,7 @@ function padTestRender() {
   const box = el(
     'div',
     { class: 'ptBox' },
-    el('h3', {}, 'Pad test'),
+    el('h3', {}, 'Pad Test'),
     el(
       'p',
       {},
@@ -280,7 +280,7 @@ function lvFollowOctave(n) {
   LV.padNotes = lvKbdNotes(base);
   saveLive();
   liveRenderPads();
-  if (!$('#lvSetDet') || $('#lvSetDet').open) liveRenderSettings();
+  liveRenderSettings();
   toast('Pads follow the MC-707: octave now starts at ' + noteLbl(base));
   return true;
 }

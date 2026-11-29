@@ -380,7 +380,7 @@ export function cmkMenu(mk) {
       },
       'Back to automatic switching'
     ),
-    { label: 'Delete this clip change', danger: true, action: () => delClipMark(mk) }
+    { label: 'Delete This Clip Change', danger: true, action: () => delClipMark(mk) }
   ];
 }
 function clipEl(c, col) {

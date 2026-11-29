@@ -12,9 +12,11 @@ test('Live Mode, Patterns: Composed: a set written from one progression, played 
   await page.click('#menubar .mtab[data-mode=live]');
   await page.waitForTimeout(200);
   await page.evaluate(() => {
-    document.querySelector('#lvSetDet').open = true;
+    document.querySelector('#lvPadSet').click();
+    document.querySelector('.lsTab[data-tab=play]').click();
   });
   await page.locator('#lvFlavor').selectOption('composed');
+  await page.evaluate(() => document.querySelector('.lsHead .btn').click());
   const r = await page.evaluate(() => {
     const a = window.__app,
       LV = a.LV,

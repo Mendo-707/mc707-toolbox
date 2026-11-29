@@ -1,0 +1,314 @@
+/* The app's floating surfaces, in the start screen's look (start.css): the menu bar's menus and the right-click
+   menus, the pop-up windows and dialogs (.ptBox, .wbox, the small ask dialog), pop-overs and the toast. Soft
+   glass, a warm glow along the top, rounded corners, deep shadows and calm hover states. Screens that have
+   their own look (the start screen, the genre picker, the kit builder) keep it: the rules here are written so
+   theirs win. Loaded after the other styles, before desktop.css. */
+:root {
+  --surfLine: color-mix(in srgb, var(--ink) 12%, transparent);
+  --surfShadow: 0 22px 60px rgb(0 0 0 / 42%), 0 2px 8px rgb(0 0 0 / 22%);
+  --surfGlow:
+    radial-gradient(520px 150px at 12% 0%, color-mix(in srgb, var(--hot) 11%, transparent), transparent 72%),
+    radial-gradient(420px 140px at 92% 0%, color-mix(in srgb, #5aa9ff 8%, transparent), transparent 72%);
+}
+:root[data-theme='light'] {
+  --surfShadow: 0 22px 60px rgb(0 0 0 / 18%), 0 2px 8px rgb(0 0 0 / 10%);
+}
+
+/* ---------- menus: the menu bar's and the right-click ones ---------- */
+#menubar .mb {
+  border-radius: 7px;
+  transition: background-color 0.12s;
+}
+#menubar .mb.open {
+  background: color-mix(in srgb, var(--hot) 16%, var(--raise));
+}
+#menubar .mdrop,
+.cmenu,
+.cmenu .subm {
+  background: color-mix(in srgb, var(--panel) 94%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+  border: 1px solid var(--surfLine);
+  border-radius: 12px;
+  box-shadow:
+    var(--surfShadow),
+    inset 0 1px 0 rgb(255 255 255 / 4%);
+  padding: 6px;
+}
+#menubar .mdrop:not([hidden]),
+.cmenu {
+  animation: surfIn 0.12s ease-out;
+}
+@keyframes surfIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+#menubar .mi,
+.cmenu .cmi {
+  min-height: 30px;
+  padding: 6px 12px;
+  border-radius: 7px;
+  transition:
+    background-color 0.1s,
+    color 0.1s;
+}
+#menubar .mi:hover,
+#menubar .mi:focus-visible,
+.cmenu .cmi:hover:not(:disabled),
+.cmenu .cmi.open {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--hot) 24%, transparent),
+    color-mix(in srgb, var(--hot) 9%, transparent)
+  );
+  color: var(--ink);
+  box-shadow: inset 2px 0 0 var(--hot);
+}
+.cmenu .cmi.danger:hover:not(:disabled) {
+  color: #ff6b6f;
+  background: color-mix(in srgb, #e5484d 16%, transparent);
+  box-shadow: inset 2px 0 0 #e5484d;
+}
+/* shortcuts and hints as small key caps */
+#menubar .mi small,
+.cmenu .cmi .hint {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--mute);
+  opacity: 1;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+}
+#menubar .mi small:empty {
+  display: none;
+}
+/* a submenu's arrow is an arrow, not a key cap */
+#menubar .mi[aria-haspopup] small,
+.cmenu .cmi.sub > .hint {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+#menubar .msep,
+.cmenu .csep {
+  height: 1px;
+  margin: 5px 8px;
+  background: linear-gradient(90deg, transparent, var(--surfLine) 15%, var(--surfLine) 85%, transparent);
+}
+
+/* ---------- windows and dialogs ---------- */
+.ptOv,
+#wiz,
+#xpose,
+#mctl,
+#audio,
+#setup,
+.abOv,
+.askBack {
+  background: radial-gradient(1200px 600px at 50% 30%, rgb(0 0 0 / 30%), transparent), rgb(0 0 0 / 58%) !important;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.wbox,
+.abBox,
+.askBox {
+  border: 1px solid var(--surfLine);
+  border-radius: 16px;
+  box-shadow:
+    var(--surfShadow),
+    inset 0 1px 0 rgb(255 255 255 / 4%);
+  background: var(--surfGlow), var(--panel);
+  background-repeat: no-repeat;
+}
+.whead {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--surfLine);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hot) 6%, transparent), transparent);
+}
+.whead h2 {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+/* the small ask dialog (ui/dialogs.js) */
+.askBox {
+  padding: 20px 22px 16px !important;
+  gap: 12px !important;
+}
+.askBox > b {
+  font-size: 18px !important;
+  font-weight: 800;
+}
+/* pop-overs under the header's buttons */
+.pop {
+  border: 1px solid var(--surfLine);
+  border-radius: 14px;
+  box-shadow:
+    var(--surfShadow),
+    inset 0 1px 0 rgb(255 255 255 / 4%);
+  background: var(--surfGlow), var(--panel);
+  background-repeat: no-repeat;
+}
+
+/* ---------- inside the windows ---------- */
+/* buttons: rounded, the main one a warm gradient; a main button that cannot be pressed yet is a quiet tint,
+   not a muddy orange */
+:is(.ptBox, .wbox, .askBox, .abBox, .pop) .btn {
+  border-radius: 8px;
+  border-color: var(--surfLine);
+}
+:is(.ptBox, .wbox, .askBox, .abBox, .pop) .btn.on:not(:disabled) {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hot) 86%, #fff), var(--hot));
+  border-color: transparent;
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--hot) 30%, transparent);
+}
+.btn.on:disabled {
+  opacity: 1;
+  background: color-mix(in srgb, var(--hot) 16%, var(--panel2));
+  border-color: color-mix(in srgb, var(--hot) 25%, transparent);
+  color: color-mix(in srgb, var(--ink) 45%, transparent);
+  box-shadow: none;
+}
+/* chips in a row (presets, filters, steps): pills, like the start screen's */
+:is(.tsPresets, .whead, .chips) .btn.sm,
+.stepdot {
+  border-radius: 99px;
+  padding: 3px 11px;
+}
+/* the app's own colour on tick boxes and radio buttons, and native controls in the app's theme */
+input[type='checkbox'],
+input[type='radio'],
+input[type='range'] {
+  accent-color: var(--hot);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+/* text boxes and menus in the windows: one height, rounded */
+:is(.ptBox, .wbox, .askBox, .pop) :is(input[type='text'], input[type='number'], input[type='search'], select) {
+  min-height: 30px;
+  border-radius: 8px;
+  border-color: var(--surfLine);
+}
+.askBox input[type='text']::selection {
+  background: color-mix(in srgb, var(--hot) 40%, transparent);
+}
+/* the opening words of a window: readable */
+.wlead,
+.ptBox > .hint:first-of-type {
+  font-size: 14px;
+  line-height: 1.45;
+  max-width: 72ch;
+}
+/* section cards (quick setup, recording, compose it now), like the start screen's cards */
+.wcard {
+  border: 1px solid var(--surfLine);
+  border-radius: 13px;
+  padding: 14px 15px;
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--hot) 5%, transparent), transparent 55%),
+    color-mix(in srgb, var(--panel2) 85%, var(--panel));
+}
+.wcard h3,
+.pop h3,
+#audio h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.wcard h3::after,
+.pop h3::after,
+#audio h3::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--surfLine), transparent);
+}
+/* footers: a quiet band with a line above */
+.wfoot {
+  border-top: 1px solid var(--surfLine);
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
+}
+/* the MIDI monitor and other logs: the app's type, not a terminal's */
+.mon {
+  font-family: inherit;
+  color: var(--mute);
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  border: 1px dashed var(--surfLine);
+  border-radius: 9px;
+}
+/* About */
+.abBox {
+  border-radius: 16px;
+}
+.abBox a {
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--hot) 40%, transparent);
+}
+.abBox a:hover {
+  border-bottom-color: var(--hot);
+}
+/* a disabled menu item: greyed and quiet, not just see-through */
+.cmenu .cmi:disabled {
+  opacity: 1;
+  color: color-mix(in srgb, var(--ink) 38%, transparent);
+}
+
+/* ---------- the toast ---------- */
+#toast {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 16px 9px 14px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--panel) 90%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  border: 1px solid var(--surfLine);
+  box-shadow: var(--surfShadow);
+  transform: translate(-50%, 8px);
+  transition:
+    opacity 0.15s,
+    transform 0.18s ease-out;
+}
+#toast::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hot);
+  box-shadow: 0 0 10px var(--hot);
+}
+#toast.show {
+  transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #menubar .mdrop:not([hidden]),
+  .cmenu {
+    animation: none;
+  }
+  #toast {
+    transition: none;
+  }
+}

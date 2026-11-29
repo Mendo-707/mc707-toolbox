@@ -276,7 +276,7 @@ export function liveRenderPads() {
         if (!sc) return;
         showMenu(ev.clientX, ev.clientY, [
           { label: (lvOn() ? 'Cue ' : 'Start with ') + (sc.name || 'scene ' + (idx + 1)), action: () => liveCue(idx) },
-          { label: 'Edit this scene…', action: () => liveEditScene(idx) }
+          { label: 'Edit This Scene…', action: () => liveEditScene(idx) }
         ]);
       });
       b.addEventListener('pointerup', () => livePadUp(i));

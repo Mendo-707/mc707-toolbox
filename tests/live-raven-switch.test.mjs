@@ -10,6 +10,7 @@ test('Raven mode switch: the window never scrolls away', async () => {
   const { page, errors } = await openApp();
   await page.click('#menubar .mtab[data-mode=live]');
   await page.evaluate(() => document.querySelector('#lvPadSet').click());
+  await page.click('.lsTab[data-tab=keys]');
   const sw = page.locator('.rvSwitch input');
   const before = await sw.isChecked();
   await page.evaluate(() => {

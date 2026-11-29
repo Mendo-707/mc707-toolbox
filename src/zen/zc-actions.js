@@ -49,7 +49,7 @@ function soundName() {
 function fileMenu() {
   return [
     {
-      label: 'Save to a file…',
+      label: 'Save to a File…',
       action: () =>
         hooks.saveFile(
           (soundName() || 'zencore').replace(/[^\w -]+/g, '').trim() +
@@ -58,7 +58,7 @@ function fileMenu() {
         )
     },
     {
-      label: 'Open a file…',
+      label: 'Open a File…',
       action: () => {
         const i = el('input', {
           type: 'file',
@@ -186,7 +186,7 @@ export function headerBar() {
       ZE.kind === 'tone'
         ? btn('Starters ▾', e =>
             menuAt(e, [
-              { label: 'Browse all sounds…', action: browserOpen },
+              { label: 'Browse All Sounds…', action: browserOpen },
               '-',
               ...starterMenu().map(([g, list]) => ({
                 label: g,

@@ -10,6 +10,7 @@ import { addMelodicPack } from './melodic-pack.js';
 import { BB_GENRE, addBigBeatPack } from './bigbeat-pack.js';
 import { addFillPack } from './fill-pack.js';
 import { addLeadPack } from './lead-pack.js';
+import { addHeavyPack } from './heavy-pack.js';
 import { melodyClashes, melodyFeelOk, melodyFitReset, melodyQuality } from './melody-fit.js';
 
 /* ---- wide pattern pools: every library pattern of the style's genre, sub-style and tempo ---- */
@@ -29,7 +30,7 @@ export function lvGenreOf(st) {
 }
 /**
  * Finish the library at start-up: build every style's full kits, then add the harmony pack, the melodic
- * pack and the Big Beat pack after them,
+ * pack, the Big Beat pack, the fill and lead packs and the heavy pack after them,
  * so the library keeps its order (new patterns always go at the end). Runs once.
  * @param {object[]} styles  STYLES
  */
@@ -37,7 +38,9 @@ export function finishLibrary(styles) {
   if (FAC._done) return;
   FAC._done = true;
   try {
-    styles.forEach(st => lvFullPool(st));
+    /* (not the styles added since, whose beats are borrowed: theirs are made when first asked for, at the end
+       of the library, so every older pattern keeps its place) */
+    styles.forEach(st => st.drumsLike || lvFullPool(st));
   } catch (e) {}
   const n = FAC.length;
   addHarmonyPack();
@@ -46,10 +49,11 @@ export function finishLibrary(styles) {
   addMelodicPack(BB_GENRE);
   addFillPack();
   addLeadPack();
+  addHeavyPack();
   for (let i = n; i < FAC.length; i++) FACMAP.set(FAC[i].id, FAC[i]);
   melodyFitReset();
   for (const k in LV_POOLCACHE) delete LV_POOLCACHE[k];
-  /* styles whose patterns only arrive with the packs (Big Beat) build their full kits now */
+  /* styles whose patterns only arrive with the packs (Big Beat, the heavy genres) build their full kits now */
   for (const k in FULLKITS) if (!FULLKITS[k].length) delete FULLKITS[k];
 }
 /* ---- Full kits: kick, snare, hats and percussion on ONE drum track (MC-101, or to free Drums 2 and 3 on the MC-707) ---- */
@@ -132,7 +136,11 @@ export function lvPool(st, pool) {
     f =>
       f.genre === g &&
       f.pool === pool &&
-      (!f.styles || f.styles.includes(st.id) || (tone && !(f.notFor && f.notFor.includes(st.id)))) &&
+      (!f.styles ||
+        f.styles.includes(st.id) ||
+        /* a style may take its beats from others of its genre (Rollers from neurofunk and liquid) */
+        (st.drumsLike && f.styles.some(x => st.drumsLike.includes(x))) ||
+        (tone && !(f.notFor && f.notFor.includes(st.id)))) &&
       (f.bpm == null || Math.abs(f.bpm - bpm) <= (tone ? 30 : 24)) &&
       /* harmony-pack patterns with the busier chord timings are for picking by hand, not for auto-picks */
       !f.busy

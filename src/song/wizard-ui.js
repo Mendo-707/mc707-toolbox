@@ -2,7 +2,7 @@
 //
 // Owns: WIZ (the song wizard).
 import { $, el } from '../core/dom.js';
-import { FAMLABEL, NK, STYLES } from '../library/styles.js';
+import { FAMCOLOR, FAMLABEL, NK, STYLES } from '../library/styles.js';
 import { chooseStyle } from './wizard-styles.js';
 import { closeWiz, styleDemo, wizApply, wizSyncPreview } from './wizard-plan.js';
 import { wizStep3 } from './wizard-structure.js';
@@ -44,7 +44,7 @@ export function renderWiz(keepScroll) {
   const head = $('#wizHead');
   head.textContent = '';
   head.append(
-    el('h2', { id: 'wizTitle' }, 'Song wizard'),
+    el('h2', { id: 'wizTitle' }, 'Song Wizard'),
     el(
       'div',
       { class: 'steps' },
@@ -224,11 +224,12 @@ function wizStep1(b) {
   );
   const chips = el('div', { class: 'chips', style: 'margin-bottom:12px' });
   [
-    ['all', 'All styles'],
-    ['dnb', 'Drum and bass'],
-    ['hh', 'Hip hop'],
-    ['edm', 'Dance and club'],
-    ['song', 'Grooves and songs']
+    ['all', 'All Styles'],
+    ['dnb', 'Drum and Bass'],
+    ['hh', 'Hip Hop'],
+    ['edm', 'Dance and Club'],
+    ['heavy', 'Metal and Punk'],
+    ['song', 'Grooves and Songs']
   ].forEach(([v, l]) =>
     chips.append(
       el(
@@ -288,6 +289,7 @@ function wizStep1(b) {
         'div',
         {
           class: 'scard' + (WIZ.style === st.id ? ' on' : ''),
+          style: '--ac:' + (FAMCOLOR[st.fam] || 'var(--hot)'),
           role: 'button',
           tabindex: 0,
           onclick: () => {

@@ -1274,16 +1274,18 @@ body[data-mode='synth'] #synth {
   gap: 6px;
   align-items: center;
 }
+/* Browse: Synth Mode's green, as a tint (a solid neon button on every strip shouted over everything) */
 #synth .btn.syBrowse {
   flex: 1;
-  background: var(--zc-acc);
-  border-color: var(--zc-acc);
-  color: #000;
+  background: color-mix(in srgb, var(--zc-acc) 16%, transparent);
+  border-color: color-mix(in srgb, var(--zc-acc) 55%, transparent);
+  color: #c9f7d5;
   font-weight: 600;
 }
 #synth .btn.syBrowse:hover {
-  color: #000;
-  box-shadow: 0 0 10px #39ff7a55;
+  background: color-mix(in srgb, var(--zc-acc) 26%, transparent);
+  color: #fff;
+  box-shadow: 0 0 10px #39ff7a40;
 }
 /* a kit has no Browse: its Edit button takes the room, so every strip's row lines up */
 .syBtns.kit > .btn:first-child {
@@ -1417,7 +1419,7 @@ body[data-mode='synth'] #synth {
 }
 .syHelp ol {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 10px;
   margin: 10px 0 0;
   padding: 0;

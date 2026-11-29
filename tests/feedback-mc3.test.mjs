@@ -89,11 +89,11 @@ test('Picked sounds, expansion import, MFX preset steps, the Partial menu and th
   await rows.nth(2).click({ modifiers: ['Control'] });
   await rows.nth(1).click({ button: 'right' });
   await page
-    .locator('.cmenu .cmi.sub', { hasText: /^Copy to/ })
+    .locator('.cmenu .cmi.sub', { hasText: /^Copy to/i })
     .last()
     .click();
   await page
-    .locator('.cmenu button.cmi:visible', { hasText: /^My sounds$/ })
+    .locator('.cmenu button.cmi:visible', { hasText: /^My sounds$/i })
     .last()
     .click();
   await page.waitForFunction(

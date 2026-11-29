@@ -71,7 +71,7 @@ export function lvTrackMenu(t) {
     { label: tr.name + (cur ? ' · ' + facById(cur).name : ' · silent'), disabled: true },
     { label: lvEffMute(t) ? 'Unmute' : 'Mute', disabled: !on, action: () => liveMute([t]) },
     {
-      label: 'Mute everything else',
+      label: 'Mute Everything Else',
       disabled: !on,
       action: () => {
         const others = DEVS[DEV].tracks.filter(i => i !== t && !lvEffMute(i));
@@ -80,7 +80,7 @@ export function lvTrackMenu(t) {
       }
     },
     {
-      label: 'Unmute all',
+      label: 'Unmute All',
       disabled: !on,
       action: () => {
         const m = DEVS[DEV].tracks.filter(lvEffMute);
@@ -89,18 +89,18 @@ export function lvTrackMenu(t) {
     },
     '-',
     {
-      label: 'New pattern (next bar)',
+      label: 'New Pattern (Next Bar)',
       disabled: !ids.length,
       action: () =>
         choose(lvRand(prog ? ids.slice(0, Math.max(3, ids.filter(id => lvProg(facById(id)) === prog).length)) : ids))
     },
     {
-      label: 'Choose a pattern',
+      label: 'Choose a Pattern',
       disabled: !ids.length,
       sub: ids.slice(0, 24).map(id => ({ label: facById(id).name, action: () => choose(id) }))
     },
     {
-      label: 'Stop this part',
+      label: 'Stop This Part',
       disabled: !(on ? v : cell),
       action: () => {
         if (on) {
@@ -159,9 +159,9 @@ export function lvSceneMenu(i) {
   };
   return [
     { label: i + 1 + '. ' + sc.name, disabled: true },
-    { label: on ? 'Launch (as set in Launch on)' : 'Start from here', action: () => liveCue(i) },
+    { label: on ? 'Launch (as Set in Launch On)' : 'Start from Here', action: () => liveCue(i) },
     {
-      label: 'Launch on the next bar',
+      label: 'Launch on the Next Bar',
       disabled: !on || lvIsFlash(sc),
       action: () => {
         LV.cues = LV.cues.filter(c => c.type !== 'scene');
@@ -171,7 +171,7 @@ export function lvSceneMenu(i) {
       }
     },
     {
-      label: 'Drop into it (hard cut)',
+      label: 'Drop into It (Hard Cut)',
       disabled: !on || lvIsFlash(sc),
       action: () => {
         LV.cues = LV.cues.filter(c => c.type !== 'scene');
@@ -253,7 +253,7 @@ export function lvSceneMenu(i) {
       }
     },
     {
-      label: 'Replace with the loop playing now',
+      label: 'Replace with the Loop Playing Now',
       disabled: !on || i === LV.cur,
       action: () => {
         const keep = LV.cur;
@@ -275,8 +275,8 @@ export function lvSceneMenu(i) {
         }
       }
     },
-    { label: 'Move left', disabled: i === 0, action: () => move(-1) },
-    { label: 'Move right', disabled: i === LV.scenes.length - 1, action: () => move(1) },
+    { label: 'Move Left', disabled: i === 0, action: () => move(-1) },
+    { label: 'Move Right', disabled: i === LV.scenes.length - 1, action: () => move(1) },
     {
       label: 'Delete',
       danger: true,
@@ -309,7 +309,7 @@ export function lvPadMenu(i) {
   const items = [
     { label: 'Pad ' + (i + 1) + ': ' + actLabel(a), disabled: true },
     {
-      label: 'Trigger now',
+      label: 'Trigger Now',
       action: () => {
         livePadDown(i);
         setTimeout(() => livePadUp(i), 150);
@@ -330,7 +330,7 @@ export function lvPadMenu(i) {
     items.push(
       '-',
       {
-        label: 'Break style',
+        label: 'Break Style',
         sub: LV_BRK.map(([v, l]) => ({
           label: l,
           checked: LV.brkStyle === v,
@@ -342,7 +342,7 @@ export function lvPadMenu(i) {
         }))
       },
       {
-        label: 'Break length',
+        label: 'Break Length',
         sub: LV_BRKLEN.map(([v, l]) => ({
           label: l,
           checked: LV.brkLen === v,

@@ -447,78 +447,6 @@
   min-width: 0;
 }
 
-/* the start screen (src/ui/start-screen.js) */
-.stBox {
-  max-width: 760px;
-}
-.stBox h2 {
-  margin: 0 0 2px;
-  font-size: 26px;
-}
-/* the name, the version and the update check on one line */
-.stHead {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.stVer {
-  font-size: 13px;
-  color: var(--mute);
-}
-.stUpd {
-  font-size: 13px;
-  color: var(--mute);
-  margin-left: auto;
-}
-.stUpd.new {
-  color: var(--hot, #ff5a36);
-  font-weight: 700;
-}
-.stGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 10px;
-  margin: 14px 0;
-}
-.stCard {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  text-align: left;
-  padding: 14px;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background: var(--panel2);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.stCard:hover,
-.stCard:focus-visible,
-.stCard.on {
-  border-color: var(--hot);
-}
-.stCard:hover,
-.stCard:focus-visible {
-  background: color-mix(in srgb, var(--hot) 10%, var(--panel2));
-}
-.stCard b {
-  font-size: 17px;
-}
-.stCard small {
-  color: var(--mute);
-  line-height: 1.35;
-}
-.stIcon {
-  font-size: 22px;
-  color: var(--hot);
-}
-.stShow {
-  font-size: 13px;
-  color: var(--mute);
-}
-
 /* Track setup (src/ui/track-setup.js) */
 .tsBox {
   max-width: 760px;
@@ -587,59 +515,6 @@
     grid-template-columns: 60px 1fr;
   }
 }
-/* Live Mode's genre picker (src/live/genre-picker.js) */
-.lpBox {
-  max-width: 900px;
-}
-.lpHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-.lpHead h3 {
-  font-size: 22px;
-}
-.lpFam h4 {
-  margin: 12px 0 6px;
-  font-size: 11px;
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
-  color: var(--hot);
-}
-.lpGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 6px;
-}
-.lpStyle {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 9px 11px;
-  border-radius: 10px;
-  border: 1px solid var(--line);
-  background: var(--panel2);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  text-align: left;
-}
-.lpStyle small {
-  color: var(--mute);
-}
-.lpStyle:hover,
-.lpStyle:focus-visible,
-.lpStyle.on {
-  border-color: var(--hot);
-}
-.lpStyle:hover,
-.lpStyle:focus-visible {
-  background: color-mix(in srgb, var(--hot) 10%, var(--panel2));
-}
-
 .suSteps {
   margin: 6px 0 8px;
   padding-left: 20px;
@@ -1098,17 +973,6 @@
   gap: 4px 12px;
 }
 
-/* the start screen's way into the tutorial */
-.stTut {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-}
-
 /* Tutorials (src/ui/tutorial.js): the list of them, and one at a time, page by page */
 .tutBox {
   width: min(760px, 100%);
@@ -1170,7 +1034,7 @@
 /* the list */
 .tutCards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 10px;
 }
 .tutCard {

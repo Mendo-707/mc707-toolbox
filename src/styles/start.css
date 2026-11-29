@@ -1,0 +1,526 @@
+/* The start screen (ui/start-screen.js): a hero with the name and 16 pads running a beat, then three rows of
+   cards: making a song, the modes that play the MC-707, and the sound and project tools. Each card carries its
+   own accent (--ac). Loaded after dialogs.css. */
+#startOv {
+  background: radial-gradient(1200px 600px at 50% 30%, rgb(0 0 0 / 35%), transparent), rgb(0 0 0 / 62%);
+  backdrop-filter: blur(3px);
+}
+.stBox {
+  --stA: #ff5f45;
+  --stB: #ff3d8b;
+  --stC: #5aa9ff;
+  position: relative;
+  isolation: isolate;
+  max-width: min(1100px, 92vw);
+  padding: 26px 28px 18px;
+  border-radius: 18px;
+  border-color: color-mix(in srgb, var(--ink) 14%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 82%, #000) 0, var(--panel) 220px), var(--panel);
+  box-shadow:
+    0 30px 80px rgb(0 0 0 / 55%),
+    0 0 0 1px rgb(255 255 255 / 3%) inset;
+  overflow-x: hidden;
+}
+/* slow coloured light behind the hero, and a faint step grid */
+.stGlow {
+  position: absolute;
+  inset: 0 -8% auto -8%;
+  height: 260px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(340px 180px at 12% 10%, color-mix(in srgb, var(--stA) 32%, transparent), transparent 70%),
+    radial-gradient(320px 170px at 58% 0%, color-mix(in srgb, var(--stB) 22%, transparent), transparent 70%),
+    radial-gradient(300px 200px at 95% 30%, color-mix(in srgb, var(--stC) 22%, transparent), transparent 70%);
+  animation: stDrift 14s ease-in-out infinite alternate;
+}
+.stGlow::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 3.5%) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 2.5%) 0 1px, transparent 1px 32px);
+  mask-image: linear-gradient(180deg, #000, transparent);
+}
+@keyframes stDrift {
+  from {
+    transform: translateX(-3%) scale(1);
+  }
+  to {
+    transform: translateX(3%) scale(1.06);
+  }
+}
+
+/* the hero: the name on the left, the pads on the right */
+.stHero {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 6px;
+}
+.stHeroText {
+  flex: 1;
+  min-width: 0;
+}
+.stBox h2 {
+  margin: 0;
+  font-size: 40px;
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.stMark {
+  background: linear-gradient(95deg, var(--stA), #ffb02e 45%, var(--stB));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.stHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.stVer {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 2px 8px;
+  border-radius: 99px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ink) 9%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.stUpd {
+  font-size: 13px;
+  color: var(--mute);
+}
+.stUpd:empty {
+  display: none;
+}
+.stUpd.new {
+  color: var(--hot);
+  font-weight: 700;
+}
+.stLede {
+  margin: 10px 0 0;
+  font-size: 15px;
+  color: var(--mute);
+}
+
+/* 16 pads in two rows of 8, each lighting on its step of a running beat */
+.stPads {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(8, 22px);
+  gap: 6px;
+  padding: 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, #000 30%, var(--panel));
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 30%) inset;
+}
+.stPads span {
+  aspect-ratio: 1;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--pc) 22%, #2a2c33);
+  border: 1px solid color-mix(in srgb, var(--pc) 34%, transparent);
+  animation: stStep 2.4s linear infinite;
+  animation-delay: var(--d);
+}
+/* the step under the playhead brightens; the beat's hits flash in full */
+.stPads span.hit {
+  animation-name: stHit;
+}
+@keyframes stStep {
+  0%,
+  5% {
+    background: color-mix(in srgb, var(--pc) 45%, #2a2c33);
+  }
+  12%,
+  100% {
+    background: color-mix(in srgb, var(--pc) 22%, #2a2c33);
+  }
+}
+@keyframes stHit {
+  0%,
+  3% {
+    background: var(--pc);
+    box-shadow:
+      0 0 14px var(--pc),
+      0 0 3px #fff inset;
+  }
+  16%,
+  100% {
+    background: color-mix(in srgb, var(--pc) 22%, #2a2c33);
+    box-shadow: none;
+  }
+}
+
+/* the rows of cards */
+.stSec {
+  margin-top: 14px;
+}
+.stBox .stSecName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 9px;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.stSecName::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ink) 16%, transparent), transparent);
+}
+.stGrid {
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: 10px;
+}
+.stGrid.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.stGrid.three {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+.stCard {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+  padding: 14px 15px 15px;
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--ac) 9%, transparent), transparent 55%),
+    color-mix(in srgb, var(--panel2) 85%, var(--panel));
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s,
+    box-shadow 0.16s,
+    background-color 0.16s;
+}
+/* a bright edge along the top in the card's colour */
+.stCard::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--ac), transparent);
+  opacity: 0.45;
+  transition: opacity 0.16s;
+}
+.stCard:hover,
+.stCard:focus-visible {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--ac) 70%, transparent);
+  box-shadow:
+    0 10px 28px color-mix(in srgb, var(--ac) 22%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--ac) 35%, transparent);
+  outline: none;
+}
+.stCard:hover::before,
+.stCard:focus-visible::before {
+  opacity: 1;
+}
+.stCard:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 3px;
+}
+.stCard:active {
+  transform: translateY(0);
+}
+.stCard b {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.stCard small {
+  font-size: 12.5px;
+  color: var(--mute);
+  line-height: 1.4;
+}
+.stIcon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 4px;
+  border-radius: 9px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ac) 32%, transparent);
+}
+/* the card to start from (the last session, or a blank song): filled with its colour */
+.stCard.main {
+  border-color: color-mix(in srgb, var(--ac) 75%, transparent);
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--ac) 38%, transparent), transparent 70%),
+    color-mix(in srgb, var(--ac) 12%, var(--panel2));
+  box-shadow: 0 8px 26px color-mix(in srgb, var(--ac) 20%, transparent);
+}
+.stCard.main .stIcon {
+  color: #fff;
+  background: var(--ac);
+  border-color: transparent;
+  box-shadow: 0 0 16px color-mix(in srgb, var(--ac) 60%, transparent);
+}
+.stCard.main small {
+  color: color-mix(in srgb, var(--ink) 78%, transparent);
+}
+.stTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+.stTags i {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--ac) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ac) 45%, transparent);
+}
+/* the modes: a little picture along the top */
+.stArt {
+  position: absolute;
+  top: 20px;
+  right: 15px;
+  width: 96px;
+  height: 22px;
+}
+.stArt svg {
+  display: block;
+  width: 100%;
+  height: 22px;
+  fill: color-mix(in srgb, var(--ac) 55%, transparent);
+  stroke: var(--ac);
+}
+.stArt rect {
+  stroke: none;
+}
+.stCard.mode:hover .stArt rect:nth-child(odd),
+.stCard.mode:focus-visible .stArt rect:nth-child(odd) {
+  fill: var(--ac);
+}
+.stCard.mode .stArt path {
+  stroke-dasharray: 160;
+  stroke-dashoffset: 0;
+}
+.stCard.mode:hover .stArt path,
+.stCard.mode:focus-visible .stArt path {
+  animation: stWave 1.2s linear infinite;
+  filter: drop-shadow(0 0 4px var(--ac));
+}
+@keyframes stWave {
+  to {
+    stroke-dashoffset: -320;
+  }
+}
+
+/* the foot: the tutorials and the tick box on one line */
+.stFoot {
+  position: sticky;
+  bottom: -18px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px 14px;
+  background: var(--panel);
+  margin-bottom: -18px;
+  padding-bottom: 18px;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.stFoot .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+}
+.stFoot .btn .stIcon {
+  --ac: var(--stC);
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.stFoot .hint {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.stHead .btn {
+  border-radius: 99px;
+  padding: 2px 10px;
+  font-size: 12px;
+}
+.stShow {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--mute);
+  cursor: pointer;
+}
+
+/* light theme: softer glow, lighter pad box */
+:root[data-theme='light'] .stBox {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 92%, #fff) 0, var(--panel) 220px), var(--panel);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 28%);
+}
+:root[data-theme='light'] .stGlow {
+  opacity: 0.6;
+}
+:root[data-theme='light'] .stGlow::after {
+  background:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 4%) 0 1px, transparent 1px 32px),
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 3%) 0 1px, transparent 1px 32px);
+}
+:root[data-theme='light'] .stPads {
+  background: #3a3d45;
+  box-shadow:
+    0 6px 18px rgb(0 0 0 / 18%),
+    0 0 0 1px rgb(255 255 255 / 8%) inset;
+}
+:root[data-theme='light'] .stCard {
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--ac) 10%, transparent), transparent 55%),
+    color-mix(in srgb, var(--panel) 60%, #fff);
+}
+:root[data-theme='light'] .stCard.main {
+  background:
+    radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--ac) 26%, transparent), transparent 70%),
+    color-mix(in srgb, var(--ac) 8%, #fff);
+}
+:root[data-theme='light'] .stIcon {
+  color: color-mix(in srgb, var(--ac) 75%, #000);
+}
+
+/* (the same when the theme follows a light computer) */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .stBox {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--panel) 92%, #fff) 0, var(--panel) 220px), var(--panel);
+    box-shadow: 0 30px 80px rgb(0 0 0 / 28%);
+  }
+  :root:not([data-theme='dark']) .stGlow {
+    opacity: 0.6;
+  }
+  :root:not([data-theme='dark']) .stGlow::after {
+    background:
+      repeating-linear-gradient(90deg, rgb(0 0 0 / 4%) 0 1px, transparent 1px 32px),
+      repeating-linear-gradient(0deg, rgb(0 0 0 / 3%) 0 1px, transparent 1px 32px);
+  }
+  :root:not([data-theme='dark']) .stPads {
+    background: #3a3d45;
+    box-shadow:
+      0 6px 18px rgb(0 0 0 / 18%),
+      0 0 0 1px rgb(255 255 255 / 8%) inset;
+  }
+  :root:not([data-theme='dark']) .stCard {
+    background:
+      linear-gradient(160deg, color-mix(in srgb, var(--ac) 10%, transparent), transparent 55%),
+      color-mix(in srgb, var(--panel) 60%, #fff);
+  }
+  :root:not([data-theme='dark']) .stCard.main {
+    background:
+      radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--ac) 26%, transparent), transparent 70%),
+      color-mix(in srgb, var(--ac) 8%, #fff);
+  }
+  :root:not([data-theme='dark']) .stIcon {
+    color: color-mix(in srgb, var(--ac) 75%, #000);
+  }
+}
+
+/* narrow windows */
+@media (max-width: 860px) {
+  .stGrid.four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stBox h2 {
+    font-size: 32px;
+  }
+}
+@media (max-width: 640px) {
+  .stPads {
+    display: none;
+  }
+  .stBox h2 {
+    white-space: normal;
+  }
+}
+/* short windows: tighter, so all three rows fit */
+@media (max-height: 800px) {
+  .stBox {
+    padding-top: 18px;
+  }
+  .stBox h2 {
+    font-size: 32px;
+  }
+  .stLede {
+    display: none;
+  }
+  .stSec {
+    margin-top: 10px;
+  }
+  .stCard {
+    padding: 11px 13px 12px;
+  }
+  .stCard .stIcon {
+    width: 28px;
+    height: 28px;
+    font-size: 15px;
+  }
+  .stArt {
+    top: 15px;
+  }
+  .stFoot {
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stGlow,
+  .stPads span,
+  .stCard.mode:hover .stArt path,
+  .stCard.mode:focus-visible .stArt path {
+    animation: none;
+  }
+  /* the beat shown still */
+  .stPads span.hit {
+    background: var(--pc);
+  }
+  .stCard {
+    transition: none;
+  }
+  .stCard:hover,
+  .stCard:focus-visible {
+    transform: none;
+  }
+}

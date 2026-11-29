@@ -37,7 +37,9 @@ const playBpm = () =>
       ? TR.wz.bpm
       : TR.mode === 'pat' && TR.patBpm
         ? TR.patBpm
-        : S.bpm;
+        : TR.mode === 'scenes' && TR.scn && TR.scn.bpm
+          ? TR.scn.bpm
+          : S.bpm;
 const playSwing = () =>
   TR.mode === 'live'
     ? hooks.liveSwingAmt()
@@ -45,7 +47,9 @@ const playSwing = () =>
       ? TR.wz.swing
       : TR.mode === 'pat' && TR.patSwing != null
         ? TR.patSwing
-        : S.swing;
+        : TR.mode === 'scenes' && TR.scn && TR.scn.swing != null
+          ? TR.scn.swing
+          : S.swing;
 /**
  * Swing as a stretch of each eighth note: its first 16th is lengthened and its second shortened, and
  * everything inside moves in proportion (32nds, rolls, triplets), so no note is pushed onto the next.
@@ -439,8 +443,9 @@ export function startPat(p, ti, range, shift, bpm, swing) {
  * @param {{bars:number, parts:{t:number, p:import('../core/types.js').Pattern, tr?:number}[]}[]} rows
  * @param {number} [first]  the row to start from
  * @param {boolean} [loop]  play only that row, on a loop
+ * @param {{bpm?: number, swing?: number}} [opts]  a tempo and swing of their own (Pattern Builder's preview)
  */
-export function startScenes(rows, first = 0, loop = false) {
+export function startScenes(rows, first = 0, loop = false, opts = {}) {
   if (BUSY.write) return void toast(BUSY.write);
   if (!rows.length) return;
   stopAll();
@@ -460,7 +465,16 @@ export function startScenes(rows, first = 0, loop = false) {
   Object.assign(TR, {
     playing: true,
     mode: 'scenes',
-    scn: { rows, starts, since, from, to: loop ? from + rows[first].bars * 32 : at, loop },
+    scn: {
+      rows,
+      starts,
+      since,
+      from,
+      to: loop ? from + rows[first].bars * 32 : at,
+      loop,
+      bpm: opts.bpm,
+      swing: opts.swing
+    },
     tick: from,
     nextTime: AU.ctx.currentTime + 0.06,
     vis: [],
@@ -496,6 +510,21 @@ function scenesTick(tick, nt, td) {
         n.l * 2 * td
       );
   });
+}
+/**
+ * While a looped row plays: give it new parts (and a new tempo and swing), keeping its place in the loop.
+ * Returns false when nothing like that is playing.
+ */
+export function scenesSwap(parts, bars, opts = {}) {
+  const q = TR.scn;
+  if (!TR.playing || TR.mode !== 'scenes' || !q || !q.loop || q.rows.length !== 1) return false;
+  q.rows[0] = { bars, parts };
+  q.since[0] = parts.map(() => q.from);
+  q.to = q.from + bars * 32;
+  if (TR.tick >= q.to) TR.tick = q.from + ((TR.tick - q.from) % (bars * 32));
+  if (opts.bpm) q.bpm = opts.bpm;
+  if (opts.swing != null) q.swing = opts.swing;
+  return true;
 }
 /* sound played outside the transport (a project's samples, a grabbed recording): each registers its stop,
    so stopping or starting anything else silences it */

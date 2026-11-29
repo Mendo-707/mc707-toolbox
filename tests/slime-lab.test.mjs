@@ -70,7 +70,7 @@ test('Slime Lab: knobs, starting sounds, guide, variations, before, fine-tune an
   await page.waitForFunction(() => window.__app.zen.ZE.snd.v['CMN.NAME'].trim() === 'REESE BASS', null, {
     timeout: 20000
   });
-  await page.locator('#labSide button', { hasText: /^Next/ }).click();
+  await page.locator('#labSide button', { hasText: /^Next/i }).click();
   await page.locator('#labSide .llHow').waitFor({ timeout: 8000 });
   assert.match(await page.locator('#labSide .llHow').textContent(), /:/);
   await page.locator('#labSide button', { hasText: 'Finish' }).click();

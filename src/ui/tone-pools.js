@@ -84,10 +84,31 @@ export const GENRE_WORDS = {
     bad: /dist|growl|metal|slap|wob/i
   },
   rock: { good: /dist|gtr|guitar|organ|power|chunk|grunge|crunch|overdrive|rotary/i, bad: /trance|pad|choir/i },
+  deathmetal: {
+    good: /dist|gtr|guitar|metal|5150|searing|widow|grind|pick ?b|choir|dark|horror|feed/i,
+    bad: /trance|piano|ep\b|soft|sweet|bell|disco/i
+  },
+  thrash: {
+    good: /dist|gtr|guitar|metal|ms1959|searing|power|chunk|pick ?b|crying/i,
+    bad: /trance|piano|ep\b|soft|choir/i
+  },
+  punk: {
+    good: /punk|dist|gtr|guitar|chunk|grunge|crunch|organ|pick ?b|fuzz|strum/i,
+    bad: /trance|pad|choir|soft|ep\b/i
+  },
+  hardcore: {
+    good: /dist|gtr|guitar|widow|grind|metal|mute|pick ?b|choir|fuzz/i,
+    bad: /trance|piano|soft|sweet|ep\b/i
+  },
+  powerviolence: {
+    good: /dist|gtr|guitar|grind|widow|feed|noise|rip|horror|dark/i,
+    bad: /trance|piano|soft|sweet|ep\b/i
+  },
   /* styles: their own words on top of their family's */
   neuro: { good: /neuro|growl|monster|metal|reese|dist|x-?mod/i },
   jungle: { good: /jungle|amen|reese|sub|ragga|dub/i },
   jumpup: { good: /hoover|wob|growl|dist|sqr/i },
+  darkstep: { good: /reese|dark|growl|horror|metal|dist|x-?mod/i },
   halftime: { good: /sub|dark|growl|metal/i },
   trap: { good: /808|trap|bell|flute|choir|dark|dist|pluck/i },
   lofi: { good: /lo-?fi|tape|dusty|soft|\bep\b|wurly|vibe|mellow|warm/i },
@@ -109,8 +130,7 @@ export const GENRE_WORDS = {
   afrobeats: { good: /marimba|kalimba|log|steel|guitar|piano/i },
   reggaeton: { good: /808|pluck|piano|guitar|stab/i },
   indie: { good: /wurly|guitar|dist|organ|piano|chorus/i },
-  cinematic: { good: /orch|string|brass|choir|cello|pizz|harp|epic|tension|horror/i },
-  punk: { good: /dist|grunge|guitar|chunk|power/i }
+  cinematic: { good: /orch|string|brass|choir|cello|pizz|harp|epic|tension|horror/i }
 };
 /** How many tones a pool holds at most when it is made from the rules. */
 export const POOL_MAX = 24;

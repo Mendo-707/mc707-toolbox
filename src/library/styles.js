@@ -1,5 +1,5 @@
-// The song styles (42 of them): tempo, key, structure, parts and tips, used by the song wizard and
-// Live Mode.
+// The song styles (more are added by song/wizard-styles.js): tempo, key, structure, parts and tips, used by
+// the song wizard and Live Mode, and the families they are grouped in.
 //
 // Reads: FAC.
 import './index.js';
@@ -31,7 +31,7 @@ export const STRUCT = {
   dnb: [
     {
       id: 'sketch',
-      name: 'Quick sketch',
+      name: 'Quick Sketch',
       desc: '32 bars to test an idea.',
       secs: [
         ['intro', 4],
@@ -72,7 +72,7 @@ export const STRUCT = {
   hh: [
     {
       id: 'loop',
-      name: 'Beat tape loop',
+      name: 'Beat Tape Loop',
       desc: '32 bars: a short loop-based idea.',
       secs: [
         ['intro', 4],
@@ -84,7 +84,7 @@ export const STRUCT = {
     },
     {
       id: 'full',
-      name: 'Full track',
+      name: 'Full Track',
       desc: '64 bars: verses, hooks and a bridge.',
       secs: [
         ['intro', 4],
@@ -356,7 +356,7 @@ export const STYLES = [
   {
     id: 'lofi',
     fam: 'hh',
-    name: 'Lo-fi',
+    name: 'Lo-Fi',
     vibe: 'Slow, soft and dusty. Mellow keys and a lazy swing.',
     bpm: [68, 86, 78],
     swing: 64,
@@ -515,7 +515,11 @@ for (const f of FAC) {
 const baseLabel = (st, t) =>
   poolOf(t) === 'acid'
     ? 'Acid'
-    : [oneKit() ? 'Drums' : 'Kit', 'Hats', 'Perc', st.bassName || 'Bass', 'Chords', 'Pad', 'Lead', 'Pluck'][slotOf(t)];
+    : st.names && !oneKit()
+      ? st.names[slotOf(t)]
+      : [oneKit() ? 'Drums' : 'Kit', 'Hats', 'Perc', st.bassName || 'Bass', 'Chords', 'Pad', 'Lead', 'Pluck'][
+          slotOf(t)
+        ];
 /** A track's name for a style; numbered when the track setup gives several tracks the same job. */
 export const trackLabel = (st, t) => {
   const b = baseLabel(st, t),
@@ -523,5 +527,15 @@ export const trackLabel = (st, t) => {
   return b + (same.length > 1 ? ' ' + (same.indexOf(t) + 1) : '');
 };
 
-export const FAMLABEL = { dnb: 'Drum and bass', hh: 'Hip hop', edm: 'Dance and club', song: 'Grooves and songs' };
+export const FAMLABEL = {
+  dnb: 'Drum and Bass',
+  hh: 'Hip Hop',
+  edm: 'Dance and Club',
+  heavy: 'Metal and Punk',
+  song: 'Grooves and Songs'
+};
+/** Each family's colour (the genre picker, the song wizard). */
+export const FAMCOLOR = { dnb: '#2ee6c8', hh: '#ffb02e', edm: '#ff3d8b', heavy: '#ff5f45', song: '#5aa9ff' };
+/** The families in the order they are listed. */
+export const FAMS = ['dnb', 'hh', 'edm', 'heavy', 'song'];
 export const NK = (n, sc) => NOTE_NAMES[n] + ((sc || 'minor') === 'minor' ? 'm' : '');

@@ -154,6 +154,13 @@
   outline: 2px solid var(--hot);
   outline-offset: 1px;
 }
+/* the picked pad, empty or not: one solid ring (an empty pad's dashed border would read as a drop zone) */
+.kbPad.empty.on {
+  border-style: solid;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--hot) 9%, transparent);
+  color: var(--ink);
+}
 .kbPad.drop {
   outline: 2px dashed var(--hot);
 }
@@ -266,8 +273,16 @@
   background: var(--hot);
 }
 /* the reworked layout: the window fills the height, the list takes what is left */
+/* the window is as tall as the pads side needs (up to the screen's height) and the list fills that height,
+   so a tall screen has no empty space under the pads */
 .kbBox:has(.kbMain) {
-  height: calc(100vh - 32px);
+  height: auto;
+}
+.kbMain {
+  grid-template-rows: minmax(0, 1fr);
+}
+.kbHead h3 {
+  white-space: nowrap;
 }
 .kbHead .kbStart {
   max-width: 190px;
@@ -283,6 +298,7 @@
   height: 100%;
 }
 .kbList {
+  flex: 1 1 0;
   max-height: none;
   min-height: 160px;
   outline-offset: -2px;
@@ -293,6 +309,9 @@
 .kbRight {
   overflow: auto;
   min-height: 0;
+  /* room for a pad's ring (picked, dropping, keyboard focus): the scroll box would clip it at the edges */
+  padding: 4px;
+  margin: -4px;
 }
 .kbNone {
   padding: 10px;
@@ -511,4 +530,10 @@
 }
 .kbRecLvl {
   margin-left: 40px;
+}
+/* instrument names: a little larger, so a thin "i" does not run into its dot on Windows */
+.kbName {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
 }

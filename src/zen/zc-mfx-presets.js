@@ -13,7 +13,7 @@ const ramp = (a, b) =>
 /** [menu label, type name, {parameter name: shown value}] */
 export const MFX_PRESETS = [
   [
-    'Delay: dotted 1/8 ping-pong',
+    'Delay: Dotted 1/8 Ping-Pong',
     'Delay',
     {
       'Delay Left (sync sw)': 'ON',
@@ -26,9 +26,9 @@ export const MFX_PRESETS = [
       Balance: 25
     }
   ],
-  ['Delay: short slapback', 'Delay', { 'Delay Left (msec)': 90, 'Delay Right (msec)': 115, Feedback: 0, Balance: 22 }],
+  ['Delay: Short Slapback', 'Delay', { 'Delay Left (msec)': 90, 'Delay Right (msec)': 115, Feedback: 0, Balance: 22 }],
   [
-    'Delay: long 1/4 wash',
+    'Delay: Long 1/4 Wash',
     'Delay',
     {
       'Delay Left (sync sw)': 'ON',
@@ -41,7 +41,7 @@ export const MFX_PRESETS = [
     }
   ],
   [
-    'Tape echo: dub',
+    'Tape Echo: Dub',
     'Tape Echo',
     {
       Mode: 'M+L',
@@ -57,7 +57,7 @@ export const MFX_PRESETS = [
     }
   ],
   [
-    'Reverse delay: swell',
+    'Reverse Delay: Swell',
     'Reverse Delay',
     {
       'Rev Delay Time (sync sw)': 'ON',
@@ -67,32 +67,32 @@ export const MFX_PRESETS = [
       Balance: 40
     }
   ],
-  ['Juno chorus I', 'JUNO-106 Chorus', { Mode: 'I', Balance: 50 }],
-  ['Juno chorus II', 'JUNO-106 Chorus', { Mode: 'II', Balance: 50 }],
-  ['Juno chorus I+II (fast and deep)', 'JUNO-106 Chorus', { Mode: 'I+II', Balance: 50 }],
-  ['CE-1: warm chorus', 'CE-1', { Intensity: 90 }],
-  ['Space-D: wide stereo', 'Space-D', { 'Rate (Hz)': 0.5, Depth: 60, Balance: 50 }],
-  ['Flanger: jet sweep', 'Flanger', { 'Rate (Hz)': 0.2, Depth: 100, Feedback: 60, Balance: 50 }],
-  ['Rotary: slow Leslie', 'Rotary', { Speed: 'SLOW' }],
-  ['Rotary: fast Leslie', 'Rotary', { Speed: 'FAST' }],
-  ['Tremolo: 1/8 chop', 'Tremolo', { 'Mod Wave': 'SQR', 'Rate (sync sw)': 'ON', 'Rate (note)': '1/8', Depth: 110 }],
+  ['Juno Chorus I', 'JUNO-106 Chorus', { Mode: 'I', Balance: 50 }],
+  ['Juno Chorus II', 'JUNO-106 Chorus', { Mode: 'II', Balance: 50 }],
+  ['Juno Chorus I+II (Fast and Deep)', 'JUNO-106 Chorus', { Mode: 'I+II', Balance: 50 }],
+  ['CE-1: Warm Chorus', 'CE-1', { Intensity: 90 }],
+  ['Space-D: Wide Stereo', 'Space-D', { 'Rate (Hz)': 0.5, Depth: 60, Balance: 50 }],
+  ['Flanger: Jet Sweep', 'Flanger', { 'Rate (Hz)': 0.2, Depth: 100, Feedback: 60, Balance: 50 }],
+  ['Rotary: Slow Leslie', 'Rotary', { Speed: 'SLOW' }],
+  ['Rotary: Fast Leslie', 'Rotary', { Speed: 'FAST' }],
+  ['Tremolo: 1/8 Chop', 'Tremolo', { 'Mod Wave': 'SQR', 'Rate (sync sw)': 'ON', 'Rate (note)': '1/8', Depth: 110 }],
   [
-    'Auto pan: 1/2 bar sweep',
+    'Auto Pan: 1/2 Bar Sweep',
     'Auto Pan',
     { 'Mod Wave': 'SIN', 'Rate (sync sw)': 'ON', 'Rate (note)': '1/2', Depth: 90 }
   ],
   [
-    'Slicer: trance gate (1/16)',
+    'Slicer: Trance Gate (1/16)',
     'Slicer',
     { ...gate('xx-xx-x-xx-xx-x-'), 'Rate (sync sw)': 'ON', 'Rate (note)': '1/1', Attack: 12, Mode: 'SLASH' }
   ],
   [
-    'Slicer: half-time chop',
+    'Slicer: Half-Time Chop',
     'Slicer',
     { ...gate('x--x--x-x---x-x-'), 'Rate (sync sw)': 'ON', 'Rate (note)': '2/1', Attack: 20, Mode: 'LEGATO' }
   ],
   [
-    'Step filter: rising 1/16 sweep',
+    'Step Filter: Rising 1/16 Sweep',
     'Step Filter',
     {
       ...ramp(10, 120),
@@ -104,7 +104,7 @@ export const MFX_PRESETS = [
     }
   ],
   [
-    'Super filter: 1/8 wobble',
+    'Super Filter: 1/8 Wobble',
     'Super Filter',
     {
       'Filter Type': 'LPF',
@@ -119,22 +119,22 @@ export const MFX_PRESETS = [
     }
   ],
   [
-    'Multi mode filter: dark',
+    'Multi Mode Filter: Dark',
     'Multi Mode Filter',
     { 'Filter Type': 'LPF', 'Filter Tone': 90, 'Filter Color': 120, 'Filter Slope': '-24' }
   ],
-  ['Bit crusher: 8-bit', 'Bit Crusher', { 'Sample Rate': 70, 'Bit Down': 8, Filter: 90 }],
+  ['Bit Crusher: 8-Bit', 'Bit Crusher', { 'Sample Rate': 70, 'Bit Down': 8, Filter: 90 }],
   [
-    'Lo-fi: worn cassette',
+    'Lo-Fi: Worn Cassette',
     'LOFI Compress',
     { 'Pre Filter Type': '2', 'LoFi Type': '5', 'Post Filter Type': 'LPF', 'Post Filter Cutoff': '4000', Balance: 60 }
   ],
-  ['Distortion: gritty bass', 'Distortion', { Drive: 70, Tone: 60, Level: 90 }],
-  ['Overdrive: warm', 'Overdrive', { Drive: 40, Tone: 70, Level: 100 }],
-  ['Compressor: punch', 'Compressor', { Attack: 20, Release: 40, Threshold: -20, Ratio: '4:1', 'Post Gain': 6 }],
-  ['Isolator: no lows', 'Isolator', { 'Boost/Cut Low': -60 }],
-  ['Ring mod: metallic', 'Ring Modulator', { Frequency: 90, Balance: 50 }],
-  ['Pitch shifter: octave down', 'Pitch Shifter', { Coarse: -12, Balance: 50 }]
+  ['Distortion: Gritty Bass', 'Distortion', { Drive: 70, Tone: 60, Level: 90 }],
+  ['Overdrive: Warm', 'Overdrive', { Drive: 40, Tone: 70, Level: 100 }],
+  ['Compressor: Punch', 'Compressor', { Attack: 20, Release: 40, Threshold: -20, Ratio: '4:1', 'Post Gain': 6 }],
+  ['Isolator: No Lows', 'Isolator', { 'Boost/Cut Low': -60 }],
+  ['Ring Mod: Metallic', 'Ring Modulator', { Frequency: 90, Balance: 50 }],
+  ['Pitch Shifter: Octave Down', 'Pitch Shifter', { Coarse: -12, Balance: 50 }]
 ];
 
 /**

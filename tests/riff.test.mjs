@@ -205,12 +205,14 @@ test('Loop rec: count-in, Quantize 1/8, play straight away, keep the track playi
   await page.evaluate(() => (document.querySelector('#lvF-loops').open = true));
   await page.locator('.riffPanel select[aria-label="Quantize"]').selectOption('8');
   await page.evaluate(() => {
-    document.querySelector('#lvSetDet').open = true;
+    document.querySelector('#lvPadSet').click();
+    document.querySelector('.lsTab[data-tab=loop]').click();
   });
   const set = page.locator('#lvSetBody');
   await set.locator('select[aria-label="Recording starts"]').selectOption('count');
   await set.locator('label', { hasText: 'Play a take straight away' }).locator('input').check();
   await set.locator('label', { hasText: 'Quiet the track while recording' }).locator('input').uncheck();
+  await page.evaluate(() => document.querySelector('.lsHead .btn').click());
   const r = await page.evaluate(() => {
     const a = window.__app,
       LV = a.LV;
@@ -352,9 +354,11 @@ test('Loop rec: Quantize a take again, from the notes as played (triplets too, a
 test('Loop rec: a take you play stays through scene changes, swaps, the energy and a restart, until ■ Back', async () => {
   const { page, errors } = await setUp(SAVED);
   await page.evaluate(() => {
-    document.querySelector('#lvSetDet').open = true;
+    document.querySelector('#lvPadSet').click();
+    document.querySelector('.lsTab[data-tab=loop]').click();
   });
   await page.locator('#lvSetBody label', { hasText: 'Play a take straight away' }).locator('input').check();
+  await page.evaluate(() => document.querySelector('.lsHead .btn').click());
   const r = await page.evaluate(() => {
     const a = window.__app,
       LV = a.LV,
@@ -409,9 +413,11 @@ test('Loop rec: a take you play stays through scene changes, swaps, the energy a
 test('Loop rec: overdub layers (and undo), Vary, half and double speed, and keep a take in My patterns', async () => {
   const { page, errors } = await setUp(SAVED);
   await page.evaluate(() => {
-    document.querySelector('#lvSetDet').open = true;
+    document.querySelector('#lvPadSet').click();
+    document.querySelector('.lsTab[data-tab=loop]').click();
   });
   await page.locator('#lvSetBody label', { hasText: 'Play a take straight away' }).locator('input').check();
+  await page.evaluate(() => document.querySelector('.lsHead .btn').click());
   const r = await page.evaluate(() => {
     const a = window.__app,
       LV = a.LV,

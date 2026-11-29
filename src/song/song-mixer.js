@@ -123,8 +123,8 @@ function stripFor(t) {
       solo: () => change(() => (S.tracks[t].solo = !S.tracks[t].solo)),
       menu: e =>
         showMenu(e.clientX, e.clientY, [
-          { label: 'Solo only this track', action: () => change(() => S.tracks.forEach((x, i) => (x.solo = i === t))) },
-          { label: 'Reset this track’s mix', action: () => change(() => resetTrack(t)) }
+          { label: 'Solo Only This Track', action: () => change(() => S.tracks.forEach((x, i) => (x.solo = i === t))) },
+          { label: 'Reset This Track’s Mix', action: () => change(() => resetTrack(t)) }
         ])
     }
   );

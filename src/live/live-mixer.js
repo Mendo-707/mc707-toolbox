@@ -105,8 +105,8 @@ function stripFor(t) {
       },
       menu: e =>
         showMenu(e.clientX, e.clientY, [
-          { label: 'Reset this track’s mix', action: () => (lvMixReset(t, lvNow()), refresh()) },
-          { label: 'Unmute every track', action: () => (unmuteAll(), refresh()) }
+          { label: 'Reset This Track’s Mix', action: () => (lvMixReset(t, lvNow()), refresh()) },
+          { label: 'Unmute Every Track', action: () => (unmuteAll(), refresh()) }
         ])
     }
   );

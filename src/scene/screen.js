@@ -121,10 +121,10 @@ const CHAIN = {
   add: () => addRow(rows().length ? rows().length - 1 : null) || toast('The MC-707 holds 128 scenes'),
   more: (x, y) =>
     showMenu(x, y, [
-      { label: 'Make scenes and clips from the song…', action: scenesFromSong },
-      { label: 'Lay the scenes out in Song Mode…', action: scenesToSong },
+      { label: 'Make Scenes and Clips from the Song…', action: scenesFromSong },
+      { label: 'Lay the Scenes Out in Song Mode…', action: scenesToSong },
       '-',
-      { label: 'How it plays on the MC-707…', action: sceneGuideOpen }
+      { label: 'How It Plays on the MC-707…', action: sceneGuideOpen }
     ])
 };
 
@@ -132,7 +132,7 @@ function empty() {
   return el(
     'div',
     { class: 'scnEmpty' },
-    el('h2', {}, 'Arrange your song as MC-707 scenes'),
+    el('h2', {}, 'Arrange Your Song as MC-707 Scenes'),
     el(
       'p',
       { class: 'hint' },

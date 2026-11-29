@@ -78,7 +78,9 @@ export const GENRE_TAGS = [
   'Pop',
   'Funk',
   'Ambient',
-  'Cinematic'
+  'Cinematic',
+  'Metal',
+  'Punk'
 ];
 
 /** The instrument type of a sound: from its ZenCore category, else from words in its name. */

@@ -37,6 +37,11 @@
     <link rel="stylesheet" href="./styles/scene.css" />
     <link rel="stylesheet" href="./styles/wizard.css" />
     <link rel="stylesheet" href="./styles/kit-builder.css" />
+    <link rel="stylesheet" href="./styles/start.css" />
+    <link rel="stylesheet" href="./styles/genre-picker.css" />
+    <link rel="stylesheet" href="./styles/live-settings.css" />
+    <link rel="stylesheet" href="./styles/pattern-builder.css" />
+    <link rel="stylesheet" href="./styles/surfaces.css" />
     <link rel="stylesheet" href="./styles/desktop.css" />
   </head>
   <body data-mode="song">
@@ -166,7 +171,7 @@
       </div>
 
       <section class="pop" id="midiPop" hidden>
-        <h3>MIDI and sound</h3>
+        <h3>MIDI and Sound</h3>
         <div class="row">
           <button class="btn" id="bConnect">Connect MIDI</button
           ><select id="midiOut" aria-label="MIDI output">
@@ -219,7 +224,7 @@
           Each track sends on its own MIDI channel (set in the track header). Match them to the receive channels of
           tracks 1–8 on your MC-707. For clock, set the MC-707 sync mode to follow external MIDI clock.
         </div>
-        <h3 style="margin-top: 12px">Drum map (note per lane)</h3>
+        <h3 style="margin-top: 12px">Drum Map (Note per Lane)</h3>
         <div class="dmap" id="dmap"></div>
         <div class="row"><button class="btn sm" id="bDmapReset">Reset to defaults</button></div>
       </section>
@@ -280,7 +285,7 @@
           On drum patterns the keys A S D F G H J K L Q W E trigger the lanes. Live mode loops and overdubs; Step mode
           adds one note at a time (Space adds a rest). Esc stops.
         </div>
-        <h3 style="margin-top: 12px">Right-click</h3>
+        <h3 style="margin-top: 12px">Right-Click</h3>
         <div class="hint" style="line-height: 1.45">
           Almost everything has a right-click menu: clips, lanes, the ruler, track headers, library patterns, the editor
           grid, note rows and the velocity lane. In the editor, right-click an empty tone cell to stamp a chord, or a
@@ -311,7 +316,7 @@
             <select id="prevTrack" aria-label="Track to preview patterns on"></select
           ></label>
           <details id="libMore">
-            <summary id="libMoreSum">More filters</summary>
+            <summary id="libMoreSum">More Filters</summary>
             <div class="libgrid" id="libSel"></div>
           </details>
           <div class="libcount">

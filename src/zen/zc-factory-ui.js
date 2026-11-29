@@ -134,10 +134,10 @@ export function factoryItems(done) {
             : 'Factory tones and kits from the MC-707 update file') + '…',
       action: () => factoryImport(done)
     },
-    { label: 'Expansion tones from .svz files, into a folder…', action: () => expansionImport(done) },
+    { label: 'Expansion Tones from .svz Files, into a Folder…', action: () => expansionImport(done) },
     have
       ? {
-          label: 'Remove the factory tones and kits',
+          label: 'Remove the Factory Tones and Kits',
           action: async () => {
             const n = await soundsRemoveSrc('factory');
             toast('Removed ' + n + ' factory sounds');

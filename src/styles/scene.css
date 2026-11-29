@@ -487,6 +487,11 @@ body[data-mode='scene'] #scene {
   outline: 2px solid var(--ink);
   outline-offset: 1px;
 }
+/* a picked empty clip: just the ring, not the ring around a dashed border */
+.sbClip.empty.sel {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+}
 .sbClip.busy::after {
   content: '';
   position: absolute;

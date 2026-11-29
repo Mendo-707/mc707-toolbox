@@ -19,7 +19,7 @@ test('Sound browser: Save this tone, again with a tag, and Save a copy all land 
         () => document.activeElement?.tagName === 'INPUT' && !document.activeElement.closest('#zbOv')
       );
       await page.keyboard.type(tag);
-      await page.locator('button', { hasText: /^Add$/ }).click();
+      await page.locator('button', { hasText: /^Add$/i }).click();
     }
     await page.locator('#zbOv .zbForm button', { hasText: 'Save' }).click();
     await page.waitForTimeout(300);
@@ -43,10 +43,10 @@ test('Sound browser: Save this tone, again with a tag, and Save a copy all land 
   await page.waitForSelector('#zbOv .zbItem.cur:has-text("Test one")');
   /* Save a copy of a starter */
   await page.locator('#zbOv .zbBk', { hasText: 'Starters' }).click();
-  await page.locator('#zbOv .zbItem', { hasText: 'Acid bass' }).click({ button: 'right' });
+  await page.locator('#zbOv .zbItem', { hasText: 'Acid Bass' }).click({ button: 'right' });
   await page.locator('.cmenu button, .cmenu [role=menuitem], .cmenu div', { hasText: 'Save a copy' }).first().click();
   await page.waitForTimeout(300);
-  assert.ok((await mine()).some(x => x.startsWith('Acid bass')));
+  assert.ok((await mine()).some(x => x.startsWith('Acid Bass')));
   await page.waitForSelector('#zbOv .zbItem.cur:has-text("Acid bass")');
   assert.deepEqual(errors, []);
 });

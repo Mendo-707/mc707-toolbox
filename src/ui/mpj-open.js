@@ -375,12 +375,12 @@ export function mpjOpen(u8, file) {
         { class: 'hint' },
         'Clips come in with their notes, lengths and step sizes, each in the same track and clip number, as patterns you can edit and write back; the tracks take their sounds’ names and the song its tempo. Not read from the file yet: the sounds themselves (only their names) and motion.'
       ),
-      m.loops.length ? el('div', { class: 'mpjSamples' }, el('h4', {}, 'Looper recordings'), ...loopRows) : null,
+      m.loops.length ? el('div', { class: 'mpjSamples' }, el('h4', {}, 'Looper Recordings'), ...loopRows) : null,
       m.samples.length
         ? el(
             'div',
             { class: 'mpjSamples' },
-            el('h4', {}, 'Samples in the project'),
+            el('h4', {}, 'Samples in the Project'),
             ...sampleRows,
             el(
               'div',

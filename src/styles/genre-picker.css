@@ -1,0 +1,424 @@
+#lvPickOv {
+  background: radial-gradient(1200px 600px at 50% 30%, rgb(0 0 0 / 35%), transparent), rgb(0 0 0 / 62%);
+  backdrop-filter: blur(3px);
+}
+/* accent text: the family colour, darkened in the light theme so it reads on white */
+.lpBox {
+  --acT: var(--ac);
+}
+.lpStyle,
+.lpListHead,
+.lpGroup {
+  --acT: var(--ac);
+}
+:root[data-theme='light'] :is(.lpStyle, .lpListHead, .lpGroup) {
+  --acT: color-mix(in srgb, var(--ac) 55%, #000);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) :is(.lpStyle, .lpListHead, .lpGroup) {
+    --acT: color-mix(in srgb, var(--ac) 55%, #000);
+  }
+}
+/* Live Mode's genre picker (live/genre-picker.js): a header with the search and Keep, the styles picked
+   lately, the families down the side and the family's styles as cards, each in its family's colour (--ac).
+   Built like the start screen (start.css). Loaded after start.css. */
+.lpBox {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  width: min(1060px, 94vw);
+  max-width: none;
+  height: min(680px, 90vh);
+  padding: 22px 24px 14px;
+  border-radius: 18px;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--ink) 14%, transparent);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 55%);
+}
+.lpGlow {
+  position: absolute;
+  inset: 0 -8% auto -8%;
+  height: 200px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(320px 150px at 10% 0%, color-mix(in srgb, #ff5f45 26%, transparent), transparent 70%),
+    radial-gradient(300px 150px at 55% 0%, color-mix(in srgb, #ff3d8b 16%, transparent), transparent 70%),
+    radial-gradient(300px 170px at 95% 10%, color-mix(in srgb, #2ee6c8 16%, transparent), transparent 70%);
+}
+.lpHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lpTitle {
+  flex: 1;
+  min-width: 0;
+}
+.lpBox h3 {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.lpTitle .hint {
+  margin: 4px 0 0;
+}
+.lpBox .lpSearch {
+  width: 220px;
+  padding: 7px 12px;
+  border-radius: 99px;
+  border: 1px solid color-mix(in srgb, var(--ink) 16%, transparent);
+  background: color-mix(in srgb, var(--panel2) 80%, transparent);
+  color: var(--ink);
+  font: inherit;
+}
+.lpSearch:focus-visible {
+  outline: 2px solid var(--hot);
+  outline-offset: 1px;
+}
+.lpKeep {
+  flex: none;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* the styles picked lately */
+.lpRecent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  padding: 12px 4px 2px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.lpRecent > span {
+  flex-basis: 100%;
+}
+.lpRecent > span {
+  margin-right: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.lpChip {
+  padding: 3px 11px;
+  border-radius: 99px;
+  border: 1px solid color-mix(in srgb, var(--ac) 45%, transparent);
+  background: color-mix(in srgb, var(--ac) 12%, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.lpChip:hover,
+.lpChip:focus-visible {
+  background: color-mix(in srgb, var(--ac) 26%, transparent);
+  outline: none;
+}
+
+/* the families down the side, the styles beside them */
+.lpMain {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 226px minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 14px;
+}
+.lpRail {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+}
+.lpFam {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.lpFam b {
+  flex: 1;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.lpFam i {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  min-width: 24px;
+  padding: 1px 7px;
+  border-radius: 99px;
+  text-align: center;
+  color: var(--mute);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.lpMark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 15px;
+  color: var(--ac);
+  background: color-mix(in srgb, var(--ac) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ac) 30%, transparent);
+}
+.lpFam:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.lpFam:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: -2px;
+}
+.lpFam.on {
+  border-color: color-mix(in srgb, var(--ac) 55%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ac) 20%, transparent), transparent);
+}
+.lpFam.on i {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ac) 30%, transparent);
+}
+.lpList {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.lpListHead {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-bottom: 10px;
+}
+.lpListHead p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+  color: var(--mute);
+}
+.lpListHead h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--acT);
+}
+.lpListHead span {
+  font-size: 12px;
+  color: var(--mute);
+}
+.lpGrid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  grid-auto-rows: min-content;
+  gap: 8px;
+  padding: 3px 3px 18px;
+  margin: -3px;
+  /* the last row fades out where the list scrolls on */
+  mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent);
+}
+.lpGroup {
+  grid-column: 1 / -1;
+  position: sticky;
+  top: -3px;
+  z-index: 1;
+  padding: 6px 0 4px;
+  background: var(--panel);
+  margin: 8px 0 0;
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--acT);
+}
+.lpGroup:first-child {
+  margin-top: 0;
+}
+.lpStyle {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 11px 13px 12px;
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--ink) 11%, transparent);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--ac) 9%, transparent), transparent 60%),
+    color-mix(in srgb, var(--panel2) 85%, var(--panel));
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.14s ease,
+    border-color 0.14s,
+    box-shadow 0.14s;
+}
+.lpStyle::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--ac), transparent);
+  opacity: 0.45;
+}
+.lpName {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lpMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: -2px;
+}
+.lpMeta i {
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--acT);
+}
+.lpNow {
+  padding: 0 7px;
+  border-radius: 99px;
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--ac) 28%, transparent);
+}
+.lpStyle small {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.38;
+  color: var(--mute);
+}
+.lpStyle:hover,
+.lpStyle:focus-visible {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--ac) 70%, transparent);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--ac) 20%, transparent);
+  outline: none;
+}
+.lpStyle:focus-visible {
+  outline: 2px solid var(--ac);
+  outline-offset: 2px;
+}
+.lpStyle:hover::before,
+.lpStyle:focus-visible::before {
+  opacity: 1;
+}
+/* the style playing now */
+.lpStyle.on {
+  border-color: color-mix(in srgb, var(--ac) 80%, transparent);
+  box-shadow:
+    0 0 0 1px var(--ac),
+    0 10px 28px color-mix(in srgb, var(--ac) 22%, transparent);
+  background:
+    radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--ac) 30%, transparent), transparent 70%),
+    color-mix(in srgb, var(--ac) 10%, var(--panel2));
+}
+
+.lpNone {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--mute);
+}
+.lpFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.lpFoot .stShow {
+  margin: 0;
+}
+
+:root[data-theme='light'] .lpStyle {
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--ac) 10%, transparent), transparent 60%),
+    color-mix(in srgb, var(--panel) 60%, #fff);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .lpStyle {
+    background:
+      linear-gradient(160deg, color-mix(in srgb, var(--ac) 10%, transparent), transparent 60%),
+      color-mix(in srgb, var(--panel) 60%, #fff);
+  }
+}
+@media (max-width: 760px) {
+  .lpMain {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .lpRail {
+    flex-direction: row;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .lpFam {
+    padding: 5px 10px;
+  }
+  .lpMark,
+  .lpRecent {
+    display: none;
+  }
+  .lpHead {
+    flex-wrap: wrap;
+  }
+  .lpTitle {
+    flex-basis: 100%;
+  }
+  .lpBox h3 {
+    white-space: normal;
+    font-size: 24px;
+  }
+  .lpBox .lpSearch {
+    flex: 1;
+    width: auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lpStyle {
+    transition: none;
+  }
+  .lpStyle:hover,
+  .lpStyle:focus-visible {
+    transform: none;
+  }
+}

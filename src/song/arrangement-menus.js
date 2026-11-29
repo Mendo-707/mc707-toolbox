@@ -69,7 +69,7 @@ export function clipMenuItems(c) {
   const shared = S.clips.filter(x => x.pat === c.pat).length > 1;
   const cur = Math.floor(posBarNow());
   return [
-    { label: 'Open in editor', action: () => selectClip(c.id) },
+    { label: 'Open in Editor', action: () => selectClip(c.id) },
     ...(clipHasBlocks(c) && UI.ctxBar != null
       ? (() => {
           const { a, b } = clipBlock(c, UI.ctxBar);
@@ -84,17 +84,17 @@ export function clipMenuItems(c) {
         })()
       : []),
     {
-      label: 'Preview pattern',
+      label: 'Preview Pattern',
       action: () => {
         selectClip(c.id);
         startPat(p, c.t, null);
       }
     },
-    { label: 'Play from clip start', action: () => playFrom(c.start) },
-    { label: 'Loop this clip', action: () => loopClip(c) },
+    { label: 'Play from Clip Start', action: () => playFrom(c.start) },
+    { label: 'Loop This Clip', action: () => loopClip(c) },
     '-',
     {
-      label: 'Mute clip',
+      label: 'Mute Clip',
       checked: !!c.mute,
       action: () => {
         pushUndo();
@@ -109,26 +109,26 @@ export function clipMenuItems(c) {
           sub: clipChangeItems(c.t, c.start)
         }
       : null,
-    isTone ? { label: 'Transpose this clip’s range…', action: () => openXpose({ scope: 'clip' }) } : null,
+    isTone ? { label: 'Transpose This Clip’s Range…', action: () => openXpose({ scope: 'clip' }) } : null,
     isTone
       ? {
-          label: 'Transpose clip',
+          label: 'Transpose Clip',
           sub: [
-            { label: '+12 (octave up)', action: () => setClipTr(c, (c.tr || 0) + 12) },
+            { label: '+12 (Octave Up)', action: () => setClipTr(c, (c.tr || 0) + 12) },
             { label: '+7', action: () => setClipTr(c, (c.tr || 0) + 7) },
             { label: '+5', action: () => setClipTr(c, (c.tr || 0) + 5) },
             { label: '+1', action: () => setClipTr(c, (c.tr || 0) + 1) },
             { label: '−1', action: () => setClipTr(c, (c.tr || 0) - 1) },
             { label: '−5', action: () => setClipTr(c, (c.tr || 0) - 5) },
             { label: '−7', action: () => setClipTr(c, (c.tr || 0) - 7) },
-            { label: '−12 (octave down)', action: () => setClipTr(c, (c.tr || 0) - 12) },
+            { label: '−12 (Octave Down)', action: () => setClipTr(c, (c.tr || 0) - 12) },
             '-',
-            { label: 'Reset to 0', action: () => setClipTr(c, 0) }
+            { label: 'Reset To 0', action: () => setClipTr(c, 0) }
           ]
         }
       : null,
     {
-      label: 'Clip velocity',
+      label: 'Clip Velocity',
       sub: [50, 75, 100, 125, 150].map(v => ({
         label: v + '%',
         checked: (c.vel || 100) === v,
@@ -142,7 +142,7 @@ export function clipMenuItems(c) {
       }))
     },
     {
-      label: 'Clip length',
+      label: 'Clip Length',
       sub: [
         [0.0625, '1 step'],
         [0.25, '1 beat'],
@@ -169,10 +169,10 @@ export function clipMenuItems(c) {
         ])
     },
     {
-      label: 'Fades and automation',
+      label: 'Fades and Automation',
       sub: [
         {
-          label: 'Edit shape…',
+          label: 'Edit Shape…',
           action: () => {
             selectClip(c.id);
             ED.mode = 'shape';
@@ -180,15 +180,15 @@ export function clipMenuItems(c) {
           }
         },
         '-',
-        { label: 'Fade in: 1 beat', action: () => quickFade(c, 'fi', 4) },
-        { label: 'Fade in: 1 bar', action: () => quickFade(c, 'fi', 16) },
-        { label: 'Fade in: 2 bars', action: () => quickFade(c, 'fi', 32) },
-        { label: 'Fade out: 1 beat', action: () => quickFade(c, 'fo', 4) },
-        { label: 'Fade out: 1 bar', action: () => quickFade(c, 'fo', 16) },
-        { label: 'Fade out: 2 bars', action: () => quickFade(c, 'fo', 32) },
+        { label: 'Fade in: 1 Beat', action: () => quickFade(c, 'fi', 4) },
+        { label: 'Fade in: 1 Bar', action: () => quickFade(c, 'fi', 16) },
+        { label: 'Fade in: 2 Bars', action: () => quickFade(c, 'fi', 32) },
+        { label: 'Fade Out: 1 Beat', action: () => quickFade(c, 'fo', 4) },
+        { label: 'Fade Out: 1 Bar', action: () => quickFade(c, 'fo', 16) },
+        { label: 'Fade Out: 2 Bars', action: () => quickFade(c, 'fo', 32) },
         '-',
         {
-          label: 'Clear fades and shapes',
+          label: 'Clear Fades and Shapes',
           danger: true,
           action: () => {
             pushUndo();
@@ -206,13 +206,13 @@ export function clipMenuItems(c) {
     },
     '-',
     {
-      label: 'Split at playhead',
+      label: 'Split at Playhead',
       disabled: !(cur > c.start && cur < c.start + c.len),
       action: () => splitClip(c, cur)
     },
     (() => {
       const n = glueRun(c, 'next');
-      return { label: 'Glue to the next clip', disabled: n.length < 2, action: () => glueClips(n) };
+      return { label: 'Glue to the Next Clip', disabled: n.length < 2, action: () => glueClips(n) };
     })(),
     (() => {
       const a = glueRun(c, 'all');
@@ -221,7 +221,7 @@ export function clipMenuItems(c) {
         : null;
     })(),
     {
-      label: 'Duplicate after',
+      label: 'Duplicate After',
       hint: 'Ctrl+D',
       action: () => {
         selectClip(c.id);
@@ -230,16 +230,16 @@ export function clipMenuItems(c) {
     },
     others.length
       ? {
-          label: 'Copy to track',
+          label: 'Copy to Track',
           sub: others.map(i => ({
             label: 'Track ' + (i + 1) + ': ' + S.tracks[i].name,
             action: () => copyClipTo(c, i)
           }))
         }
       : null,
-    shared ? { label: 'Make unique', action: () => makeUnique(c) } : null,
+    shared ? { label: 'Make Unique', action: () => makeUnique(c) } : null,
     {
-      label: 'Rename pattern',
+      label: 'Rename Pattern',
       action: () => {
         selectClip(c.id);
         setTimeout(() => {
@@ -253,20 +253,20 @@ export function clipMenuItems(c) {
     },
     '-',
     {
-      label: 'Copy clip',
+      label: 'Copy Clip',
       action: () => {
         setClipboard({ ...c });
         toast('Clip copied. Right-click a lane to paste.');
       }
     },
     {
-      label: 'Cut clip',
+      label: 'Cut Clip',
       action: () => {
         setClipboard({ ...c });
         deleteClipById(c.id);
       }
     },
-    { label: 'Delete clip', danger: true, hint: 'Del', action: () => deleteClipById(c.id) }
+    { label: 'Delete Clip', danger: true, hint: 'Del', action: () => deleteClipById(c.id) }
   ];
 }
 function libSubmenu(t, bar) {
@@ -301,7 +301,7 @@ function libSubmenu(t, bar) {
     );
   }
   items.push('-', {
-    label: 'Open library…',
+    label: 'Open Library…',
     action: () => {
       UI.libType = type;
       $('#main').classList.remove('nolib');
@@ -314,9 +314,9 @@ function libSubmenu(t, bar) {
 export function laneMenuItems(t, bar) {
   const tr = S.tracks[t];
   return [
-    { label: 'New pattern here', action: () => newPatternAt(t, bar) },
-    { label: 'Paste clip here', disabled: !CLIPB, action: () => pasteClip(t, bar) },
-    { label: 'Add from library', sub: libSubmenu(t, bar) },
+    { label: 'New Pattern Here', action: () => newPatternAt(t, bar) },
+    { label: 'Paste Clip Here', disabled: !CLIPB, action: () => pasteClip(t, bar) },
+    { label: 'Add from Library', sub: libSubmenu(t, bar) },
     devOn(t)
       ? {
           label: 'Insert ' + devNm() + ' clip change at bar ' + (Math.floor(bar) + 1),
@@ -324,14 +324,14 @@ export function laneMenuItems(t, bar) {
         }
       : null,
     '-',
-    { label: 'Play from here', action: () => playFrom(bar) },
-    { label: 'Set playhead here', action: () => setCursor(bar) },
-    { label: 'Loop starts here', action: () => setLoop(bar, Math.max(bar + 1, S.loop.end)) },
-    { label: 'Loop ends after this bar', action: () => setLoop(Math.min(S.loop.start, bar), bar + 1) },
-    { label: 'Loop 4 bars from here', action: () => setLoop(bar, bar + 4) },
+    { label: 'Play from Here', action: () => playFrom(bar) },
+    { label: 'Set Playhead Here', action: () => setCursor(bar) },
+    { label: 'Loop Starts Here', action: () => setLoop(bar, Math.max(bar + 1, S.loop.end)) },
+    { label: 'Loop Ends After This Bar', action: () => setLoop(Math.min(S.loop.start, bar), bar + 1) },
+    { label: 'Loop 4 Bars from Here', action: () => setLoop(bar, bar + 4) },
     '-',
     {
-      label: tr.mute ? 'Unmute track' : 'Mute track',
+      label: tr.mute ? 'Unmute Track' : 'Mute Track',
       action: () => {
         pushUndo();
         tr.mute = !tr.mute;
@@ -340,7 +340,7 @@ export function laneMenuItems(t, bar) {
       }
     },
     {
-      label: tr.solo ? 'Unsolo track' : 'Solo track',
+      label: tr.solo ? 'Unsolo Track' : 'Solo Track',
       action: () => {
         pushUndo();
         tr.solo = !tr.solo;
@@ -349,7 +349,7 @@ export function laneMenuItems(t, bar) {
       }
     },
     {
-      label: 'Clear this track',
+      label: 'Clear This Track',
       danger: true,
       disabled: !S.clips.some(c => c.t === t),
       action: () => clearTrack(t)
@@ -362,26 +362,26 @@ export function rulerMenuItems(bar) {
     .filter(i => S.markers[i].bar <= bar)
     .pop();
   return [
-    { label: 'Add marker here', action: () => addMarker(bar) },
-    { label: 'Transpose from here…', action: () => openXpose({ scope: 'from', fromBar: bar }) },
-    { label: 'Range tools (loop range)', sub: rangeMenuItems(Math.floor(bar)) },
+    { label: 'Add Marker Here', action: () => addMarker(bar) },
+    { label: 'Transpose from Here…', action: () => openXpose({ scope: 'from', fromBar: bar }) },
+    { label: 'Range Tools (Loop Range)', sub: rangeMenuItems(Math.floor(bar)) },
     mi !== undefined ? { label: 'Loop section “' + S.markers[mi].name + '”', action: () => loopSection(mi) } : null,
     '-',
-    { label: 'Move playhead here', action: () => setCursor(bar) },
-    { label: 'Play from here', action: () => playFrom(bar) },
+    { label: 'Move Playhead Here', action: () => setCursor(bar) },
+    { label: 'Play from Here', action: () => playFrom(bar) },
     '-',
-    { label: 'Loop starts here', action: () => setLoop(bar, Math.max(bar + 1, S.loop.end)) },
-    { label: 'Loop ends after this bar', action: () => setLoop(Math.min(S.loop.start, bar), bar + 1) },
+    { label: 'Loop Starts Here', action: () => setLoop(bar, Math.max(bar + 1, S.loop.end)) },
+    { label: 'Loop Ends After This Bar', action: () => setLoop(Math.min(S.loop.start, bar), bar + 1) },
     {
-      label: 'Loop from here',
+      label: 'Loop from Here',
       sub: [1, 2, 4, 8, 16, 32].map(n => ({
         label: n + (n === 1 ? ' bar' : ' bars'),
         action: () => setLoop(bar, bar + n)
       }))
     },
-    { label: 'Loop the whole song', action: () => setLoop(0, Math.max(1, Math.ceil(songEnd()))) },
+    { label: 'Loop the Whole Song', action: () => setLoop(0, Math.max(1, Math.ceil(songEnd()))) },
     {
-      label: 'Loop off',
+      label: 'Loop Off',
       disabled: !S.loop.on,
       action: () => {
         S.loop.on = false;
@@ -391,7 +391,7 @@ export function rulerMenuItems(bar) {
     },
     '-',
     {
-      label: 'Add 8 bars',
+      label: 'Add 8 Bars',
       action: () => {
         S.bars = Math.min(MAXBARS, S.bars + 8);
         hooks.syncControls();
@@ -423,7 +423,7 @@ export function trackMenuItems(t) {
       }
     },
     {
-      label: 'Solo only this track',
+      label: 'Solo Only This Track',
       action: () => {
         pushUndo();
         S.tracks.forEach((x, i) => {
@@ -434,7 +434,7 @@ export function trackMenuItems(t) {
       }
     },
     {
-      label: 'Clear all mute and solo',
+      label: 'Clear All Mute and Solo',
       action: () => {
         pushUndo();
         S.tracks.forEach(x => {
@@ -447,7 +447,7 @@ export function trackMenuItems(t) {
     },
     '-',
     {
-      label: 'MIDI channel',
+      label: 'MIDI Channel',
       sub: Array.from({ length: 16 }, (_, i) => ({
         label: 'Channel ' + (i + 1),
         checked: tr.ch === i + 1,
@@ -460,7 +460,7 @@ export function trackMenuItems(t) {
       }))
     },
     {
-      label: 'Track velocity',
+      label: 'Track Velocity',
       sub: [50, 75, 90, 100, 110, 127].map(v => ({
         label: String(v),
         checked: tr.vol === v,
@@ -473,13 +473,13 @@ export function trackMenuItems(t) {
       }))
     },
     tr.type === 'tone'
-      ? { label: 'Transpose this track…', action: () => openXpose({ scope: 'song', tracks: new Set([t]) }) }
+      ? { label: 'Transpose This Track…', action: () => openXpose({ scope: 'song', tracks: new Set([t]) }) }
       : null,
-    { label: 'MIDI controls (CC)…', action: () => openMctl(t) },
+    { label: 'MIDI Controls (CC)…', action: () => openMctl(t) },
     devOn(t) ? { label: devNm() + ' clips on this track…', action: () => clipMapOpen(t) } : null,
     devOn(t)
       ? {
-          label: 'Remove this track’s clip changes',
+          label: 'Remove This Track’s Clip Changes',
           disabled: !cmMarks().some(m => m.t === t),
           action: () => {
             pushUndo();
@@ -490,7 +490,7 @@ export function trackMenuItems(t) {
         }
       : null,
     {
-      label: 'Timing nudge (ms)',
+      label: 'Timing Nudge (ms)',
       sub: [-20, -10, -5, 0, 5, 10, 20].map(v => ({
         label: (v > 0 ? '+' : '') + v,
         checked: (tr.nudge || 0) === v,
@@ -502,7 +502,7 @@ export function trackMenuItems(t) {
       }))
     },
     {
-      label: 'Humanize timing (ms)',
+      label: 'Humanize Timing (ms)',
       sub: [0, 3, 6, 10, 15].map(v => ({
         label: v ? '±' + v : 'Off',
         checked: (tr.hum || 0) === v,
@@ -514,7 +514,7 @@ export function trackMenuItems(t) {
       }))
     },
     {
-      label: 'Send test note',
+      label: 'Send Test Note',
       action: () => {
         ensureAudio();
         audition(t, tr.type === 'drum' ? 0 : 60, 100);
@@ -522,14 +522,14 @@ export function trackMenuItems(t) {
     },
     '-',
     {
-      label: 'Select first clip',
+      label: 'Select First Clip',
       disabled: !S.clips.some(c => c.t === t),
       action: () => {
         const c = S.clips.filter(x => x.t === t).sort((a, b) => a.start - b.start)[0];
         if (c) selectClip(c.id);
       }
     },
-    { label: 'Clear track', danger: true, disabled: !S.clips.some(c => c.t === t), action: () => clearTrack(t) }
+    { label: 'Clear Track', danger: true, disabled: !S.clips.some(c => c.t === t), action: () => clearTrack(t) }
   ];
 }
 export function libMenuItems(it) {
@@ -541,26 +541,26 @@ export function libMenuItems(it) {
   const styles = itemStyles(it);
   const k = keyLabel(m);
   return [
-    { label: 'Open in editor', action: () => openView(src, previewTrackFor(m, true)) },
+    { label: 'Open in Editor', action: () => openView(src, previewTrackFor(m, true)) },
     { label: 'Preview', action: () => auditionLib(m) },
     {
-      label: 'Preview on track…',
+      label: 'Preview on Track…',
       sub: tracks.map(i => ({
         label: 'Track ' + (i + 1) + ': ' + S.tracks[i].name + ' (ch ' + S.tracks[i].ch + ')',
         action: () => auditionLib(m, i)
       }))
     },
     '-',
-    { label: 'Add at playhead', action: () => quickAdd(src) },
+    { label: 'Add at Playhead', action: () => quickAdd(src) },
     {
-      label: 'Add to track at playhead',
+      label: 'Add to Track at Playhead',
       sub: tracks.map(i => ({
         label: 'Track ' + (i + 1) + ': ' + S.tracks[i].name,
         action: () => placeSrc(src, i, Math.floor(S.cursor))
       }))
     },
     {
-      label: 'Tap a lane to place it',
+      label: 'Tap a Lane to Place It',
       action: () => {
         UI.arm = src;
         renderLibrary();
@@ -579,7 +579,7 @@ export function libMenuItems(it) {
     },
     styles.length
       ? {
-          label: 'Show only this style',
+          label: 'Show Only This Style',
           sub: styles.map(id => ({
             label: STYLES.find(s => s.id === id).name,
             action: () => {
@@ -618,7 +618,7 @@ export function libMenuItems(it) {
             }
           },
           {
-            label: 'Delete from My patterns',
+            label: 'Delete from My Patterns',
             danger: true,
             action: async () => {
               const ok = await askDlg({

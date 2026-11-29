@@ -16,8 +16,16 @@ import { kitTrack, poolOf, slotOf, trackOf, tracksFor, tracksOf } from '../core/
 export const kindsOf = fam => (fam === 'dnb' || fam === 'edm' ? DNB_KINDS : HH_KINDS);
 STRUCT.edm = STRUCT.dnb;
 STRUCT.song = STRUCT.hh;
+STRUCT.heavy = STRUCT.hh;
 KIND_TIPS.edm = KIND_TIPS.dnb;
 KIND_TIPS.song = KIND_TIPS.hh;
+KIND_TIPS.heavy = {
+  intro: 'Open on the riff alone, or a count-in and feedback, before the drums crash in.',
+  verse: 'Lock the bass to the guitar riff and keep the beat driving: the verse is the riff.',
+  hook: 'Open up for the chorus: a bigger beat, ringing chords, the lead or gang shouts.',
+  bridge: 'Drop to a half-time crush or a breakdown, then hit the last chorus harder.',
+  outro: 'End on a held chord and a crash, or stop dead on one hit.'
+};
 export const KEYTXT = (n, sc) => NOTE_NAMES[n] + ((sc || 'minor') === 'minor' ? ' minor' : ' major');
 STYLES.forEach(s => {
   if (!s.genre) s.genre = s.fam === 'dnb' ? 'dnb' : 'hiphop';
@@ -40,7 +48,7 @@ STYLES.forEach(s => {
     T(
       'deephouse',
       'edm',
-      'Deep house',
+      'Deep House',
       'Warm, soft chords over a steady four-on-the-floor kick.',
       [120, 124, 122],
       52,
@@ -60,7 +68,7 @@ STYLES.forEach(s => {
     T(
       'classichouse',
       'edm',
-      'Classic house',
+      'Classic House',
       'Piano-style stabs, bouncy bass and a clap on 2 and 4.',
       [122, 128, 125],
       54,
@@ -79,7 +87,7 @@ STYLES.forEach(s => {
     T(
       'techhouse',
       'edm',
-      'Tech house',
+      'Tech House',
       'Tight, groovy and percussive with a rolling bass.',
       [124, 130, 126],
       50,
@@ -98,7 +106,7 @@ STYLES.forEach(s => {
     T(
       'afrohouse',
       'edm',
-      'Afro house',
+      'Afro House',
       'Warm percussion layers with a deep, flowing bassline.',
       [118, 126, 122],
       54,
@@ -136,7 +144,7 @@ STYLES.forEach(s => {
     T(
       'minimal',
       'edm',
-      'Minimal techno',
+      'Minimal Techno',
       'Sparse, hypnotic and full of small details.',
       [122, 132, 128],
       52,
@@ -152,7 +160,7 @@ STYLES.forEach(s => {
     T(
       'acidtechno',
       'edm',
-      'Acid techno',
+      'Acid Techno',
       'Squelchy acid lines over a pounding kick.',
       [126, 138, 132],
       50,
@@ -171,7 +179,7 @@ STYLES.forEach(s => {
     T(
       'ukgarage',
       'edm',
-      'UK garage',
+      'UK Garage',
       'Skippy 2-step drums with a bouncing sub.',
       [128, 136, 132],
       58,
@@ -190,7 +198,7 @@ STYLES.forEach(s => {
     T(
       'speedgarage',
       'edm',
-      'Speed garage',
+      'Speed Garage',
       'Faster, heavier garage with a rolling bass.',
       [132, 140, 136],
       56,
@@ -260,7 +268,7 @@ STYLES.forEach(s => {
     T(
       'progtrance',
       'edm',
-      'Progressive trance',
+      'Progressive Trance',
       'Slower, deeper and more gradual builds.',
       [124, 134, 130],
       50,
@@ -349,7 +357,7 @@ STYLES.forEach(s => {
     T(
       'nudisco',
       'song',
-      'Nu-disco',
+      'Nu-Disco',
       'Modern disco groove with warm synths.',
       [112, 122, 116],
       52,
@@ -580,6 +588,202 @@ STYLES.forEach(s => {
         'Bass'
       ),
       genre: 'bigbeat'
+    },
+    /* two more drum and bass styles: their beats are drum and bass's own (drumsLike), their parts the genre's */
+    {
+      ...T(
+        'rollers',
+        'dnb',
+        'Rollers',
+        'Minimal, rolling drum and bass: a steady two-step, a sub that rolls under it and very little on top.',
+        [172, 176, 174],
+        50,
+        'minor',
+        [
+          [2, 'Dm: deep and rolling.'],
+          [5, 'Fm: heavy sub weight.'],
+          [9, 'Am: clean and moody.']
+        ],
+        [
+          'The groove is the track: keep the two-step steady and let the bassline roll for 16 bars at a time.',
+          'One small stab or a vocal chop is plenty on top. Change the hats, not the beat.',
+          'Mix the sub loud and mono; leave the mids for the snare.'
+        ],
+        'Sub'
+      ),
+      genre: 'dnb',
+      drumsLike: ['neuro', 'liquid']
+    },
+    {
+      ...T(
+        'dancefloor',
+        'dnb',
+        'Dancefloor DnB',
+        'Big festival drum and bass: a punchy beat, a bouncing bass, huge chords and a hook to sing.',
+        [172, 176, 174],
+        50,
+        'minor',
+        [
+          [9, 'Am: bright and anthemic.'],
+          [4, 'Em: big and open.'],
+          [7, 'Gm: punchy.']
+        ],
+        [
+          'Build the drop around one big hook and a bass that bounces with the kick.',
+          'Big chords in the breakdown, then a long build with a snare roll.',
+          'Keep the energy up: change the bass in the second drop.'
+        ],
+        'Bass'
+      ),
+      genre: 'dnb',
+      drumsLike: ['jumpup', 'liquid']
+    },
+    {
+      ...T(
+        'darkstep',
+        'dnb',
+        'Darkstep',
+        'Faster and darker drum and bass at 180: busy, chopped breaks, a menacing Reese and cold, horror-film stabs.',
+        [176, 184, 180],
+        50,
+        'minor',
+        [
+          [5, 'Fm: dark and heavy.'],
+          [1, 'C#m: menacing.'],
+          [6, 'F#m: cold and tense.']
+        ],
+        [
+          'Busy breaks and a Reese that never settles: darkstep is about tension, not a big hook.',
+          'Keep the stabs short and dissonant; one horror-film sound is enough.',
+          'Switch to a broken, chopped beat for the second drop instead of a new melody.'
+        ],
+        'Reese'
+      ),
+      genre: 'dnb',
+      drumsLike: ['neuro', 'jungle']
+    },
+    /* the heavy genres (library/heavy-pack.js): guitar music, played on the MC-707's distorted guitars, bass and
+       kits. The tracks are named for the band. */
+    {
+      ...T(
+        'deathmetal',
+        'heavy',
+        'Death Metal',
+        'Blast beats and double kick under low, chromatic tremolo riffs, slams and tritones.',
+        [170, 230, 196],
+        50,
+        'minor',
+        [
+          [1, 'C#m: tuned down low, the death metal sound.'],
+          [4, 'Em: standard tuning, tight and fast.'],
+          [0, 'Cm: heavy and dark.'],
+          [2, 'Dm: drop D crush.']
+        ],
+        [
+          'Switch between a blast and a double-kick march every 4 or 8 bars: the contrast is the power.',
+          'Riffs live on the root with a flat second and the tritone. Keep the bass locked to the guitar.',
+          'Drop to the slam or doom groove for the heaviest part, then blast back in.'
+        ],
+        'Bass'
+      ),
+      genre: 'deathmetal',
+      names: ['Kit', 'Cymbals', 'Toms', 'Bass', 'Guitar', 'Pad', 'Lead gtr', 'Guitar 2']
+    },
+    {
+      ...T(
+        'thrash',
+        'heavy',
+        'Thrash',
+        'The thrash beat, gallops and downpicked 16ths: fast, tight riffs and twin-guitar leads.',
+        [150, 220, 182],
+        50,
+        'minor',
+        [
+          [4, 'Em: the open E chug, thrash’s home.'],
+          [9, 'Am: bright and biting.'],
+          [2, 'Dm: heavy.']
+        ],
+        [
+          'The thrash beat (kick on the beat, snare on the and) drives the verse; open up to the backbeat for the chorus.',
+          'Downpick the riff on the guitar and bass together; a gallop makes it charge.',
+          'Save the twin lead for after the second chorus, over a half-time crush.'
+        ],
+        'Bass'
+      ),
+      genre: 'thrash',
+      names: ['Kit', 'Cymbals', 'Toms', 'Bass', 'Guitar', 'Pad', 'Lead gtr', 'Guitar 2']
+    },
+    {
+      ...T(
+        'punk',
+        'heavy',
+        'Punk',
+        'Fast, loud and simple: downstroke power chords, the punk beat and the polka skank, gang shouts.',
+        [150, 210, 180],
+        50,
+        'major',
+        [
+          [4, 'E: open and loud.'],
+          [9, 'A: bright.'],
+          [2, 'D: big chorus key.']
+        ],
+        [
+          'Three or four chords, downstrokes on every 8th, and the bass on the roots.',
+          'Verse on the punk beat, chorus on the skank or a half-time stomp with gang shouts.',
+          'Stop dead for a bar, count back in, and go.'
+        ],
+        'Bass'
+      ),
+      genre: 'punk',
+      names: ['Kit', 'Cymbals', 'Toms', 'Bass', 'Guitar', 'Gang', 'Lead gtr', 'Guitar 2']
+    },
+    {
+      ...T(
+        'hardcore',
+        'heavy',
+        'Hardcore',
+        'Hardcore punk: fast skank and d-beat parts, then two-steps and breakdowns to mosh to.',
+        [130, 200, 168],
+        50,
+        'minor',
+        [
+          [4, 'Em: the chug key.'],
+          [2, 'Dm: drop D breakdowns.'],
+          [1, 'C#m: heavy and low.']
+        ],
+        [
+          'Fast part, two-step, breakdown: the breakdown is the payoff, so keep it simple and heavy.',
+          'The kick follows the guitar’s chugs in the breakdown; the crash or china on every beat.',
+          'Gang shouts on the chorus. Stop the band for one hit before the last breakdown.'
+        ],
+        'Bass'
+      ),
+      genre: 'hardcore',
+      names: ['Kit', 'Cymbals', 'Toms', 'Bass', 'Guitar', 'Gang', 'Lead gtr', 'Guitar 2']
+    },
+    {
+      ...T(
+        'powerviolence',
+        'heavy',
+        'Powerviolence',
+        'Blasts, d-beats and sudden stops that crash into slow sludge: short, chaotic and very loud.',
+        [170, 240, 208],
+        50,
+        'minor',
+        [
+          [1, 'C#m: low and filthy.'],
+          [4, 'Em: fast and tight.'],
+          [2, 'Dm: crushing.']
+        ],
+        [
+          'Change the tempo feel every few bars: blast, stop, sludge, blast.',
+          'Short songs: two scenes of blast, one of sludge, a stop and out.',
+          'Let feedback ring in the gaps.'
+        ],
+        'Bass'
+      ),
+      genre: 'powerviolence',
+      names: ['Kit', 'Cymbals', 'Toms', 'Bass', 'Guitar', 'Pad', 'Lead gtr', 'Guitar 2']
     }
   ];
   list.forEach(m => {

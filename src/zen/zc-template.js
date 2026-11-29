@@ -14,27 +14,27 @@ import { starterMenu } from './zc-starters-more.js';
 
 /** The parts a track can play: [id, label, drum?]. */
 export const TPL_ROLES = [
-  ['kit', 'Main kit', true],
-  ['hats', 'Hats and tops', true],
+  ['kit', 'Main Kit', true],
+  ['hats', 'Hats and Tops', true],
   ['perc', 'Percussion and FX', true],
   ['bass', 'Bass', false],
-  ['keys', 'Keys and chords', false],
-  ['pads', 'Pads and strings', false],
+  ['keys', 'Keys and Chords', false],
+  ['pads', 'Pads and Strings', false],
   ['leads', 'Leads', false],
-  ['pluck', 'Plucks and arps', false],
-  ['fx', 'Effects and risers', false],
+  ['pluck', 'Plucks and Arps', false],
+  ['fx', 'Effects and Risers', false],
   ['any', 'Anything', false]
 ];
 export const roleIsDrum = id => !!(TPL_ROLES.find(r => r[0] === id) || [])[2];
 
 /** Track layouts: [id, label, roles for the 8 tracks]. */
 export const TPL_LAYOUTS = [
-  ['3+5', '3 drum + 5 tone (the default)', ['kit', 'hats', 'perc', 'bass', 'keys', 'pads', 'leads', 'pluck']],
-  ['2+6', '2 drum + 6 tone', ['kit', 'perc', 'bass', 'keys', 'pads', 'leads', 'pluck', 'fx']],
-  ['4+4', '4 drum + 4 tone', ['kit', 'kit', 'hats', 'perc', 'bass', 'keys', 'pads', 'leads']],
-  ['1+7', '1 drum + 7 tone', ['kit', 'bass', 'bass', 'keys', 'pads', 'leads', 'pluck', 'fx']],
-  ['0+8', '8 tone tracks', ['bass', 'bass', 'keys', 'keys', 'pads', 'leads', 'pluck', 'fx']],
-  ['8+0', '8 drum tracks', ['kit', 'kit', 'kit', 'hats', 'hats', 'perc', 'perc', 'perc']]
+  ['3+5', '3 Drum + 5 Tone (the Default)', ['kit', 'hats', 'perc', 'bass', 'keys', 'pads', 'leads', 'pluck']],
+  ['2+6', '2 Drum + 6 Tone', ['kit', 'perc', 'bass', 'keys', 'pads', 'leads', 'pluck', 'fx']],
+  ['4+4', '4 Drum + 4 Tone', ['kit', 'kit', 'hats', 'perc', 'bass', 'keys', 'pads', 'leads']],
+  ['1+7', '1 Drum + 7 Tone', ['kit', 'bass', 'bass', 'keys', 'pads', 'leads', 'pluck', 'fx']],
+  ['0+8', '8 Tone Tracks', ['bass', 'bass', 'keys', 'keys', 'pads', 'leads', 'pluck', 'fx']],
+  ['8+0', '8 Drum Tracks', ['kit', 'kit', 'kit', 'hats', 'hats', 'perc', 'perc', 'perc']]
 ];
 
 /* ZenCore categories for each tone part */
@@ -67,7 +67,7 @@ const FX = [
 const G = (name, bpm, kits, tones) => ({ name, bpm, kits, tones });
 export const TPL_GENRES = {
   dnb: G(
-    'Drum and bass',
+    'Drum and Bass',
     174,
     [
       [
@@ -192,7 +192,7 @@ export const TPL_GENRES = {
     }
   ),
   trap: G(
-    'Trap and drill',
+    'Trap and Drill',
     140,
     [
       [
@@ -312,7 +312,7 @@ export const TPL_GENRES = {
     }
   ),
   edm: G(
-    'EDM and trance',
+    'EDM and Trance',
     128,
     [
       [
@@ -435,7 +435,7 @@ export const TPL_GENRES = {
     }
   ),
   house: G(
-    'House and garage',
+    'House and Garage',
     124,
     [
       [
@@ -681,7 +681,7 @@ export const TPL_GENRES = {
     }
   ),
   boombap: G(
-    'Boom bap and lo-fi',
+    'Boom Bap and Lo-Fi',
     90,
     [
       [
@@ -803,7 +803,7 @@ export const TPL_GENRES = {
     }
   ),
   pop: G(
-    'Pop and everything',
+    'Pop and Everything',
     110,
     [
       [
@@ -923,6 +923,57 @@ export const TPL_GENRES = {
         ['Pluck', 'Bell', 'Mallet', 'Seq', 'Harp']
       ]
     }
+  ),
+  metal: G(
+    'Metal and Punk',
+    180,
+    [
+      [
+        'Power Kit',
+        'Studio Kit 1',
+        'Studio Kit 2',
+        'Room Kit',
+        'Standard Kit',
+        'Pop Kit 1',
+        'Studio Kit',
+        'Room Kit w'
+      ],
+      ['HiHat Cymbal', 'HiHat Cymbal w', 'Room Kit', 'Studio Kit', 'Standard Kit', 'Pop Kit 2', 'Power Kit'],
+      ['Perc. Kit 1', 'RimStickClapTom', 'Snare', 'Kick', 'Room Kit w', 'Studio Kit 2', 'Other Perc 1']
+    ],
+    {
+      bass: [
+        ['Pick Bass 1', 'Pick Bass 2', 'Dist Bass', 'Finger E Bs 1', 'Dist Atk Bs', 'TB Dist Bass', 'Pick Bass'],
+        ['Pick', 'Bass', 'Bs', 'Dist']
+      ],
+      keys: [
+        [
+          'Metal 5150',
+          'Dist Gtr 1',
+          'MS1959 I',
+          'Black Widow',
+          'Grindstone',
+          'Punker',
+          'R&R Chunk',
+          'Power Trip',
+          'Grungeroni',
+          'Dist Gtr 2'
+        ],
+        ['Gtr', 'Dist', 'Metal', 'Chunk', 'Crunch']
+      ],
+      pads: [
+        ['AX Choir 1', 'AX Choir 2', 'Dark Vox', 'Strings 1', 'Rocker Org', 'Horror Pad', 'Assalt Organ'],
+        ['Choir', 'Vox', 'Org', 'Strings']
+      ],
+      leads: [
+        ['Metal Lead', 'Searing Lead', 'Crying Solo', 'Searing Gtr 1', 'Fuzz Lead', 'Feed Me!', 'Crunch Split'],
+        ['Lead', 'Searing', 'Solo', 'Fuzz', 'Gtr']
+      ],
+      pluck: [
+        ['Dist Gtr 2', 'Blue Mutes', 'Muted Gtr', 'Oct Searing Gtr', 'Strum Distrt', 'Guitar Rip'],
+        ['Gtr', 'Mute', 'Dist', 'Guitar']
+      ]
+    }
   )
 };
 
@@ -1001,7 +1052,8 @@ export function tplPick(genre, role, n, srcs, avoid = new Set(), seed = 0) {
 }
 
 /**
- * The project for a template: {bytes, clips}. cfg: {name, bpm, clipBars, tracks:[{kind:'drum'|'tone', sounds:[entry|null x16]}] (8)}.
+ * The project for a template: {bytes, clips}. cfg: {name, bpm, clipBars, tracks:[{kind:'drum'|'tone', sounds:[entry|null x16]}] (8),
+ * scenes?: [{bars, pick:[clip per track]}] (core/mpj-write.js mpjFill), chain?: false to leave the scene chain off}.
  */
 export async function tplBytes(cfg) {
   const kinds = cfg.tracks.map(x => x.kind),
@@ -1024,6 +1076,6 @@ export async function tplBytes(cfg) {
       }
     })
   );
-  mpjFill(u8, { name: cfg.name, bpm: cfg.bpm, clips, scenes: [], sounds });
+  mpjFill(u8, { name: cfg.name, bpm: cfg.bpm, clips, scenes: cfg.scenes || [], chain: cfg.chain, sounds });
   return { bytes: u8, clips: clips.length };
 }

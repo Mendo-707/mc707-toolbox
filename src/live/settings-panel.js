@@ -1,8 +1,8 @@
-// The Live Mapping panel: pad layout and actions, Raven mode, knob rest values and the controller
-// keyboard.
+// Live Settings' MC-707 pads and knobs parts: the pad layout, learning and testing the pads and what each
+// pad does (laid out as the MC-707's two rows of 8), and where each knob rests. live/settings-page.js lays
+// them out; liveRenderSettings() redraws the page when something changes.
 //
 // Reads: S, LV, MIDI.
-import { riffSettings } from './riff.js';
 import { $, clamp, el } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { MIDI } from '../services/midi.js';
@@ -18,35 +18,37 @@ import {
   noteLbl,
   saveLive
 } from './state.js';
-import { ravenSection } from './raven.js';
-import { ctlRenderSettings } from './controller-settings.js';
 import { padTestOpen } from './midi-in.js';
 import { liveRenderKnobs, liveRenderPads } from './panels.js';
 
+/** Redraw Live Settings (when it is open): the page sets how (live/settings-page.js). */
+export const SETTINGS = { render: null };
 export function liveRenderSettings() {
-  const b = $('#lvSetBody');
-  if (!b) return;
-  b.textContent = '';
-  const chSel = (val, on) => {
-    const s = el('select', { onchange: e => on(+e.target.value) });
-    s.append(el('option', { value: 0, selected: val === 0 }, 'Any channel'));
-    for (let c = 1; c <= 16; c++) s.append(el('option', { value: c, selected: val === c }, 'Channel ' + c));
-    return s;
-  };
-  /* noteIn(value, on) or noteIn(value, tooltip, on) */
-  const noteIn = (val, tip, on) => {
-    if (typeof tip === 'function') [on, tip] = [tip, ''];
-    return el('input', {
-      type: 'number',
-      min: 0,
-      max: 127,
-      value: val,
-      style: 'width:64px',
-      title: tip || null,
-      'aria-label': tip || null,
-      onchange: e => on(clamp(Math.round(+e.target.value) || 0, 0, 127))
-    });
-  };
+  if (SETTINGS.render) SETTINGS.render();
+}
+/** A MIDI channel menu: Any channel, 1-16. */
+export const chSel = (val, on) => {
+  const s = el('select', { onchange: e => on(+e.target.value) });
+  s.append(el('option', { value: 0, selected: val === 0 }, 'Any channel'));
+  for (let c = 1; c <= 16; c++) s.append(el('option', { value: c, selected: val === c }, 'Channel ' + c));
+  return s;
+};
+/** A note number box: noteIn(value, on) or noteIn(value, tooltip, on). */
+export const noteIn = (val, tip, on) => {
+  if (typeof tip === 'function') [on, tip] = [tip, ''];
+  return el('input', {
+    type: 'number',
+    min: 0,
+    max: 127,
+    value: val,
+    style: 'width:64px',
+    title: tip || null,
+    'aria-label': tip || null,
+    onchange: e => on(clamp(Math.round(+e.target.value) || 0, 0, 127))
+  });
+};
+/** The MC-707 pads: their layout, learning and testing them, and what each of the 16 does. */
+export function padsSection(b) {
   b.append(
     el(
       'p',
@@ -176,7 +178,7 @@ export function liveRenderSettings() {
       )
     )
   );
-  const grid = el('div', { class: 'lvActGrid' });
+  const grid = el('div', { class: 'lvPadGrid' });
   const opts = [];
   for (let i = 0; i < 8; i++) opts.push(['s' + i, 'Scene ' + (i + 1) + (LV.scenes[i] ? ': ' + LV.scenes[i].name : '')]);
   [
@@ -217,29 +219,35 @@ export function liveRenderSettings() {
       }
     });
     opts.forEach(([v, l]) => s.append(el('option', { value: v, selected: LV.acts[i] === v }, l)));
+    /* laid out as on the MC-707: the top row of 8 above the bottom row */
+    const bottom = (LV.padLayout === 'kbd') === i < 8;
     grid.append(
       el(
         'label',
-        { class: 'lvf' },
-        'Pad ' +
-          (i + 1) +
-          ((LV.padLayout === 'kbd') === i < 8 ? ' (bottom row)' : ' (top row)') +
-          ' · ' +
-          (LV.padNotes[i] == null
+        { class: 'lvPadCfg' + (bottom ? ' low' : ''), style: 'order:' + ((bottom ? 10 : 1) + (i % 8)) },
+        el('b', {}, 'Pad ' + (i + 1)),
+        el(
+          'small',
+          {},
+          LV.padNotes[i] == null
             ? LV.padLayout === 'kbd' && i >= 8 && LV_TOPFN[i - 8]
               ? LV_TOPFN[i - 8] + ', screen only'
               : 'no note'
-            : noteLbl(LV.padNotes[i])),
+            : noteLbl(LV.padNotes[i])
+        ),
         s
       )
     );
   }
+  grid.append(
+    el('h5', { class: 'lvPadRow', style: 'order:0' }, 'Top Row'),
+    el('h5', { class: 'lvPadRow', style: 'order:9' }, 'Bottom Row')
+  );
   b.append(grid);
-  b.append(ravenSection(chSel, noteIn));
+}
+/** Where each knob rests (where it goes back to after moves). */
+export function knobsSection(b) {
   b.append(
-    el('h4', {}, 'Loop rec'),
-    riffSettings(),
-    el('h4', {}, 'Knobs'),
     el(
       'div',
       { class: 'lvrow' },
@@ -289,5 +297,4 @@ export function liveRenderSettings() {
       'Rest is where a knob returns after the XY pad, a riser or a reset. The manual does not say where each knob rests on the MC-707, so adjust these to match. FILTER at 64 is a common centre. Reverb rest is the reverb send (CC 91) that Wash, Throw and builds return to, so set it to the send level your tracks use.'
     )
   );
-  ctlRenderSettings(b, chSel);
 }

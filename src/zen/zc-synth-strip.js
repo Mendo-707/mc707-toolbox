@@ -106,16 +106,16 @@ function stripMenu(t, act, x, y) {
     await fn(snd);
   };
   showMenu(x, y, [
-    { label: 'Browse sounds…', action: () => act.open(t, true) },
-    { label: 'Edit in the ZenCore editor…', action: () => act.open(t, false) },
+    { label: 'Browse Sounds…', action: () => act.open(t, true) },
+    { label: 'Edit in the ZenCore Editor…', action: () => act.open(t, false) },
     '-',
     { label: 'Mute', checked: SY.mute[t], action: () => (setMute(t, !SY.mute[t]), act.render()) },
     { label: 'Solo', checked: SY.solo[t], action: () => (setSolo(t, !SY.solo[t]), act.render()) },
-    { label: 'Reset level and pan', action: () => (resetMix(t), act.render()) },
-    { label: 'Play it from the keyboard (Notes in)', checked: SY.kbd === t, action: () => (kbdSet(t), act.render()) },
+    { label: 'Reset Level and Pan', action: () => (resetMix(t), act.render()) },
+    { label: 'Play It from the Keyboard (Notes In)', checked: SY.kbd === t, action: () => (kbdSet(t), act.render()) },
     '-',
     {
-      label: 'Save this sound to the Sound library',
+      label: 'Save This Sound to the Sound Library',
       action: () =>
         withSound('Reading the sound…', async snd => {
           await soundsLoad();
@@ -125,7 +125,7 @@ function stripMenu(t, act, x, y) {
     },
     others.length
       ? {
-          label: 'Copy this sound to',
+          label: 'Copy This Sound To',
           sub: others.map(u => ({
             label: 'Track ' + devNum(u) + (SY.names[u] ? ' (' + SY.names[u] + ')' : ''),
             action: () =>
@@ -137,7 +137,7 @@ function stripMenu(t, act, x, y) {
           }))
         }
       : null,
-    { label: 'Read its name again', action: () => act.refresh() }
+    { label: 'Read Its Name Again', action: () => act.refresh() }
   ]);
 }
 

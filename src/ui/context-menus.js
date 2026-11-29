@@ -30,14 +30,14 @@ function songPlayMenu() {
     .filter(i => S.markers[i].bar <= S.cursor)
     .pop();
   return [
-    { label: TR.playing && TR.mode === 'song' ? 'Stop' : 'Play from the playhead', action: togglePlay },
-    { label: 'Play from the start', action: () => playFrom(0) },
+    { label: TR.playing && TR.mode === 'song' ? 'Stop' : 'Play from the Playhead', action: togglePlay },
+    { label: 'Play from the Start', action: () => playFrom(0) },
     mi !== undefined
       ? { label: 'Play from “' + S.markers[mi].name + '”', action: () => playFrom(S.markers[mi].bar) }
       : null,
     S.markers.length
       ? {
-          label: 'Play from section',
+          label: 'Play from Section',
           sub: S.markers.map((m, i) => ({
             label: m.name + ' (bar ' + (m.bar + 1) + ')',
             action: () => playFrom(m.bar)
@@ -46,7 +46,7 @@ function songPlayMenu() {
       : null,
     '-',
     {
-      label: S.loop.on ? 'Loop off' : 'Loop on',
+      label: S.loop.on ? 'Loop Off' : 'Loop On',
       action: () => {
         S.loop.on = !S.loop.on;
         updLoopUI();
@@ -63,7 +63,7 @@ function songPlayMenu() {
       }
     },
     {
-      label: 'Follow the playhead',
+      label: 'Follow the Playhead',
       checked: S.follow !== false,
       action: () => {
         S.follow = S.follow === false;
@@ -72,9 +72,9 @@ function songPlayMenu() {
       }
     },
     '-',
-    { label: 'Record audio…', action: () => openAudio() },
+    { label: 'Record Audio…', action: () => openAudio() },
     {
-      label: 'Grab a sample…',
+      label: 'Grab a Sample…',
       action: () => {
         const b = $('#grabBtn');
         if (b) grabOpen(b);
@@ -88,7 +88,7 @@ function edPlayMenu() {
   if (!p) return [];
   return [
     {
-      label: 'Play pattern on…',
+      label: 'Play Pattern On…',
       sub: (p.type === 'tone' ? toneTracks() : DEVS[DEV].tracks.filter(i => S.tracks[i].type === 'drum')).map(i => ({
         label: 'Track ' + devNum(i) + ': ' + S.tracks[i].name + (i === c.t ? ' (own)' : ''),
         action: () => {
@@ -104,7 +104,7 @@ function edPlayMenu() {
     ...(p.bars > 1
       ? [
           {
-            label: 'Loop just one bar',
+            label: 'Loop Just One Bar',
             sub: Array.from({ length: p.bars }, (_, b) => ({
               label: 'Bar ' + (b + 1),
               action: () => {
@@ -113,7 +113,7 @@ function edPlayMenu() {
               }
             })).concat([
               {
-                label: 'Whole pattern',
+                label: 'Whole Pattern',
                 action: () => {
                   ED.aud = null;
                   startPat(p, c.t, null);
@@ -123,9 +123,9 @@ function edPlayMenu() {
           }
         ]
       : []),
-    { label: 'Play the song from this clip', action: () => playFrom(c.start) },
+    { label: 'Play the Song from This Clip', action: () => playFrom(c.start) },
     {
-      label: 'Grab this pattern as a sample…',
+      label: 'Grab This Pattern as a Sample…',
       action: () => {
         GRAB.src = 't' + c.t;
         GRAB.bars = [1, 2, 4, 8, 16].includes(p.bars) ? p.bars : 4;
@@ -150,7 +150,7 @@ function grabMenu(anchor) {
       }
     })),
     {
-      label: 'Grab from',
+      label: 'Grab From',
       sub: grabKeys().map(k => ({
         label: grabName(k),
         checked: GRAB.src === k,
@@ -163,10 +163,10 @@ function grabMenu(anchor) {
         }
       }))
     },
-    GRAB.on ? { label: 'Stop grabbing', action: grabStop } : null,
+    GRAB.on ? { label: 'Stop Grabbing', action: grabStop } : null,
     '-',
-    { label: 'Open the grabber', action: () => grabOpen(anchor) },
-    { label: 'Save the last grab', disabled: !GRAB.list.length, action: () => grabSave(GRAB.list[0]) }
+    { label: 'Open the Grabber', action: () => grabOpen(anchor) },
+    { label: 'Save the Last Grab', disabled: !GRAB.list.length, action: () => grabSave(GRAB.list[0]) }
   ];
 }
 /* MC-707 clips screen: one clip */
@@ -190,7 +190,7 @@ function cmClipMenu(t, k) {
       disabled: true
     },
     {
-      label: used ? 'Holds' : 'Use it for',
+      label: used ? 'Holds' : 'Use It For',
       sub: types.map(([v, l]) => ({
         label: l,
         checked: used && m.types[k] === v,
@@ -224,7 +224,7 @@ function cmClipMenu(t, k) {
       action: () => zenOpen(t, k)
     },
     {
-      label: 'Edit ZenCore: the track sound…',
+      label: 'Edit ZenCore: The Track Sound…',
       action: () => zenOpen(t, 16)
     },
     {
@@ -237,7 +237,7 @@ function cmClipMenu(t, k) {
     },
     '-',
     {
-      label: 'Duplicate into the next clip',
+      label: 'Duplicate into the Next Clip',
       disabled: !used || m.n >= 16,
       action: () => {
         m.types.splice(k + 1, 0, m.types[k]);
@@ -248,7 +248,7 @@ function cmClipMenu(t, k) {
       }
     },
     {
-      label: 'Use clips up to here',
+      label: 'Use Clips Up to Here',
       disabled: k + 1 === m.n,
       action: () => {
         m.n = k + 1;
@@ -256,7 +256,7 @@ function cmClipMenu(t, k) {
       }
     },
     {
-      label: 'Remove this clip',
+      label: 'Remove This Clip',
       danger: true,
       disabled: !used || m.n <= 1,
       action: () => {
@@ -277,7 +277,7 @@ function grabRowMenu(i) {
     { label: r.name, disabled: true },
     { label: 'Save', action: () => grabSave(r) },
     {
-      label: 'Save all grabs',
+      label: 'Save All Grabs',
       disabled: GRAB.list.length < 2,
       action: async () => {
         for (const x of GRAB.list) await grabSave(x);

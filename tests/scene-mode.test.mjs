@@ -299,7 +299,7 @@ test('Scene Mode: chips choose a scene’s clips; clip, scene and track menus; t
   assert.equal(await page.locator('#scene .scRowC').count(), 3);
   /* a track's menu */
   await page.locator('#scene .sbTrk').nth(1).click({ button: 'right' });
-  assert.match(await page.locator('.cmenu').textContent(), /Check its 16 clips/);
+  assert.match(await page.locator('.cmenu').textContent(), /Check its 16 clips/i);
   await page.keyboard.press('Escape');
   await page.mouse.click(5, 5);
   /* the steps: clips and scenes done, writing waiting, not connected */

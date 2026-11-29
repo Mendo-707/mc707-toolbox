@@ -263,11 +263,11 @@ async function newFolder() {
 /* the places a sound can go: My sounds, each folder, a new folder */
 function targets(fn) {
   return [
-    { label: 'My sounds', action: () => fn('') },
+    { label: 'My Sounds', action: () => fn('') },
     ...folderList().map(f => ({ label: '📁 ' + f, action: () => fn(f) })),
     '-',
     {
-      label: 'New folder…',
+      label: 'New Folder…',
       action: async () => {
         const f = await newFolder();
         if (f) fn(f);
@@ -315,12 +315,12 @@ function tagItems(list) {
   const add = t => changeOwn(list, e => (e.tags = [...new Set([...(e.tags || []), t])]), 'Tagged ' + t + ':');
   return [
     {
-      label: 'Add tag',
+      label: 'Add Tag',
       sub: [
         ...all.map(t => ({ label: t, action: () => add(t) })),
         '-',
         {
-          label: 'New tag…',
+          label: 'New Tag…',
           action: async () => {
             const t = await askDlg({ title: 'New tag', input: true, def: '', ok: 'Add' });
             if (t && t.trim()) add(t.trim().slice(0, 20));
@@ -330,7 +330,7 @@ function tagItems(list) {
     },
     have.length
       ? {
-          label: 'Remove tag',
+          label: 'Remove Tag',
           sub: have.map(t => ({
             label: t,
             action: () => changeOwn(list, e => (e.tags = (e.tags || []).filter(x => x !== t)), 'Took ' + t + ' off')
@@ -404,20 +404,20 @@ function rowMenu(e, x, y) {
   const r = ratingOf(e.id),
     mine = e.src !== 'starter';
   showMenu(x, y, [
-    { label: 'Load into this clip', action: () => load(e) },
+    { label: 'Load into This Clip', action: () => load(e) },
     {
       label: 'Rating',
       sub: [3, 2, 1, 0].map(n => ({
-        label: n ? '★'.repeat(n) + '☆'.repeat(3 - n) : 'No rating',
+        label: n ? '★'.repeat(n) + '☆'.repeat(3 - n) : 'No Rating',
         checked: r === n,
         action: () => (setRating(e.id, n), render())
       }))
     },
     '-',
-    mine && e.src !== 'factory' ? { label: 'Name, type and tags…', action: () => ((B.edit = e.id), render()) } : null,
+    mine && e.src !== 'factory' ? { label: 'Name, Type and Tags…', action: () => ((B.edit = e.id), render()) } : null,
     !mine || e.src === 'factory'
       ? {
-          label: 'Save a copy to my sounds',
+          label: 'Save a Copy to My Sounds',
           action: async () => {
             const n = await soundAdd(e.make ? e.make() : soundOf(e), {
               name: e.name,
@@ -435,10 +435,10 @@ function rowMenu(e, x, y) {
       label: 'Only ' + catLabel(catOf(e)),
       action: () => ((B.cat = catOf(e)), (B.group = ''), render())
     },
-    { label: 'Show its bank', action: () => ((B.bank = bankOf(e)), render()) },
+    { label: 'Show Its Bank', action: () => ((B.bank = bankOf(e)), render()) },
     '-',
-    { label: 'Copy to', sub: targets(f => copyTo([e], f)) },
-    editable(e) ? { label: 'Move to', sub: targets(f => moveTo([e], f)) } : null,
+    { label: 'Copy To', sub: targets(f => copyTo([e], f)) },
+    editable(e) ? { label: 'Move To', sub: targets(f => moveTo([e], f)) } : null,
     mine && e.src !== 'factory'
       ? {
           label: 'Delete…',
@@ -458,15 +458,15 @@ function manyMenu(list, x, y) {
     {
       label: 'Rating',
       sub: [3, 2, 1, 0].map(n => ({
-        label: n ? '★'.repeat(n) + '☆'.repeat(3 - n) : 'No rating',
+        label: n ? '★'.repeat(n) + '☆'.repeat(3 - n) : 'No Rating',
         action: () => (list.forEach(e => setRating(e.id, n)), render())
       }))
     },
     { label: 'Tag', sub: tagItems(list).filter(Boolean) },
     ZE.kind === 'tone' ? { label: 'Category', sub: catItems(list) } : null,
     '-',
-    { label: 'Copy to', sub: targets(f => copyTo(list, f)) },
-    own.length ? { label: 'Move to', sub: targets(f => moveTo(list, f)) } : null,
+    { label: 'Copy To', sub: targets(f => copyTo(list, f)) },
+    own.length ? { label: 'Move To', sub: targets(f => moveTo(list, f)) } : null,
     own.length ? { label: 'Delete…', danger: true, action: () => deleteMany(list) } : null
   ]);
 }
@@ -553,17 +553,17 @@ function toolbar() {
           'Grab from ' + DEVS[DEV].name + ' ▾',
           'Read sounds from the ' + DEVS[DEV].name + "'s clips into the library",
           () => [
-            { label: 'This clip', action: () => grab('clip') },
+            { label: 'This Clip', action: () => grab('clip') },
             { label: 'All 16 clips of track ' + devNum(ZE.t), action: () => grab('track') },
-            { label: 'Every clip of every track', action: () => grab('all') },
+            { label: 'Every Clip of Every Track', action: () => grab('all') },
             ...(ZE.kind === 'tone'
               ? ['-', ...factoryItems((n, bank) => (n && (B.bank = bank || 'factory'), render()))]
               : [])
           ]
         ),
     menuBtn('Backup ▾', 'Export or import your sound library', () => [
-      { label: 'Export the library to a file…', action: () => hooks.saveFile('mc707-sounds.json', libraryJSON()) },
-      { label: 'Import a library file…', action: importLib }
+      { label: 'Export the Library to a File…', action: () => hooks.saveFile('mc707-sounds.json', libraryJSON()) },
+      { label: 'Import a Library File…', action: importLib }
     ]),
     el(
       'button',
@@ -623,7 +623,7 @@ function banksPane(all) {
           }
         },
         {
-          label: 'Remove the folder…',
+          label: 'Remove the Folder…',
           danger: true,
           action: async () => {
             if (

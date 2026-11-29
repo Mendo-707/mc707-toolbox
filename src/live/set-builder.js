@@ -105,7 +105,11 @@ export function liveBuild() {
       (prog && take(p, f => lvProg(f) === prog && f.bars === pb)) ||
       take(p, f => !lvProg(f)) ||
       (p === 'bass' || !prog ? take(p) : null);
-    o[3] = o[3] || fit('bass');
+    /* a guitar riff brings the bass that plays it with it (the heavy genres: lock) */
+    o[3] =
+      o[3] ||
+      (cf && cf.lock && take('bass', f => f.lock === cf.lock && lvProg(f) === prog && f.bars === pb)) ||
+      fit('bass');
     o[5] = fit('pad');
     o[6] = fit('lead');
     /* the pluck makes room for the lead: not both busy, and not in the same register */

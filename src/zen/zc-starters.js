@@ -47,9 +47,9 @@ export function tone(name, fn) {
   return s;
 }
 export const STARTERS = [
-  ['Init tone', () => tone('INIT TONE', () => {})],
+  ['Init Tone', () => tone('INIT TONE', () => {})],
   [
-    'Saw lead',
+    'Saw Lead',
     () =>
       tone('SAW LEAD', s => {
         s('CMN.MONO_POLY', 0);
@@ -67,7 +67,7 @@ export const STARTERS = [
       })
   ],
   [
-    'Supersaw stack',
+    'Supersaw Stack',
     () =>
       tone('SUPERSAW', s => {
         s('SPTL.OSC_TYPE', 3);
@@ -80,7 +80,7 @@ export const STARTERS = [
       })
   ],
   [
-    'Square bass',
+    'Square Bass',
     () =>
       tone('SQUARE BASS', s => {
         s('CMN.MONO_POLY', 0);
@@ -139,7 +139,7 @@ export const STARTERS = [
       })
   ],
   [
-    'Warm pad',
+    'Warm Pad',
     () =>
       tone('WARM PAD', s => {
         s('PMT.PMT2_PTL_SW', 1);
@@ -159,7 +159,7 @@ export const STARTERS = [
       })
   ],
   [
-    'Noise sweep',
+    'Noise Sweep',
     () =>
       tone('NOISE SWEEP', s => {
         s('SPTL.OSC_TYPE', 4);
@@ -175,7 +175,7 @@ export const STARTERS = [
       })
   ],
   [
-    'Acid bass',
+    'Acid Bass',
     () =>
       tone('ACID BASS', s => {
         s('CMN.MONO_POLY', 0);
@@ -194,7 +194,7 @@ export const STARTERS = [
       })
   ],
   [
-    'Reese bass',
+    'Reese Bass',
     () =>
       tone('REESE BASS', s => {
         s('CMN.MONO_POLY', 0);
@@ -211,7 +211,7 @@ export const STARTERS = [
       })
   ],
   [
-    'Wobble bass',
+    'Wobble Bass',
     () =>
       tone('WOBBLE BASS', s => {
         s('CMN.MONO_POLY', 0);
@@ -226,7 +226,7 @@ export const STARTERS = [
       })
   ],
   [
-    'Juno pad',
+    'Juno Pad',
     () =>
       tone('JUNO PAD', s => {
         s('SPTL.VA_FORM', 5);
@@ -254,7 +254,7 @@ export const STARTERS = [
       })
   ],
   [
-    'Brass stab',
+    'Brass Stab',
     () =>
       tone('BRASS STAB', s => {
         s('PMT.PMT2_PTL_SW', 1);
@@ -290,7 +290,7 @@ export const STARTERS = [
       })
   ],
   [
-    'Sync lead',
+    'Sync Lead',
     () =>
       tone('SYNC LEAD', s => {
         s('CMN.MONO_POLY', 0);
@@ -342,7 +342,7 @@ export const STARTERS = [
       })
   ],
   [
-    'PWM pad',
+    'PWM Pad',
     () =>
       tone('PWM PAD', s => {
         s('SPTL.VA_FORM', 1);
@@ -356,7 +356,7 @@ export const STARTERS = [
       })
   ],
   [
-    'House chord stab',
+    'House Chord Stab',
     () =>
       tone('CHORD STAB', s => {
         s('PMT.PMT2_PTL_SW', 1);

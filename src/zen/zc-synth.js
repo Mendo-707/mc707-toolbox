@@ -197,9 +197,9 @@ function setupsMenu(e) {
   const r = e.currentTarget.getBoundingClientRect(),
     kept = setupsList();
   showMenu(r.left, r.bottom + 4, [
-    { label: 'Save to a file…', action: saveSetup },
-    { label: 'Open a file…', action: openSetup },
-    { label: 'Keep in this browser…', action: keepSetup },
+    { label: 'Save to a File…', action: saveSetup },
+    { label: 'Open a File…', action: openSetup },
+    { label: 'Keep in This Browser…', action: keepSetup },
     kept.length ? '-' : null,
     ...kept.map(k => ({
       label: k.name,
@@ -434,7 +434,7 @@ export function synthRender() {
     el(
       'details',
       { class: 'syHelp' },
-      el('summary', {}, 'Setting up your DAW'),
+      el('summary', {}, 'Setting Up Your DAW'),
       el('ol', {}, ...steps.map(([h, t]) => el('li', {}, el('b', {}, h), el('span', {}, t))))
     )
   );

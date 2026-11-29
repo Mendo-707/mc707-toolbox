@@ -69,7 +69,7 @@
 }
 .rvPresets {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 8px;
   margin: 12px 0;
 }
@@ -755,11 +755,15 @@ body[data-mode='live'] #live {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  border-left: 3px solid var(--c);
+  padding-left: 8px;
   color: #fff;
 }
+/* a part's first bar: a coloured stripe drawn in the background, so it follows the cell's rounded edge (a thick
+   left border bent round the corners into a crescent) */
+.lvCell.st {
+  background-image: linear-gradient(90deg, var(--c) 0 3px, transparent 3px);
+}
 .lvCell:not(.st) {
-  border-left-color: transparent;
   opacity: 0.8;
 }
 /* a part's name runs on over the following bars of the lane (they carry none) */
@@ -767,8 +771,9 @@ body[data-mode='live'] #live {
   overflow: visible;
   z-index: 1;
 }
-.lvCell .lvLab {
+.lvCell .lvRun {
   display: block;
+  font-weight: 600;
   width: max-content;
   max-width: var(--run);
   overflow: hidden;
@@ -788,12 +793,18 @@ body[data-mode='live'] #live {
 .lvCell.hop {
   box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 22%, transparent);
 }
+
 .lvCell.chop {
   background-image: repeating-linear-gradient(
     90deg,
     transparent 0 6px,
     color-mix(in srgb, #000 28%, transparent) 6px 12px
   );
+}
+.lvCell.st.chop {
+  background-image:
+    linear-gradient(90deg, var(--c) 0 3px, transparent 3px),
+    repeating-linear-gradient(90deg, transparent 0 6px, color-mix(in srgb, #000 28%, transparent) 6px 12px);
 }
 .lvCell.fill {
   background: #ffa629;
@@ -839,8 +850,7 @@ body[data-mode='live'] #live {
   pointer-events: none;
 }
 .lvPadsBox,
-.lvPanel,
-.lvSet {
+.lvPanel {
   background: color-mix(in srgb, var(--panel) 90%, transparent);
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -1527,29 +1537,12 @@ body[data-dev='101'] .lvmap {
   transition: none;
   background: #fff;
 }
-.lvSet summary {
-  cursor: pointer;
-  font-weight: 800;
-}
 .lvrow {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 14px;
   align-items: center;
   margin: 8px 0;
-}
-.lvActGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-  gap: 6px 12px;
-}
-.lvActGrid .lvf {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 2px;
-}
-.lvSet h4 {
-  margin: 12px 0 4px;
 }
 .lvViz canvas {
   filter: var(--vizf);

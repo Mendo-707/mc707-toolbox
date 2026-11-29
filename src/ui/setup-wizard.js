@@ -204,7 +204,7 @@ function renderSetup(keep) {
   const head = $('#setupHead');
   head.textContent = '';
   head.append(
-    el('h2', { id: 'setupTitle' }, 'Quick setup'),
+    el('h2', { id: 'setupTitle' }, 'Quick Setup'),
     el('div', { class: 'steps' }),
     el('button', { class: 'btn sm', onclick: closeSetup }, 'Close')
   );
@@ -285,7 +285,7 @@ function renderSetup(keep) {
   }
   b.append(c1);
   /* 2 test */
-  const c2 = el('div', { class: 'wcard', style: 'margin-top:12px' }, el('h3', {}, '2. Test the tracks'));
+  const c2 = el('div', { class: 'wcard', style: 'margin-top:12px' }, el('h3', {}, '2. Test the Tracks'));
   c2.append(
     el(
       'div',
@@ -366,7 +366,7 @@ function renderSetup(keep) {
   c2.append(tbl, el('div', { id: 'suMon', class: 'mon', style: 'margin-top:6px' }, ''));
   b.append(c2);
   /* 3 clock */
-  const c3 = el('div', { class: 'wcard', style: 'margin-top:12px' }, el('h3', {}, '3. Tempo sync'));
+  const c3 = el('div', { class: 'wcard', style: 'margin-top:12px' }, el('h3', {}, '3. Tempo Sync'));
   c3.append(
     el(
       'label',
@@ -405,7 +405,7 @@ function renderSetup(keep) {
   const c4 = el(
     'div',
     { class: 'wcard', style: 'margin-top:12px' },
-    el('h3', {}, '4. Audio recording (optional)'),
+    el('h3', {}, '4. Audio Recording (Optional)'),
     el(
       'p',
       { class: 'hint' },
@@ -490,7 +490,7 @@ function renderSetup(keep) {
     el('a', { href: ROLAND_USB_URL, target: '_blank', rel: 'noopener' }, 'Roland’s USB driver instructions')
   );
   b.append(chk);
-  const help = el('details', { class: 'wcard', style: 'margin-top:12px' }, el('summary', {}, 'Not showing up?'));
+  const help = el('details', { class: 'wcard', style: 'margin-top:12px' }, el('summary', {}, 'Not Showing Up?'));
   help.append(
     el(
       'ul',

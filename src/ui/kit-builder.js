@@ -205,7 +205,7 @@ function drawHead() {
   const kits = ZS.list.filter(e => e.kind === 'kit' && e.mpj);
   /* (replaceChildren would write a null out as text) */
   const kids = [
-    el('h3', {}, 'Kit builder'),
+    el('h3', {}, 'Kit Builder'),
     el('input', {
       type: 'text',
       class: 'kbKitName',

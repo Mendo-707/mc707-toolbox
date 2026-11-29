@@ -92,7 +92,8 @@ function entryOf(kind, name) {
 }
 /* the app's Track setup as builder parts */
 const FROM_APP = { chords: 'keys', pad: 'pads', lead: 'leads', acid: 'bass', vox: 'leads', fx: 'fx' };
-function appRoles() {
+/** The app's Track setup as template parts (one per MC-707 track). */
+export function appRoles() {
   return DEVS['707'].tracks.map(t => {
     const r = roleOf(t),
       drum = S.tracks[t].type === 'drum';
@@ -436,7 +437,7 @@ export async function templateBuilderOpen() {
       el(
         'div',
         { class: 'ptBox tbBox' },
-        el('h3', {}, 'Template builder'),
+        el('h3', {}, 'Template Builder'),
         el(
           'p',
           { class: 'hint' },

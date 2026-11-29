@@ -28,7 +28,7 @@ function renderMctl() {
   const head = $('#mctlHead');
   head.textContent = '';
   head.append(
-    el('h2', {}, 'MIDI controls'),
+    el('h2', {}, 'MIDI Controls'),
     el(
       'div',
       { class: 'steps' },

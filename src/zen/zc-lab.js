@@ -187,7 +187,7 @@ export function labOpen() {
         el(
           'section',
           { class: 'labPanel labScopeP', 'aria-label': 'Your sound' },
-          el('h3', { class: 'labH' }, 'Your sound', el('span', { class: 'labRead', id: 'labRead' })),
+          el('h3', { class: 'labH' }, 'Your Sound', el('span', { class: 'labRead', id: 'labRead' })),
           scopeEl()
         ),
         knobsEl(),
@@ -546,7 +546,7 @@ function welcome() {
   return el(
     'div',
     { class: 'llWelcome' },
-    el('h4', {}, 'Three ways in'),
+    el('h4', {}, 'Three Ways In'),
     el(
       'ol',
       {},

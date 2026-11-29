@@ -9,6 +9,7 @@ import { el } from '../core/dom.js';
 export function askDlg(o) {
   return new Promise(res => {
     const back = el('div', {
+      class: 'askBack',
       style:
         'position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9600;padding:16px'
     });
@@ -33,6 +34,7 @@ export function askDlg(o) {
         role: 'dialog',
         'aria-modal': 'true',
         'aria-label': o.title,
+        class: 'askBox',
         style:
           'background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:16px;width:min(420px,100%);display:flex;flex-direction:column;gap:10px'
       },

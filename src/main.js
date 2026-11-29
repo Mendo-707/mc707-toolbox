@@ -5,6 +5,7 @@
 // Reads: S, PROJ, LV, TR, MIDI, AU, FAC.
 // Calls up the layers through hooks (core/hooks.js).
 // Load order matters: each module is evaluated once, in this order (see AGENTS.md).
+import { PCLAST } from './services/clip-switch.js';
 import { popoutCloseAll } from './services/popout.js';
 import './core/dom.js';
 import { applyTheme } from './core/theme.js';
@@ -132,6 +133,8 @@ import { applyComposed, composeNow } from './scene/compose.js';
 import { TB, tbBytes, templateBuilderOpen } from './ui/template-builder.js';
 import { mpjRead } from './core/mpj-write.js';
 import { KB, kitBuilderOpen } from './ui/kit-builder.js';
+import { patternBuilderOpen } from './ui/pattern-builder.js';
+import { PB } from './ui/pb-state.js';
 import { PAD_NOTES, auditionAt, auditionBytes, kitBytes } from './ui/kit-data.js';
 import { KR, trimHit } from './ui/kit-record.js';
 import { wavName, wavOf } from './ui/kit-files.js';
@@ -193,7 +196,8 @@ import { ZS, libraryJSON } from './zen/zc-sounds.js';
 import { FW_REC, fwFields, fwKitBytes, fwKits, fwRecord, fwTone, fwTones } from './zen/zc-factory.js';
 import { newSound } from './zen/zc-tone.js';
 import { hooks } from './core/hooks.js';
-import { finishLibrary } from './library/pools.js';
+import { liveTemplateSection, liveTplBytes, ltAssign } from './ui/live-template.js';
+import { finishLibrary, lvPool } from './library/pools.js';
 import { STYLES } from './library/styles.js';
 import * as motion from './zen/zc-motion.js';
 import * as pump from './core/pump.js';
@@ -219,6 +223,7 @@ initDesktop();
 Object.assign(hooks, {
   composeNow,
   templateBuilder: templateBuilderOpen,
+  liveTemplate: liveTemplateSection,
   fillTones: fillTonesOpen,
   fx: {
     choices: fxChoices,
@@ -323,6 +328,7 @@ PROJ.t = projTitle;
       labPageOf: pageOf
     },
     melody: { score: melodyScore, clashes: melodyClashes, quality: melodyQuality, isTriplet, isDotted },
+    pool: lvPool,
     seq: {
       clipPacked,
       encode: encodePattern,
@@ -354,7 +360,8 @@ PROJ.t = projTitle;
     pump,
     mpj: { open: mpjOpen, read: readMpj, loopAudio, song: mpjSong, bytes: mpjBytes },
     compose: { compose, composer, apply: applyComposed, now: composeNow },
-    tpl: { TB, bytes: tbBytes, open: templateBuilderOpen, read: mpjRead },
+    tpl: { TB, bytes: tbBytes, open: templateBuilderOpen, read: mpjRead, live: liveTplBytes, liveAssign: ltAssign },
+    pb: { PB, open: patternBuilderOpen },
     kit: {
       KB,
       KR,
@@ -421,6 +428,7 @@ PROJ.t = projTitle;
     stopAll,
     startSong,
     ensureAudio,
+    PCLAST,
     connectMidi,
     sendMidi,
     refreshOuts,

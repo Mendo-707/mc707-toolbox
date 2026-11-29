@@ -59,14 +59,14 @@ export function templatesEmptyOpen() {
     el(
       'div',
       { class: 'ptBox tplBox' },
-      el('h3', {}, 'MC-707 project templates'),
+      el('h3', {}, 'MC-707 Project Templates'),
       el(
         'p',
         { class: 'hint' },
         'Empty MC-707 projects with the tracks already set up as drum or tone tracks, from 8 drum tracks to 8 tone tracks, plus EMPTY. Start a new song from one so the MC-707 matches the app before you write clips and scenes.'
       ),
       which,
-      el('h4', {}, '1. Download them'),
+      el('h4', {}, '1. Download Them'),
       el(
         'p',
         { class: 'hint' },
@@ -77,7 +77,7 @@ export function templatesEmptyOpen() {
         ),
         ' Unzip it: there are 8 .mpj files.'
       ),
-      el('h4', {}, '2. Copy them onto the MC-707'),
+      el('h4', {}, '2. Copy Them onto the MC-707'),
       el(
         'ol',
         { class: 'hint tplSteps' },
@@ -97,7 +97,7 @@ export function templatesEmptyOpen() {
         { class: 'hint' },
         'While the MC-707 is in storage mode it does nothing else, and the app cannot reach it over MIDI.'
       ),
-      el('h4', {}, '3. Start a song from one'),
+      el('h4', {}, '3. Start a Song from One'),
       el(
         'ol',
         { class: 'hint tplSteps' },

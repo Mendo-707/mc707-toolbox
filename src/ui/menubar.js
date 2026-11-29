@@ -27,6 +27,7 @@ import { synthAct, synthViewOpen, synthViewSet } from '../zen/zc-synth.js';
 import { songToClipsOpen } from '../zen/zc-seq.js';
 import { templateBuilderOpen } from './template-builder.js';
 import { kitBuilderOpen } from './kit-builder.js';
+import { patternBuilderOpen } from './pattern-builder.js';
 import { tutorialOpen } from './tutorial.js';
 import { backupsOn, backupsOpen } from './backups.js';
 import { saveMpjOpen } from '../scene/save-mpj.js';
@@ -84,18 +85,18 @@ function initMenubar() {
       'File',
       '',
       [
-        ['New project', projNew, 'Ctrl+N'],
-        ['Open project…', projOpen, 'Ctrl+O'],
+        ['New Project', projNew, 'Ctrl+N'],
+        ['Open Project…', projOpen, 'Ctrl+O'],
         'recent',
-        ['Load an MC-707 project file (.mpj)…', () => mpjPick()],
+        ['Load an MC-707 Project File (.mpj)…', () => mpjPick()],
         ['Save', projSave, 'Ctrl+S'],
-        ['Save as…', projSaveAs, 'Ctrl+Shift+S'],
-        ['Save as MC-707 project (.mpj)…', () => saveMpjOpen()],
-        ...(backupsOn() ? [['Recover a backup…', backupsOpen]] : []),
+        ['Save As…', projSaveAs, 'Ctrl+Shift+S'],
+        ['Save as MC-707 Project (.mpj)…', () => saveMpjOpen()],
+        ...(backupsOn() ? [['Recover a Backup…', backupsOpen]] : []),
         0,
-        ['Start screen…', () => startOpen('menu')],
-        ['Saved songs (quick slots)…', go('#bFile')],
-        ['Load demo song', go('#fDemo')],
+        ['Start Screen…', () => startOpen('menu')],
+        ['Saved Songs (Quick Slots)…', go('#bFile')],
+        ['Load Demo Song', go('#fDemo')],
         ['Export MIDI (.zip)', go('#fMidi')],
         0,
         [
@@ -104,11 +105,11 @@ function initMenubar() {
           '',
           null,
           () => [
-            { label: 'Open project folder', action: () => projFolder('projects') },
-            { label: 'Open recording folder', action: () => projFolder('recordings') },
+            { label: 'Open Project Folder', action: () => projFolder('projects') },
+            { label: 'Open Recording Folder', action: () => projFolder('recordings') },
             '-',
-            { label: 'Choose project folder…', action: () => projChooseFolder('projects') },
-            { label: 'Choose recording folder…', action: () => projChooseFolder('recordings') }
+            { label: 'Choose Project Folder…', action: () => projChooseFolder('projects') },
+            { label: 'Choose Recording Folder…', action: () => projChooseFolder('recordings') }
           ]
         ],
         0,
@@ -122,80 +123,80 @@ function initMenubar() {
         ['Undo', go('#bUndo'), 'Ctrl+Z'],
         ['Redo', go('#bRedo'), 'Ctrl+Shift+Z'],
         0,
-        ['New pattern or load MIDI…', go('#bNewPat')],
-        ['Add 8 bars to the end', go('#bAddBars')]
+        ['New Pattern or Load MIDI…', go('#bNewPat')],
+        ['Add 8 Bars to the End', go('#bAddBars')]
       ]
     ],
     [
       'Song',
       'song',
       [
-        ['Song wizard…', go('#bWiz')],
+        ['Song Wizard…', go('#bWiz')],
         ['Transpose…', go('#bXpose')],
-        ['Structure tools…', go('#bStruct')],
+        ['Structure Tools…', go('#bStruct')],
         0,
-        ['Loop the whole song', go('#bLoopAll')],
-        ['Loop the selected clip', go('#bLoopClip'), '\\'],
-        ['Tap tempo', go('#bTap')],
+        ['Loop the Whole Song', go('#bLoopAll')],
+        ['Loop the Selected Clip', go('#bLoopClip'), '\\'],
+        ['Tap Tempo', go('#bTap')],
         ['Mixer…', () => songMixerOpen()],
-        ['Send patterns to MC-707 clips…', () => songToClipsOpen()],
-        ['Send song to MC-707 scenes…', () => songToClipsOpen(true)],
-        ['Arrange it in Scene Mode', () => (setMode('scene'), scenesFromSong())],
+        ['Send Patterns to MC-707 Clips…', () => songToClipsOpen()],
+        ['Send Song to MC-707 Scenes…', () => songToClipsOpen(true)],
+        ['Arrange It in Scene Mode', () => (setMode('scene'), scenesFromSong())],
         0,
-        ['Record audio', go('#bAudRec'), 'R'],
-        ['Audio inputs and settings…', go('#bAudSet')]
+        ['Record Audio', go('#bAudRec'), 'R'],
+        ['Audio Inputs and Settings…', go('#bAudSet')]
       ]
     ],
     [
       'Scene',
       'scene',
       [
-        ['Play / stop', () => sceneToggle(), 'Space'],
+        ['Play / Stop', () => sceneToggle(), 'Space'],
         0,
-        ['Add a scene', () => addRow(rows().length ? rows().length - 1 : null)],
-        ['Make scenes and clips from the song…', () => scenesFromSong()],
-        ['Lay the scenes out in Song Mode…', () => scenesToSong()],
+        ['Add a Scene', () => addRow(rows().length ? rows().length - 1 : null)],
+        ['Make Scenes and Clips from the Song…', () => scenesFromSong()],
+        ['Lay the Scenes Out in Song Mode…', () => scenesToSong()],
         0,
-        ['Write what changed', () => writeChanged()],
-        ['Write everything', () => writeAll()],
-        ['Write the clips only', () => writeAll('clips')],
-        ['Write the scenes only', () => writeAll('scenes')],
-        ['Auto-write changes', () => setWO('auto', !WO.auto), '', () => WO.auto],
+        ['Write What Changed', () => writeChanged()],
+        ['Write Everything', () => writeAll()],
+        ['Write the Clips Only', () => writeAll('clips')],
+        ['Write the Scenes Only', () => writeAll('scenes')],
+        ['Auto-Write Changes', () => setWO('auto', !WO.auto), '', () => WO.auto],
         0,
-        ['Check the new clips on the MC-707', () => checkNew()],
-        ['How it plays on the MC-707…', () => sceneGuideOpen()]
+        ['Check the New Clips on the MC-707', () => checkNew()],
+        ['How It Plays on the MC-707…', () => sceneGuideOpen()]
       ]
     ],
     [
       'Live',
       'live',
       [
-        ['Start / stop', go('#lvStart'), 'Space'],
-        ['Stop at end of phrase', () => liveStopCue()],
+        ['Start / Stop', go('#lvStart'), 'Space'],
+        ['Stop at End of Phrase', () => liveStopCue()],
         0,
-        ['New patterns', go('#lvNew')],
-        ['Pick a genre…', () => liveGenrePick()],
+        ['New Patterns', go('#lvNew')],
+        ['Pick a Genre…', () => liveGenrePick()],
         0,
-        ['Grab a sample…', () => grabOpen($('.mb.open') || $('#lvStart'))],
+        ['Grab a Sample…', () => grabOpen($('.mb.open') || $('#lvStart'))],
         ['Capture to Song', () => liveCapture()],
         ['Mixer…', () => liveMixerOpen()],
         0,
         ['Connect MC-707', go('#lvMidi')],
-        ['Settings and mapping…', go('#lvPadSet')]
+        ['Live Settings…', go('#lvPadSet')]
       ]
     ],
     [
       'Synth',
       'synth',
       [
-        ['Read sounds', () => synthAct('read')],
+        ['Read Sounds', () => synthAct('read')],
         0,
-        ['Save setup to a file…', () => synthAct('save')],
-        ['Open a setup file…', () => synthAct('open')],
-        ['Keep setup in this browser…', () => synthAct('keep')],
+        ['Save Setup to a File…', () => synthAct('save')],
+        ['Open a Setup File…', () => synthAct('open')],
+        ['Keep Setup in This Browser…', () => synthAct('keep')],
         0,
-        ['Panic (all notes off)', () => synthAct('panic')],
-        ['Setting up your DAW', () => synthAct('help')]
+        ['Panic (All Notes Off)', () => synthAct('panic')],
+        ['Setting Up Your DAW', () => synthAct('help')]
       ]
     ],
     [
@@ -203,17 +204,18 @@ function initMenubar() {
       'MC-707',
       '',
       [
-        ['Your MC-707 clips & ZenCore…', () => clipMapOpen()],
-        ['Fill tones…', () => fillTonesOpen()],
+        ['Your MC-707 Clips & ZenCore…', () => clipMapOpen()],
+        ['Fill Tones…', () => fillTonesOpen()],
         ['Mixer…', () => (document.body.dataset.mode === 'live' ? liveMixerOpen() : songMixerOpen())],
         0,
-        ['Open an MC-707 project file (.mpj)…', () => mpjPick()],
-        ['Save as MC-707 project (.mpj)…', () => saveMpjOpen()],
-        ['Template builder…', () => templateBuilderOpen()],
-        ['Kit builder…', () => kitBuilderOpen()],
+        ['Open an MC-707 Project File (.mpj)…', () => mpjPick()],
+        ['Save as MC-707 Project (.mpj)…', () => saveMpjOpen()],
+        ['Pattern Builder…', () => patternBuilderOpen()],
+        ['Template Builder…', () => templateBuilderOpen()],
+        ['Kit Builder…', () => kitBuilderOpen()],
         0,
-        ['Set up your MC-707…', go('#bSetup')],
-        ['MIDI and sound…', go('#bMidi')]
+        ['Set Up Your MC-707…', go('#bSetup')],
+        ['MIDI and Sound…', go('#bMidi')]
       ]
     ],
     [
@@ -226,17 +228,17 @@ function initMenubar() {
           '',
           null,
           () => [
-            { label: 'MC-707 (8 tracks)', checked: DEV === '707', action: () => setDevice('707') },
-            { label: 'MC-101 (4 tracks)', checked: DEV === '101', action: () => setDevice('101') },
+            { label: 'MC-707 (8 Tracks)', checked: DEV === '707', action: () => setDevice('707') },
+            { label: 'MC-101 (4 Tracks)', checked: DEV === '101', action: () => setDevice('101') },
             {
-              label: 'MC-107 (MC-101 modded to 8 tracks)',
+              label: 'MC-107 (MC-101 Modded to 8 Tracks)',
               checked: DEV === '107',
               action: () => setDevice('107')
             }
           ]
         ],
-        ['Track setup…', () => trackSetupOpen()],
-        ['Drums on one track (full kits)', () => setOneKit(!S.oneKit), '', () => oneKit()],
+        ['Track Setup…', () => trackSetupOpen()],
+        ['Drums on One Track (Full Kits)', () => setOneKit(!S.oneKit), '', () => oneKit()],
         ['Three full kits (Live moves the beat between them)', () => setThreeKits(!S.threeKits), '', () => threeKits()],
         [
           'Synth Mode opens',
@@ -251,11 +253,11 @@ function initMenubar() {
             ].map(([v, label]) => ({ label, checked: synthViewOpen() === v, action: () => synthViewSet(v) }))
         ],
         0,
-        ['Connect to the MC-707 by itself', () => autoConnectSet(!autoConnectOn()), '', () => autoConnectOn()],
-        ['MIDI and sound…', go('#bMidi')],
-        ['Track MIDI controls…', go('#bTrackCtl')],
-        ['Audio inputs…', go('#bAudSet')],
-        ['App sounds (hear the app in this browser)', toggleAppSound, '', () => !!S.preview],
+        ['Connect to the MC-707 by Itself', () => autoConnectSet(!autoConnectOn()), '', () => autoConnectOn()],
+        ['MIDI and Sound…', go('#bMidi')],
+        ['Track MIDI Controls…', go('#bTrackCtl')],
+        ['Audio Inputs…', go('#bAudSet')],
+        ['App Sounds (Hear the App in This Browser)', toggleAppSound, '', () => !!S.preview],
         0,
         [
           'Theme',
@@ -271,21 +273,21 @@ function initMenubar() {
       '',
       [
         ['Fullscreen', toggleFull, 'F11', isFull],
-        ['Keep the screen awake while playing', () => setAwake(!STAGE.awake), '', () => STAGE.awake],
+        ['Keep the Screen Awake While Playing', () => setAwake(!STAGE.awake), '', () => STAGE.awake],
         0,
-        ['Pattern library', go('#bLibT'), '', null, null, 'song'],
-        ['Follow the playhead', go('#bFollow'), '', on('#bFollow'), null, 'song'],
-        ['Metronome click', go('#bMetro'), '', on('#bMetro'), null, 'song']
+        ['Pattern Library', go('#bLibT'), '', null, null, 'song'],
+        ['Follow the Playhead', go('#bFollow'), '', on('#bFollow'), null, 'song'],
+        ['Metronome Click', go('#bMetro'), '', on('#bMetro'), null, 'song']
       ]
     ],
     [
       'Help',
       '',
       [
-        ['Shortcuts and tips', go('#bHelp'), '', null, null, 'song'],
+        ['Shortcuts and Tips', go('#bHelp'), '', null, null, 'song'],
         ['Tutorials', () => tutorialOpen()],
-        ['Tutorial: basic setup', () => tutorialOpen('setup')],
-        ['Tutorial: this mode', () => tutorialOpen(document.body.dataset.mode)],
+        ['Tutorial: Basic Setup', () => tutorialOpen('setup')],
+        ['Tutorial: This Mode', () => tutorialOpen(document.body.dataset.mode)],
         ['Guide', () => openLink(LINKS.guide)],
         0,
         [
@@ -294,15 +296,15 @@ function initMenubar() {
           '',
           null,
           () => [
-            { label: 'Send test note', action: go('#bTest') },
-            { label: 'All notes off', action: go('#bPanic') },
+            { label: 'Send Test Note', action: go('#bTest') },
+            { label: 'All Notes Off', action: go('#bPanic') },
             '-',
-            { label: 'Reset autosave and reload…', danger: true, action: go('#fReset') }
+            { label: 'Reset Autosave and Reload…', danger: true, action: go('#fReset') }
           ]
         ],
         0,
-        ['Check for updates', () => checkUpdateNow()],
-        ['Report a problem', () => openLink(LINKS.issues)],
+        ['Check for Updates', () => checkUpdateNow()],
+        ['Report a Problem', () => openLink(LINKS.issues)],
         ['About MC707 / 101 Toolbox', () => aboutOpen()]
       ]
     ]
@@ -491,7 +493,7 @@ function initMenubar() {
         else if (it === 'recent') {
           const rl = projRecents();
           if (rl.length)
-            out.push({ label: 'Open recent', sub: rl.map(r => ({ label: r.name, run: () => projOpenPath(r.path) })) });
+            out.push({ label: 'Open Recent', sub: rl.map(r => ({ label: r.name, run: () => projOpenPath(r.path) })) });
         } else {
           const [label, fn, key, chk, sub, onlyMode] = it;
           if (onlyMode && onlyMode !== mode) continue;

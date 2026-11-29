@@ -145,13 +145,13 @@ function ctlMenu(ctx, key, p) {
     '-',
     { label: 'Copy value (' + valText(ctx.kind, key, v) + ')', action: () => (COPIED = { id, v }) },
     {
-      label: COPIED && COPIED.id === id ? 'Paste value (' + valText(ctx.kind, key, COPIED.v) + ')' : 'Paste value',
+      label: COPIED && COPIED.id === id ? 'Paste value (' + valText(ctx.kind, key, COPIED.v) + ')' : 'Paste Value',
       disabled: !(COPIED && COPIED.id === id && COPIED.v >= p[3] && COPIED.v <= p[4]),
       action: () => ctx.set(key, COPIED.v, true)
     },
     m
       ? {
-          label: 'Same on all four partials',
+          label: 'Same on All Four Partials',
           action: () => {
             const keys = [0, 1, 2, 3].map(i => m[1] + i + '.' + m[3]).filter(k => k !== key);
             keys.forEach((k, i) => ctx.set(k, v, i === keys.length - 1));

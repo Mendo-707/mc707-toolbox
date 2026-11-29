@@ -418,6 +418,8 @@ function onKey(e) {
   const typing = /INPUT|SELECT|TEXTAREA/.test(tag) && !(tag === 'INPUT' && /range|checkbox/.test(e.target.type));
   if (typing) return;
   if (document.body.dataset.mode === 'live') {
+    /* with Live Settings open, its keys are for the page (Space still starts and stops) */
+    if ($('#lvSettings') && !$('#lvSettings').hidden && e.code !== 'Space') return;
     liveKeyDown(e);
     return;
   }

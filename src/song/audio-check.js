@@ -168,7 +168,7 @@ async function audCheckRouting() {
 export function audioSignalCard() {
   const m = audMode(),
     rec = AUDREC.on || AUDREC.busy,
-    card = el('div', { class: 'wcard', style: 'margin-top:12px' }, el('h3', {}, 'Signal check'));
+    card = el('div', { class: 'wcard', style: 'margin-top:12px' }, el('h3', {}, 'Signal Check'));
   if (m === 'preview') {
     card.append(
       el('div', { class: 'hint' }, 'Preview sound is recorded straight from the app, so there are no levels to set.')

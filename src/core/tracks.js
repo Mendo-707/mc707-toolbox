@@ -11,14 +11,14 @@ import { S } from './state.js';
 
 /** [role, label, type, slot, pattern pool] */
 export const ROLES = [
-  ['kit', 'Drums: kit', 'drum', 0, 'kit'],
-  ['hats', 'Drums: hats', 'drum', 1, 'hats'],
-  ['perc', 'Drums: perc', 'drum', 2, 'perc'],
+  ['kit', 'Drums: Kit', 'drum', 0, 'kit'],
+  ['hats', 'Drums: Hats', 'drum', 1, 'hats'],
+  ['perc', 'Drums: Perc', 'drum', 2, 'perc'],
   ['bass', 'Bass', 'tone', 3, 'bass'],
   ['chords', 'Chords', 'tone', 4, 'chords'],
   ['pad', 'Pad', 'tone', 5, 'pad'],
   ['lead', 'Lead', 'tone', 6, 'lead'],
-  ['pluck', 'Pluck / arp', 'tone', 7, 'pluck'],
+  ['pluck', 'Pluck / Arp', 'tone', 7, 'pluck'],
   ['acid', 'Acid', 'tone', 3, 'acid']
 ];
 /** The default role of each track. */

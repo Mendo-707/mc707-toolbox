@@ -1,5 +1,5 @@
-// Raven mode: the mute and key keys on the MC-707 and a controller keyboard, the presets and their
-// settings area.
+// Raven mode: the mute and key keys on the MC-707 and a controller keyboard, and its parts in Live
+// Settings' Keyboards and Raven page: the switch and presets, the MC-707's octaves, and what the keys do.
 //
 // Reads: S, LV.
 import { el, toast } from '../core/dom.js';
@@ -48,7 +48,7 @@ const RV_PRESETS = [
   ],
   [
     'dj',
-    'DJ cuts',
+    'DJ Cuts',
     'Tap to cut and bring back parts, landing on the next beat. Keys are absolute (C = C) and wait for the bar. No solo.',
     {
       muteMode: 'toggle',
@@ -65,7 +65,7 @@ const RV_PRESETS = [
   ],
   [
     'jockey',
-    'Key jockey',
+    'Key Jockey',
     'Hold key keys to throw the whole set up or down like a transposer, instantly. It springs home when you let go.',
     {
       muteMode: 'toggle',
@@ -82,7 +82,7 @@ const RV_PRESETS = [
   ],
   [
     'drop',
-    'Drop builder',
+    'Drop Builder',
     'Mutes wait for the bar, so you can stack cuts before a drop and bring everything in together. Mod wheel opens the filter.',
     {
       muteMode: 'toggle',
@@ -99,7 +99,7 @@ const RV_PRESETS = [
   ],
   [
     'lead',
-    'Lead player',
+    'Lead Player',
     'Mutes and keys at the bottom, the rest plays a Lead solo an octave up, kept in key. Mod wheel adds vibrato.',
     {
       muteMode: 'toggle',
@@ -116,7 +116,7 @@ const RV_PRESETS = [
   ],
   [
     'bass',
-    'Bass player',
+    'Bass Player',
     "Mutes and keys at the bottom, the rest plays Bass an octave down in key. Mute the app's bassline and play your own.",
     {
       muteMode: 'toggle',
@@ -133,7 +133,7 @@ const RV_PRESETS = [
   ],
   [
     'jam',
-    'Chord jam',
+    'Chord Jam',
     'Key keys at the bottom, every other key plays Chords in key. No mute keys on the controller (the MC-707 keys still mute).',
     {
       muteMode: 'toggle',
@@ -221,54 +221,56 @@ function rvOctave(base, kind) {
   wrap.style.width = wx * 26 + 'px';
   return wrap;
 }
-export function ravenSection(chSel, noteIn) {
-  const c = LV.ctl,
-    act = rvActive(),
-    wrap = el('div', { class: 'rvWrap' + (LV.perfOn ? '' : ' off') });
-  const seg = (label, val, opts, on) =>
+/* a row of choices (Toggle / Hold …) */
+const seg = (label, val, opts, on) =>
+  el(
+    'div',
+    { class: 'rvSeg' },
+    el('small', {}, label),
     el(
       'div',
-      { class: 'rvSeg' },
-      el('small', {}, label),
-      el(
-        'div',
-        { class: 'segb' },
-        ...opts.map(([v, l, t]) =>
-          el(
-            'button',
-            {
-              class: 'btn sm' + (String(val) === String(v) ? ' on' : ''),
-              title: t || '',
-              onclick: () => {
-                on(v);
-                saveLive();
-                liveRenderSettings();
-                liveRenderPerf();
-                liveRenderCtlBar();
-              }
-            },
-            l
-          )
+      { class: 'segb' },
+      ...opts.map(([v, l, t]) =>
+        el(
+          'button',
+          {
+            class: 'btn sm' + (String(val) === String(v) ? ' on' : ''),
+            title: t || '',
+            onclick: () => {
+              on(v);
+              saveLive();
+              liveRenderSettings();
+              liveRenderPerf();
+              liveRenderCtlBar();
+            }
+          },
+          l
         )
       )
-    );
-  const when = [
-    ['now', 'Now', 'Straight away'],
-    ['beat', 'Beat', 'On the next beat'],
-    ['bar', 'Bar', 'On the next bar']
-  ];
-  wrap.append(
+    )
+  );
+const WHEN = [
+  ['now', 'Now', 'Straight away'],
+  ['beat', 'Beat', 'On the next beat'],
+  ['bar', 'Bar', 'On the next bar']
+];
+/** Raven mode's switch and its presets (whole ways of playing, set in one tap). */
+export function ravenHead() {
+  const act = rvActive();
+  return el(
+    'div',
+    { class: 'rvWrap' + (LV.perfOn ? '' : ' off') },
     el(
       'div',
       { class: 'rvHead' },
       el(
         'div',
         {},
-        el('h4', {}, 'Raven mode'),
+        el('h4', {}, 'Raven Mode'),
         el(
           'p',
           { class: 'hint' },
-          'Mute and key keys on the MC-707 (keyboard mode) and on a controller keyboard, like the Quasimidi Raven.'
+          'Mute and key keys on the MC-707 (keyboard mode) and on a controller keyboard, like the Quasimidi Raven. Pick a way of playing, then fine-tune it below.'
         )
       ),
       el(
@@ -299,119 +301,111 @@ export function ravenSection(chSel, noteIn) {
           el('span', {}, desc)
         )
       )
-    ),
-    el(
-      'div',
-      { class: 'rvMaps' },
-      el(
-        'div',
-        { class: 'rvMap' },
-        el(
-          'div',
-          { class: 'rvMapH' },
-          el('b', {}, 'Mute octave'),
-          el('span', {}, 'MC-707 from'),
-          noteIn(LV.muteBase, 'The MIDI note the mute octave starts on (its 8 keys mute and unmute parts)', v => {
-            LV.muteBase = v;
-            saveLive();
-            liveRenderPerf();
-            liveRenderSettings();
-          }),
-          el('em', {}, noteLbl(LV.muteBase))
-        ),
-        rvOctave(LV.muteBase, 'mute')
-      ),
-      el(
-        'div',
-        { class: 'rvMap' },
-        el(
-          'div',
-          { class: 'rvMapH' },
-          el('b', {}, 'Key octave'),
-          el('span', {}, 'MC-707 from'),
-          noteIn(LV.keyBase, 'The MIDI note the key octave starts on (its 12 keys change the key)', v => {
-            LV.keyBase = v;
-            saveLive();
-            liveRenderPerf();
-            liveRenderSettings();
-          }),
-          el('em', {}, noteLbl(LV.keyBase))
-        ),
-        rvOctave(LV.keyBase, 'key')
-      )
-    ),
-    el(
-      'div',
-      { class: 'rvOpts' },
-      el(
-        'div',
-        { class: 'rvCard' },
-        el('b', {}, 'Mutes'),
-        seg(
-          'Mute keys',
-          c.muteMode,
-          [
-            ['toggle', 'Toggle', 'Press to mute, again to unmute'],
-            ['hold', 'Hold', 'Muted only while held (Raven Mute B)']
-          ],
-          v => {
-            c.muteMode = v;
-          }
-        ),
-        seg('They land', c.muteWhen, when, v => {
-          c.muteWhen = v;
-        })
-      ),
-      el(
-        'div',
-        { class: 'rvCard' },
-        el('b', {}, 'Key changes'),
-        seg(
-          'Key keys',
-          c.trMode,
-          [
-            ['rel', 'Relative', "C = the set's own key, C# = up 1 …"],
-            ['abs', 'Absolute', 'C = key of C, D = key of D …']
-          ],
-          v => {
-            c.trMode = v;
-          }
-        ),
-        seg(
-          'After release',
-          c.trHold ? '1' : '',
-          [
-            ['', 'Latch', 'Stays until another key'],
-            ['1', 'Spring back', "Back to the set's key on release"]
-          ],
-          v => {
-            c.trHold = !!v;
-          }
-        ),
-        seg('They land', c.trWhen, when, v => {
-          c.trWhen = v;
-        })
-      ),
-      el(
-        'div',
-        { class: 'rvCard' },
-        el('b', {}, 'MC-707 keys'),
-        el(
-          'label',
-          { class: 'gf' },
-          'Channel',
-          chSel(LV.keyCh, v => {
-            LV.keyCh = v;
-            saveLive();
-          })
-        ),
-        el(
-          'p',
-          { class: 'hint' },
-          'Put the MC-707 pads in keyboard mode. Drums never change key. The controller keyboard, solo and mod wheel are set further down.'
-        )
-      )
     )
   );
-  return wrap;
+}
+/** The MC-707 as a keyboard: its channel and where its mute and key octaves sit. */
+export function ravenMc707(chSel, noteIn) {
+  const oct = (title, base, tip, set, kind) =>
+    el(
+      'div',
+      { class: 'rvMap' },
+      el(
+        'div',
+        { class: 'rvMapH' },
+        el('b', {}, title),
+        el('span', {}, 'from'),
+        noteIn(base, tip, v => {
+          set(v);
+          saveLive();
+          liveRenderPerf();
+          liveRenderSettings();
+        }),
+        el('em', {}, noteLbl(base))
+      ),
+      rvOctave(base, kind)
+    );
+  return el(
+    'div',
+    { class: 'rvMaps' },
+    el(
+      'label',
+      { class: 'gf' },
+      'Channel the MC-707 keys send on',
+      chSel(LV.keyCh, v => {
+        LV.keyCh = v;
+        saveLive();
+      })
+    ),
+    oct(
+      'Mute octave',
+      LV.muteBase,
+      'The MIDI note the mute octave starts on (its 8 keys mute and unmute parts)',
+      v => (LV.muteBase = v),
+      'mute'
+    ),
+    oct(
+      'Key octave',
+      LV.keyBase,
+      'The MIDI note the key octave starts on (its 12 keys change the key)',
+      v => (LV.keyBase = v),
+      'key'
+    ),
+    el('p', { class: 'hint' }, 'Put the MC-707 pads in keyboard mode. Drums never change key.')
+  );
+}
+/** What the mute keys and the key keys do (shared by the MC-707 and a controller keyboard). */
+export function ravenRules() {
+  const c = LV.ctl;
+  return [
+    el(
+      'div',
+      { class: 'rvCard' },
+      el('b', {}, 'Mutes'),
+      seg(
+        'Mute keys',
+        c.muteMode,
+        [
+          ['toggle', 'Toggle', 'Press to mute, again to unmute'],
+          ['hold', 'Hold', 'Muted only while held (Raven Mute B)']
+        ],
+        v => {
+          c.muteMode = v;
+        }
+      ),
+      seg('They land', c.muteWhen, WHEN, v => {
+        c.muteWhen = v;
+      })
+    ),
+    el(
+      'div',
+      { class: 'rvCard' },
+      el('b', {}, 'Key Changes'),
+      seg(
+        'Key keys',
+        c.trMode,
+        [
+          ['rel', 'Relative', "C = the set's own key, C# = up 1 …"],
+          ['abs', 'Absolute', 'C = key of C, D = key of D …']
+        ],
+        v => {
+          c.trMode = v;
+        }
+      ),
+      seg(
+        'After release',
+        c.trHold ? '1' : '',
+        [
+          ['', 'Latch', 'Stays until another key'],
+          ['1', 'Spring back', "Back to the set's key on release"]
+        ],
+        v => {
+          c.trHold = !!v;
+        }
+      ),
+      seg('They land', c.trWhen, WHEN, v => {
+        c.trWhen = v;
+      })
+    )
+  ];
 }

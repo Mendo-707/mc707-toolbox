@@ -2,6 +2,15 @@
 
 Every release of MC707 / 101 Toolbox (called MC-707 Toolbox before 1.7), newest first.
 
+## New in 2.0
+
+- **2.0.0: Pattern Builder, heavy genres and a new look**:
+  - **Pattern Builder** (MC-707 › Pattern Builder, or the start screen) makes patterns with the tools of a plugin. Pick a part and it has a screen of its own. Drums: Main Drums, Hi-Hats and Percussion as three tracks one above the other, with 15 grooves, trap rolls, Euclidean layers, clave patterns and an XY pad from simple to complex and soft to loud. Tones: basslines in 11 feels, voice-led chords in 8 rhythms, pads with moving inner voices, leads grown from a motif (checked against the melody rules and the chords) and arps. A shared session sets the style, key, 14 modes and chords, with substitutes, borrowed chords and secondary dominants on every chord. Edit every note: lock notes and drum lanes, draw velocities, re-roll the pitches or the rhythm alone, and 14 creative tools. **Fill out the band** writes the other tone parts to go with a finished one. Save to My patterns, place it in the song, or open it in the editor.
+  - **Metal and Punk**: death metal, thrash, punk, hardcore and powerviolence, with about 6,000 new patterns (riffs with their bass, leads that keep to the melody rules), their own composer grammars and Live sets. Three new drum and bass styles: rollers, dancefloor and darkstep (180 BPM). 50 styles in all.
+  - **Live Settings** is a page of its own: Playback, MC-707 Pads (laid out as two rows of 8), Keyboards and Raven (Raven mode, the MC-707 in keyboard mode and a USB keyboard together), Knobs and Controls, Loop Rec and **Live Template**: an MC-707 project with sounds in its clips for the set, and scenes that switch to them.
+  - **A new look**: a new start screen, a genre picker with families, search and Lately, menus and dialogs restyled, and Title Case for titles across the app.
+  - **Fixes**: builds and rolls under swing now play straight (the fastest part of a Build → Drop no longer drifts), Live's lane bars line up, and the Kit Builder's picked pad is no longer cut off.
+
 ## New in 1.10
 
 - **1.10.0: Kit builder**: MC-707 › Kit builder makes drum kits on the computer from the MC-707's 715 drum instruments. Browse them by group with the arrow keys, build 16 pads (played from the keyboard, Q-I and A-K), set level, pan, reverb, tuning and choke groups, try the kit in a beat, and save it to your sounds or as a project file for the MC-707. A one-off pass records every instrument from your MC-707 so they play with no MC-707 connected, optionally as WAV files in a folder you choose.

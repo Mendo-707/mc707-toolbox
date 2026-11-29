@@ -21,9 +21,9 @@ export function writeMenu(x, y) {
     tick = (label, k, title) => ({ label, checked: WO[k], hint: title, action: () => setWO(k, !WO[k]) });
   showMenu(x, y, [
     { label: 'Write what changed (' + n + ')', disabled: !n, action: () => writeChanged() },
-    { label: 'Write everything', action: () => writeAll() },
-    { label: 'Write the clips only', action: () => writeAll('clips') },
-    { label: 'Write the scenes only', action: () => writeAll('scenes') },
+    { label: 'Write Everything', action: () => writeAll() },
+    { label: 'Write the Clips Only', action: () => writeAll('clips') },
+    { label: 'Write the Scenes Only', action: () => writeAll('scenes') },
     '-',
     tick('Auto-write changes', 'auto'),
     tick('Write over clips that hold notes', 'replace'),
@@ -31,9 +31,9 @@ export function writeMenu(x, y) {
     tick('Name clips after their patterns', 'names'),
     tick('Set the MC-707’s tempo with the scenes', 'tempo'),
     '-',
-    { label: 'Save as an MC-707 project file (.mpj)…', action: () => saveMpjOpen() },
-    { label: 'Check the new clips on the MC-707 (read-only)', action: checkNew },
-    { label: 'Show the last write report', action: showReport },
+    { label: 'Save as an MC-707 Project File (.mpj)…', action: () => saveMpjOpen() },
+    { label: 'Check the New Clips on the MC-707 (Read-Only)', action: checkNew },
+    { label: 'Show the Last Write Report', action: showReport },
     { label: 'Forget what was written (another project on the MC-707)', action: forgetWritten }
   ]);
 }

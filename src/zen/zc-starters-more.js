@@ -44,7 +44,7 @@ function fm(s, ratio, depth, modDecay) {
 
 export const MORE_STARTERS = [
   [
-    'Seq: acid riff',
+    'Seq: Acid Riff',
     () =>
       tone('SEQ ACID', s => {
         s('CMN.MONO_POLY', 0);
@@ -59,7 +59,7 @@ export const MORE_STARTERS = [
       })
   ],
   [
-    'Seq: trance gate',
+    'Seq: Trance Gate',
     () =>
       tone('SEQ GATE', s => {
         s('SPTL.OSC_TYPE', 3);
@@ -69,7 +69,7 @@ export const MORE_STARTERS = [
       })
   ],
   [
-    'Seq: octave bass',
+    'Seq: Octave Bass',
     () =>
       tone('SEQ OCT BASS', s => {
         s('CMN.MONO_POLY', 0);
@@ -80,7 +80,7 @@ export const MORE_STARTERS = [
       })
   ],
   [
-    'Seq: rolling bass',
+    'Seq: Rolling Bass',
     () =>
       tone('SEQ ROLL BASS', s => {
         s('CMN.MONO_POLY', 0);
@@ -91,7 +91,7 @@ export const MORE_STARTERS = [
       })
   ],
   [
-    'Seq: two-voice arp',
+    'Seq: Two-Voice Arp',
     () =>
       tone('SEQ ARP 2V', s => {
         s('CMN.MONO_POLY', 0);
@@ -106,7 +106,7 @@ export const MORE_STARTERS = [
       })
   ],
   [
-    'FM: electric piano',
+    'FM: Electric Piano',
     () =>
       tone('FM EPIANO', s => {
         fm(s, 12, 1800, 420);
@@ -118,7 +118,7 @@ export const MORE_STARTERS = [
       })
   ],
   [
-    'FM: glass bell',
+    'FM: Glass Bell',
     () =>
       tone('FM BELL', s => {
         fm(s, 26, 3600, 900);
@@ -130,7 +130,7 @@ export const MORE_STARTERS = [
       })
   ],
   [
-    'FM: bass',
+    'FM: Bass',
     () =>
       tone('FM BASS', s => {
         s('CMN.MONO_POLY', 0);
@@ -140,7 +140,7 @@ export const MORE_STARTERS = [
       })
   ],
   [
-    'FM: metallic pluck',
+    'FM: Metallic Pluck',
     () =>
       tone('FM PLUCK', s => {
         fm(s, 7, 4800, 150);
@@ -151,7 +151,7 @@ export const MORE_STARTERS = [
       })
   ],
   [
-    'Bass: deep sine sub',
+    'Bass: Deep Sine Sub',
     () =>
       tone('SINE SUB', s => {
         s('CMN.MONO_POLY', 0);
@@ -161,7 +161,7 @@ export const MORE_STARTERS = [
       })
   ],
   [
-    'Bass: punchy pluck',
+    'Bass: Punchy Pluck',
     () =>
       tone('PLUCK BASS', s => {
         s('CMN.MONO_POLY', 0);
@@ -182,18 +182,18 @@ export const MORE_STARTERS = [
 
 /* every starter's group in the menu (names not listed go under Other) */
 const GROUP = {
-  Basic: ['Init tone', 'Saw lead', 'Supersaw stack', 'Pluck', 'Noise sweep'],
+  Basic: ['Init Tone', 'Saw Lead', 'Supersaw Stack', 'Pluck', 'Noise Sweep'],
   Bass: [
-    'Square bass',
+    'Square Bass',
     'Sub 808',
-    'Acid bass',
-    'Reese bass',
-    'Wobble bass',
-    'Bass: deep sine sub',
-    'Bass: punchy pluck'
+    'Acid Bass',
+    'Reese Bass',
+    'Wobble Bass',
+    'Bass: Deep Sine Sub',
+    'Bass: Punchy Pluck'
   ],
-  'Leads and stabs': ['Brass stab', 'Hoover', 'Sync lead', 'House chord stab'],
-  'Pads and strings': ['Warm pad', 'Juno pad', 'Strings', 'PWM pad'],
+  'Leads and stabs': ['Brass Stab', 'Hoover', 'Sync Lead', 'House Chord Stab'],
+  'Pads and strings': ['Warm Pad', 'Juno Pad', 'Strings', 'PWM Pad'],
   'Keys and bells': ['Bell', 'Organ'],
   'Step sequences': MORE_STARTERS.filter(([n]) => n.startsWith('Seq:')).map(([n]) => n),
   'FM-style': MORE_STARTERS.filter(([n]) => n.startsWith('FM:')).map(([n]) => n),

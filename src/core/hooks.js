@@ -18,6 +18,7 @@
 //   liveCapture        src/ui/live-capture.js
 //   liveCleanup        src/live/engine.js
 //   liveRenderSceneEd  src/live/scene-editor.js
+//   liveTemplate       src/ui/live-template.js (Live Settings › Live Template)
 //   liveSwingAmt       src/live/state.js
 //   liveTempo          src/live/state.js
 //   liveTick           src/live/engine.js

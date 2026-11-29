@@ -58,7 +58,10 @@ const SHAPE = {
     'trance',
     'progtrance',
     'bigbeat',
-    'breakbeat'
+    'breakbeat',
+    'rollers',
+    'dancefloor',
+    'darkstep'
   ],
   club: [
     'deephouse',

@@ -102,6 +102,8 @@ for (const [style, seed, flavor] of [
   ['acidtechno', 41],
   ['pop', 53],
   ['bigbeat', 67],
+  ['deathmetal', 89],
+  ['punk', 97, 'composed'],
   ['neuro', 71, 'composed'],
   ['techhouse', 79, 'composed'],
   ['boombap', 83, 'composed']

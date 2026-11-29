@@ -22,7 +22,11 @@ import {
 } from './controller.js';
 import { liveRenderSettings } from './settings-panel.js';
 
-export function ctlRenderSettings(b, chSel) {
+/**
+ * The controller keyboard's settings into b: part 'keyboard' (the keyboard and its keys), 'solo' (the solo and
+ * mod wheel), 'map' (learning its knobs, faders, buttons and pads), or all of them.
+ */
+export function ctlRenderSettings(b, chSel, part) {
   const c = LV.ctl,
     ins = MIDI.access ? [...MIDI.access.inputs.values()].filter(i => i !== MIDI.inp) : [],
     p = ctlPreset();
@@ -45,12 +49,11 @@ export function ctlRenderSettings(b, chSel) {
         ...opts.map(([v, l]) => el('option', { value: v, selected: String(val) === String(v) }, l))
       )
     );
-  b.append(
-    el('h4', {}, 'Controller keyboard (USB)'),
+  const kb = [
     el(
       'p',
       { class: 'hint' },
-      'Plug a MIDI keyboard into the computer as well as the MC-707. Like the Quasimidi Raven: the lowest octave mutes the 8 tracks (the 4 keys above them are Unmute all, Fill, Build → Drop and Break), the next octave changes the key of every melodic part (drums never change), and every key above plays a live solo on one MC-707 track. The mod wheel opens the filter and the pitch wheel bends the solo. Mute and key options are shared with Raven mode above.'
+      'Plug a MIDI keyboard into the computer as well as the MC-707. Like the Quasimidi Raven, its lowest octave mutes the 8 tracks (with Unmute all, Fill, Build → Drop and Break above them), the next octave changes the key, and every key above plays a solo. The mod wheel opens the filter and the pitch wheel bends the solo.'
     ),
     el(
       'div',
@@ -117,7 +120,9 @@ export function ctlRenderSettings(b, chSel) {
       sel('ctlZones', 'Keyboard layout', c.zones, CTL_ZONES, v => {
         c.zones = v;
       })
-    ),
+    )
+  ];
+  const solo = [
     el(
       'div',
       { class: 'lvrow' },
@@ -186,7 +191,10 @@ export function ctlRenderSettings(b, chSel) {
         }
       )
     )
-  );
+  ];
+  if (part !== 'solo' && part !== 'map') b.append(...kb);
+  if (!part || part === 'solo') b.append(...solo);
+  if (part && part !== 'map') return;
   const rows = ctlTargets(),
     tbl = el('div', { class: 'ctlMap' });
   rows.forEach(([id, name, fn]) => {
@@ -231,16 +239,20 @@ export function ctlRenderSettings(b, chSel) {
       )
     );
   });
-  const det = el(
-    'details',
-    {
-      open: !!CTL.learn || !!CTL.openMap,
-      ontoggle: e => {
-        CTL.openMap = e.target.open;
-      }
-    },
-    el('summary', {}, 'Knobs, faders, buttons and pads (' + Object.keys(c.map).length + ' set)')
-  );
+  /* in Live Settings' Knobs part the table shows open; anywhere else it folds away */
+  const det =
+    part === 'map'
+      ? el('div', {})
+      : el(
+          'details',
+          {
+            open: !!CTL.learn || !!CTL.openMap,
+            ontoggle: e => {
+              CTL.openMap = e.target.open;
+            }
+          },
+          el('summary', {}, 'Knobs, faders, buttons and pads (' + Object.keys(c.map).length + ' set)')
+        );
   b.append(det);
   det.append(
     el(

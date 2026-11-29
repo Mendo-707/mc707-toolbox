@@ -3,6 +3,7 @@
 //
 // Reads: S, LV, TR, REC, MIDI, AU, PCLAST, CLIPPIN, AUTOLAST, CTL.
 // Calls up the layers through hooks (core/hooks.js).
+import { lvSceneClip } from './scene-clips.js';
 import { lvHumApply } from './humanize-ui.js';
 import { lvMoodApply } from './mood-ui.js';
 import { clamp, toast } from '../core/dom.js';
@@ -14,7 +15,7 @@ import { kitTrack, poolOf, slotOf, toneTracksAll, trackOf, tracksFor, tracksOf }
 import { patIndex, subTick } from '../core/song-model.js';
 import { AU, ensureAudio } from '../services/synth.js';
 import { MIDI, sendMidi } from '../services/midi.js';
-import { REC, TICKER, TR, emitNote, sched, stopAll, stopPlay } from '../services/transport.js';
+import { REC, TICKER, TR, emitNote, sched, stopAll, stopPlay, swingWarp } from '../services/transport.js';
 import { CLIPPIN, PCLAST, autoClipReset, clipFor, cmFix, patType, sendClip } from '../services/clip-switch.js';
 import { hashStr } from '../core/random.js';
 import { AUTOLAST, sendTrackCCs } from '../services/mc-controls.js';
@@ -199,6 +200,12 @@ export function lvCellClip(t, cell, time) {
   if (!devOn(t) || lvUserOwns(t)) return;
   const n = cmFix()[t].n;
   let k = cell ? cell.clip : null;
+  /* a Live template project's clips: the scene's kind picks the clip, unless the cell has its own */
+  if (k == null && cell)
+    k = lvSceneClip(
+      LV.scenes.find(s => s.cells[t] === cell),
+      t
+    );
   if (k === 'random') {
     const cur = PCLAST[t];
     k = n > 1 ? Math.floor(Math.random() * n) : null;
@@ -618,6 +625,8 @@ function lvVarExtra(t, v, vt, local, L, nt, td, g, o = t) {
   else if (vt === 'open' && local === L - 4) emitNote(o, 5, clamp(92 * g, 1, 127), nt, 2 * td);
   else if (vt === 'kickx' && slotOf(t) === 0 && local === L - 6) emitNote(o, 0, clamp(104 * g, 1, 127), nt, td);
 }
+/* a build's parts (a library build, or a composed set's Build and Riser) play straight */
+const lvStraight = f => f.pool === 'build' || (f.composed && /^(Build|Riser)\b/.test(f.name));
 export function liveTick(tick, nt, td) {
   lvLaterTick(tick, nt, td);
   lvFadeTick(tick, nt);
@@ -697,7 +706,10 @@ export function liveTick(tick, nt, td) {
       seg = fl.len >= 32 ? (u < 0.5 ? 8 : u < 0.75 ? 4 : 2) : u < 0.5 ? 4 : 2;
     fft = fl.start - seg + ((((tick - fl.start) % seg) + seg) % seg);
   }
-  if (fl && (fl.kind === 'roll' || fl.kind === 'drop')) lvRollTick(fl, tick, nt, td);
+  /* builds and rolls play straight: swing would turn a 32nd roll into long-long-short-short, which sounds
+     like it stumbles just as it speeds up (the groove around them still swings) */
+  const ntS = nt - swingWarp(tick, td).off;
+  if (fl && (fl.kind === 'roll' || fl.kind === 'drop')) lvRollTick(fl, tick, ntS, td);
   /* Gate chop plays the loop only on the gate's 16ths, cut short; Half-time plays it at half speed */
   const fk = fl && fl.loop ? fl.kind : '',
     fr = fl ? tick - fl.start : 0;
@@ -719,7 +731,7 @@ export function liveTick(tick, nt, td) {
         L = f.bars * 32,
         evs = patIndex(f).get((tick - LV.bov.start + LV.bov.off) % L);
       if (evs) {
-        for (const n of evs) emitNote(lvBT(), n.n, n.v, nt + subTick(n) * (TR.subTd || td), n.l * 2 * td);
+        for (const n of evs) emitNote(lvBT(), n.n, n.v, ntS + subTick(n) * td, n.l * 2 * td);
         LV.pulse[lvBT()] = { time: nt, v: 1 };
       }
       continue;
@@ -774,7 +786,8 @@ export function liveTick(tick, nt, td) {
         v.sh = shiftFor(v.f, LV.key);
         v.shK = LV.key;
       }
-      const conv = tone && v.f.key && lvModeFam(v.f.key.scale) !== LV.mode;
+      const conv = tone && v.f.key && lvModeFam(v.f.key.scale) !== LV.mode,
+        flat = lvStraight(v.f);
       for (const n of evs) {
         if (vt === 'thin' && local % 8 !== 0 && (local >> 1) % 3 === 1) continue;
         if (vt && lvXSkip(v, vt, local, L, n)) continue;
@@ -786,7 +799,7 @@ export function liveTick(tick, nt, td) {
           to,
           tone ? clamp(nn, 0, 127) : nn,
           clamp(n.v * g, 1, 127),
-          nt + subTick(n) * (TR.subTd || td),
+          flat ? ntS + subTick(n) * td : nt + subTick(n) * (TR.subTd || td),
           Math.min(n.l * 2 * td * durK, durMax)
         );
         if (slotOf(t) === 3) v._last = nn;

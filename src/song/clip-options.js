@@ -15,7 +15,7 @@ import { loopClip, playFrom } from './clip-ops.js';
 import { setGeom } from './layout.js';
 
 export function clipOptionsEl(c, p, isDrum) {
-  const clipOpt = el('details', { class: 'clipopt' }, el('summary', { class: 'btn sm' }, 'Clip options'));
+  const clipOpt = el('details', { class: 'clipopt' }, el('summary', { class: 'btn sm' }, 'Clip Options'));
   const panel = el('div', { class: 'clippanel' });
   const row = (label, ctl) => el('label', { class: 'cprow' }, el('span', {}, label), ctl);
   const muteBtn = el(

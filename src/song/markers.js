@@ -74,9 +74,9 @@ export function markerMenu(i) {
   const m = S.markers[i];
   return [
     { label: 'Rename', action: () => renameMarker(i) },
-    { label: 'Loop this section', action: () => loopSection(i) },
+    { label: 'Loop This Section', action: () => loopSection(i) },
     {
-      label: 'Tempo from here',
+      label: 'Tempo from Here',
       sub: [
         ...[0.5, 0.75, 1, 1.25, 1.5, 2].map(f => ({
           label: '×' + f + ' (' + Math.round(S.bpm * f) + ' BPM)',
@@ -108,7 +108,7 @@ export function markerMenu(i) {
           }
         },
         {
-          label: 'Same as the song tempo',
+          label: 'Same as the Song Tempo',
           disabled: !m.bpm,
           action: () => {
             pushUndo();
@@ -120,7 +120,7 @@ export function markerMenu(i) {
       ]
     },
     {
-      label: 'MC-707 scene change',
+      label: 'MC-707 Scene Change',
       sub: [
         {
           label: 'None',
@@ -160,10 +160,10 @@ export function markerMenu(i) {
         )
       }))
     },
-    { label: 'Transpose this section…', action: () => openXpose({ scope: 'section', section: i }) },
-    { label: 'Play from here', action: () => playFrom(m.bar) },
+    { label: 'Transpose This Section…', action: () => openXpose({ scope: 'section', section: i }) },
+    { label: 'Play from Here', action: () => playFrom(m.bar) },
     {
-      label: 'Move to playhead',
+      label: 'Move to Playhead',
       action: () => {
         pushUndo();
         m.bar = Math.floor(posBarNow());
@@ -174,7 +174,7 @@ export function markerMenu(i) {
     },
     '-',
     {
-      label: 'Delete marker',
+      label: 'Delete Marker',
       danger: true,
       action: () => {
         pushUndo();

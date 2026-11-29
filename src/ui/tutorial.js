@@ -373,7 +373,7 @@ export function tutorialOpen(at, page = 0) {
           ' and in the app. Start with Basic setup, then the mode you want to use.'
       ),
       card(setup, true),
-      el('h4', { class: 'tutSub' }, 'Each mode'),
+      el('h4', { class: 'tutSub' }, 'Each Mode'),
       el('div', { class: 'tutCards' }, ...modes.map(t => card(t)))
     );
   }

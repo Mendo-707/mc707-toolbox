@@ -105,7 +105,7 @@ test('Synth mode: strips, names, sound source, level, setup file and notes passe
   await page.locator('#synth select[aria-label="Where passed-through notes go"]').selectOption('own');
   /* mute, solo, reverb and panic */
   await page.evaluate('window.__out.length = 0');
-  await page.locator('#synth .syStrip').nth(3).locator('button', { hasText: /^S$/ }).click();
+  await page.locator('#synth .syStrip').nth(3).locator('button', { hasText: /^S$/i }).click();
   out = await page.evaluate('window.__out');
   assert.ok(
     out.some(b => b[0] === 0xb0 && b[1] === 7 && b[2] === 0),
@@ -115,10 +115,10 @@ test('Synth mode: strips, names, sound source, level, setup file and notes passe
     out.some(b => b[0] === 0xb3 && b[1] === 7 && b[2] === 90),
     'and keeps track 4 at its level'
   );
-  await page.locator('#synth .syStrip').nth(3).locator('button', { hasText: /^S$/ }).click();
-  await page.locator('#synth .syStrip').nth(0).locator('button', { hasText: /^M$/ }).click();
+  await page.locator('#synth .syStrip').nth(3).locator('button', { hasText: /^S$/i }).click();
+  await page.locator('#synth .syStrip').nth(0).locator('button', { hasText: /^M$/i }).click();
   assert.equal(await page.locator('#synth .syStrip.quiet').count(), 1, 'one muted strip');
-  await page.locator('#synth .syStrip').nth(0).locator('button', { hasText: /^M$/ }).click();
+  await page.locator('#synth .syStrip').nth(0).locator('button', { hasText: /^M$/i }).click();
   await page.evaluate('window.__out.length = 0');
   /* no reverb send: the MC-707's main effects only reach its MIX output */
   assert.equal(await page.locator('#synth .syStrip').nth(3).locator('input[type=range]').count(), 2, 'level and pan');

@@ -234,7 +234,7 @@ function render(ov) {
       el(
         'div',
         { class: 'cmHead' },
-        el('h3', {}, 'Track setup'),
+        el('h3', {}, 'Track Setup'),
         el('button', { class: 'btn sm on', onclick: () => ov.remove() }, 'Done')
       ),
       el(

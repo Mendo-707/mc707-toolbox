@@ -22,7 +22,7 @@ function rowSub(c, r) {
       action: () => edOp(p => fillRow(p, r.id, n))
     })),
     {
-      label: 'Euclidean rhythm',
+      label: 'Euclidean Rhythm',
       sub: [3, 4, 5, 6, 7, 9, 11].map(k => ({
         label: k + ' hits per bar',
         action: () => edOp(p => euclidRow(p, r.id, k))
@@ -30,7 +30,7 @@ function rowSub(c, r) {
     },
     '-',
     {
-      label: 'Randomize row',
+      label: 'Randomize Row',
       action: () =>
         edOp(p => {
           p.notes = p.notes.filter(n => n.n !== r.id);
@@ -40,7 +40,7 @@ function rowSub(c, r) {
         })
     },
     {
-      label: 'Clear row',
+      label: 'Clear Row',
       danger: true,
       action: () =>
         edOp(p => {
@@ -51,9 +51,9 @@ function rowSub(c, r) {
 }
 function patternSub() {
   return [
-    { label: 'Random variation', action: () => edOp(randomize) },
+    { label: 'Random Variation', action: () => edOp(randomize) },
     {
-      label: 'Humanize velocities',
+      label: 'Humanize Velocities',
       action: () =>
         edOp(p =>
           p.notes.forEach(n => {
@@ -62,7 +62,7 @@ function patternSub() {
         )
     },
     {
-      label: 'Quantize to 1/16',
+      label: 'Quantize To 1/16',
       action: () =>
         edOp(p =>
           p.notes.forEach(n => {
@@ -80,10 +80,10 @@ function patternSub() {
           })
         )
     },
-    { label: 'Shift left one step', action: () => edOp(p => shiftNotes(p, -1)) },
-    { label: 'Shift right one step', action: () => edOp(p => shiftNotes(p, 1)) },
+    { label: 'Shift Left One Step', action: () => edOp(p => shiftNotes(p, -1)) },
+    { label: 'Shift Right One Step', action: () => edOp(p => shiftNotes(p, 1)) },
     {
-      label: 'Double length',
+      label: 'Double Length',
       disabled: (curPat() || { bars: 8 }).bars >= 8,
       action: () =>
         edOp(p => {
@@ -95,7 +95,7 @@ function patternSub() {
     },
     '-',
     {
-      label: 'Clear whole pattern',
+      label: 'Clear Whole Pattern',
       danger: true,
       action: () =>
         edOp(p => {
@@ -133,7 +133,7 @@ function editorContext(e) {
     const tg = () => [...ED.selNotes];
     const cnt = ED.selNotes.size;
     items.push({
-      label: cnt > 1 ? 'Delete ' + cnt + ' notes' : 'Delete note',
+      label: cnt > 1 ? 'Delete ' + cnt + ' notes' : 'Delete Note',
       danger: true,
       action: () => {
         edOp(pp => {
@@ -236,7 +236,7 @@ function editorContext(e) {
         }))
       });
     items.push({
-      label: 'Select all in this row',
+      label: 'Select All in This Row',
       action: () => {
         ED.selNotes.clear();
         p.notes.filter(n => n.n === r.id).forEach(n => ED.selNotes.add(n));
@@ -246,7 +246,7 @@ function editorContext(e) {
   } else {
     const sn = ED.mode === 'steps' ? 1 : ED.snap;
     items.push({
-      label: 'Add note here',
+      label: 'Add Note Here',
       action: () => {
         const s = clamp(Math.floor(pos / sn) * sn, 0, g.N - sn);
         edOp(pp => {
@@ -265,8 +265,8 @@ function editorContext(e) {
         label: 'Chord here (' + r.label + ')',
         sub: CHORDS.map(([nm, iv]) => ({ label: nm, action: () => stamp(iv) })).concat([
           '-',
-          { label: 'Triad in key', action: () => stamp(diatonic(p, r.id, 3)) },
-          { label: 'Seventh in key', action: () => stamp(diatonic(p, r.id, 4)) }
+          { label: 'Triad in Key', action: () => stamp(diatonic(p, r.id, 3)) },
+          { label: 'Seventh in Key', action: () => stamp(diatonic(p, r.id, 4)) }
         ])
       });
     }
@@ -274,14 +274,14 @@ function editorContext(e) {
   items.push(
     '-',
     {
-      label: 'Select all',
+      label: 'Select All',
       action: () => {
         p.notes.forEach(n => ED.selNotes.add(n));
         drawEditor();
       }
     },
     {
-      label: 'Copy selected notes',
+      label: 'Copy Selected Notes',
       disabled: !ED.selNotes.size,
       action: () => {
         const t2 = [...ED.selNotes];
@@ -291,7 +291,7 @@ function editorContext(e) {
       }
     },
     {
-      label: 'Paste notes here',
+      label: 'Paste Notes Here',
       disabled: !ED.noteClip || ED.noteClip.type !== p.type,
       action: () =>
         edOp(pp => {
@@ -304,7 +304,7 @@ function editorContext(e) {
     },
     '-',
     { label: 'This row (' + r.label + ')', sub: rowSub(c, r) },
-    { label: 'Whole pattern', sub: patternSub() }
+    { label: 'Whole Pattern', sub: patternSub() }
   );
   showMenu(e.clientX, e.clientY, items);
 }
@@ -328,7 +328,7 @@ function velContext(e) {
   const all = f => edOp(p => p.notes.forEach(f));
   showMenu(e.clientX, e.clientY, [
     {
-      label: 'Set all velocities',
+      label: 'Set All Velocities',
       sub: [40, 70, 100, 127].map(v => ({
         label: String(v),
         action: () =>
@@ -338,7 +338,7 @@ function velContext(e) {
       }))
     },
     {
-      label: 'Ramp up',
+      label: 'Ramp Up',
       action: () =>
         edOp(p => {
           const N = p.bars * 16;
@@ -348,7 +348,7 @@ function velContext(e) {
         })
     },
     {
-      label: 'Ramp down',
+      label: 'Ramp Down',
       action: () =>
         edOp(p => {
           const N = p.bars * 16;
@@ -358,7 +358,7 @@ function velContext(e) {
         })
     },
     {
-      label: 'Accent every beat',
+      label: 'Accent Every Beat',
       action: () =>
         all(n => {
           n.v = n.s % 4 === 0 ? 120 : 85;

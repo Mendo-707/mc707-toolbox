@@ -327,7 +327,7 @@ export async function fillTonesOpen() {
       });
     const n = DEVS[DEV].tracks.reduce((a, t) => a + plan[t].filter(c => c.on).length, 0);
     box.replaceChildren(
-      el('h3', {}, 'Fill tones'),
+      el('h3', {}, 'Fill Tones'),
       el(
         'p',
         { class: 'hint' },
@@ -535,7 +535,7 @@ function poolsOpen(gid, after) {
     const list = poolOf(gid, role),
       edited = !!(pools()[gid] && pools()[gid][role]);
     box.replaceChildren(
-      el('h3', {}, 'Tone pools'),
+      el('h3', {}, 'Tone Pools'),
       el(
         'p',
         { class: 'hint' },

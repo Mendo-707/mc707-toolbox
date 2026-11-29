@@ -1,0 +1,454 @@
+/* Live Settings (live/settings-page.js): a page of its own over Live Mode, its parts down the side and
+   each part's settings in cards. The Keyboards and Raven part sets the MC-707 and a USB keyboard side by
+   side, then what their keys do; the Live Template part (ui/live-template.js) shows each track's clips.
+   Built like the genre picker (genre-picker.css). Loaded after it, before surfaces.css. */
+.lsOv {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: radial-gradient(1200px 600px at 50% 30%, rgb(0 0 0 / 35%), transparent), rgb(0 0 0 / 62%);
+  backdrop-filter: blur(3px);
+  animation: lsIn 0.16s ease-out;
+}
+.lsOv[hidden] {
+  display: none;
+}
+@keyframes lsIn {
+  from {
+    opacity: 0;
+  }
+}
+.lsBox {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  width: min(1120px, 96vw);
+  height: min(760px, 92vh);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 55%);
+  animation: lsUp 0.2s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+@keyframes lsUp {
+  from {
+    transform: translateY(10px) scale(0.985);
+  }
+}
+/* the parts, down the side */
+.lsNav {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 22px 12px;
+  background:
+    radial-gradient(260px 200px at 0% 0%, color-mix(in srgb, #ff5f45 18%, transparent), transparent 70%),
+    radial-gradient(240px 220px at 20% 100%, color-mix(in srgb, #2ee6c8 10%, transparent), transparent 70%),
+    color-mix(in srgb, var(--ink) 4%, var(--panel));
+  border-right: 1px solid var(--surfLine, var(--line));
+}
+.lsBrand {
+  display: flex;
+  flex-direction: column;
+  padding: 0 10px 16px;
+  line-height: 1.05;
+}
+.lsBrand b {
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  background: linear-gradient(100deg, #ff5f45, #ff3d8b 55%, #ffb02e);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.lsBrand span {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.lsTab {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--ink) 78%, transparent);
+  cursor: pointer;
+  position: relative;
+}
+.lsTab i {
+  font-style: normal;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  flex: none;
+}
+.lsTab:hover {
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  color: var(--ink);
+}
+.lsTab.on {
+  color: var(--ink);
+  background: color-mix(in srgb, #ff5f45 14%, transparent);
+}
+.lsTab.on::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(#ff5f45, #ff3d8b);
+}
+.lsTab.on i {
+  background: linear-gradient(135deg, #ff5f45, #ff3d8b);
+  color: #fff;
+}
+.lsTab:focus-visible {
+  outline: 2px solid var(--hot, #ff5f45);
+  outline-offset: -2px;
+}
+/* the part showing */
+.lsMain {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.lsHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 26px 14px;
+  border-bottom: 1px solid var(--surfLine, var(--line));
+}
+.lsHead h2 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+}
+.lsHead p {
+  margin: 3px 0 0;
+  color: var(--mute);
+  font-size: 13px;
+}
+.lsPane {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 18px 26px 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#lvSetBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#lvSetBody:empty {
+  display: none;
+}
+.lsCard {
+  border: 1px solid var(--surfLine, var(--line));
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: color-mix(in srgb, var(--ink) 2.5%, transparent);
+}
+.lsCard > h4 {
+  margin: 0 0 2px;
+  font-size: 15px;
+  font-weight: 750;
+}
+.lsCard > .hint {
+  margin: 0 0 8px;
+}
+.lsPane .lvPlayOpts {
+  margin: 6px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 0 28px;
+}
+/* each choice a row: its name, then its control at the end */
+.lsPane .lvPlayOpts > .lvf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 46px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--surfLine, var(--line));
+  font-weight: 600;
+}
+.lsPane .lvPlayOpts > .lvf:has(input[type='checkbox']) {
+  justify-content: flex-start;
+}
+.lsPane .lvPlayOpts select {
+  min-width: 170px;
+}
+.lsSub {
+  margin: 6px 0 -4px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+/* Keyboards and Raven: the two keyboards side by side, then what the keys do */
+.lsPane .rvWrap {
+  margin: 0;
+  border-radius: 14px;
+  border-color: var(--surfLine, var(--line));
+  background:
+    radial-gradient(420px 140px at 100% 0%, color-mix(in srgb, #2e9e6a 14%, transparent), transparent 70%),
+    color-mix(in srgb, var(--ink) 2.5%, transparent);
+}
+.lsPane .rvWrap.off {
+  background: color-mix(in srgb, var(--ink) 2.5%, transparent);
+}
+.lsCols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.lsCols > * {
+  min-width: 0;
+}
+.lsPane select {
+  max-width: 100%;
+}
+.lsCols .rvMaps > .gf {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.lsCols.three {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+}
+.lsCols.off {
+  opacity: 0.5;
+}
+.lsCols .rvMaps {
+  margin: 0;
+  flex-direction: column;
+  gap: 12px;
+}
+.lsCols .rvCard {
+  border-radius: 12px;
+  border-color: var(--surfLine, var(--line));
+  background: color-mix(in srgb, var(--ink) 2.5%, transparent);
+  padding: 12px 14px;
+}
+.lsCols .rvCard > b {
+  font-size: 14px;
+}
+.lsCols .ctlKb {
+  max-width: 100%;
+  overflow-x: auto;
+}
+/* MC-707 Pads: two rows of 8, as on the MC-707 */
+.lvPadGrid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+}
+.lvPadRow {
+  grid-column: 1 / -1;
+  margin: 4px 0 -2px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.lvPadCfg {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--surfLine, var(--line));
+  background: color-mix(in srgb, var(--ink) 4%, transparent);
+  min-width: 0;
+}
+.lvPadCfg.low {
+  background: color-mix(in srgb, #ff5f45 7%, transparent);
+}
+.lvPadCfg b {
+  font-size: 12.5px;
+}
+.lvPadCfg small {
+  color: var(--mute);
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lvPadCfg select {
+  width: 100%;
+  min-width: 0;
+}
+@media (max-width: 1500px) {
+  .lvPadGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* Live Template: the clips, a row per track */
+.ltGrid {
+  display: grid;
+  grid-template-columns: minmax(120px, 0.9fr) repeat(var(--n, 4), minmax(0, 1fr));
+  gap: 6px 8px;
+  align-items: center;
+}
+.ltSlot {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--mute);
+  padding: 0 2px;
+}
+.ltTrk {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ltTrk b {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-size: 11px;
+  background: color-mix(in srgb, #4da3ff 22%, transparent);
+  flex: none;
+}
+.ltTrk.d b {
+  background: color-mix(in srgb, #ff5f45 26%, transparent);
+}
+.ltSnd {
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent);
+  border: 1px solid var(--surfLine, var(--line));
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ltSnd.none {
+  background: none;
+  border-style: dashed;
+  color: var(--mute);
+}
+.ltSnd.none:empty {
+  border: 0;
+}
+.ltBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.ltBar h4 {
+  margin: 0;
+  font-size: 15px;
+}
+.ltHero {
+  background:
+    radial-gradient(420px 160px at 100% 0%, color-mix(in srgb, #ffb02e 16%, transparent), transparent 70%),
+    color-mix(in srgb, var(--ink) 2.5%, transparent);
+}
+.ltGrid + .hint {
+  margin: 12px 0 0;
+}
+.ltOn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 13px;
+  background: color-mix(in srgb, #2e9e6a 14%, transparent);
+}
+.ltOn span {
+  flex: 1;
+}
+.ltGo {
+  display: flex;
+  justify-content: flex-end;
+}
+.ltGo .btn.big {
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.lpTpl {
+  margin-right: auto;
+}
+@media (max-width: 760px) {
+  .lvPadGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lsBox {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 94vh;
+  }
+  .lsNav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 10px;
+    border-right: 0;
+    border-bottom: 1px solid var(--surfLine, var(--line));
+  }
+  .lsBrand {
+    display: none;
+  }
+  .lsTab {
+    white-space: nowrap;
+  }
+  .lsTab.on::before {
+    display: none;
+  }
+  .lsHead,
+  .lsPane {
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lsOv,
+  .lsBox {
+    animation: none;
+  }
+}

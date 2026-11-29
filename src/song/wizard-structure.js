@@ -184,7 +184,7 @@ export function wizStep3(b) {
   );
   b.append(ed);
   /* feel */
-  const feel = el('div', { class: 'wcard', style: 'margin-top:12px' }, el('h3', {}, 'Feel and detail'));
+  const feel = el('div', { class: 'wcard', style: 'margin-top:12px' }, el('h3', {}, 'Feel and Detail'));
   const cx = el('div', { class: 'row' });
   [
     [1, 'Simple', 'Fewer layers and only the fills that lead into bigger sections.'],
@@ -387,7 +387,7 @@ export function wizStep3(b) {
         )
       );
   b.append(el('div', { class: 'wcard', style: 'margin-top:12px' }, el('h3', {}, 'Layers'), lay));
-  const mode = el('div', { class: 'wcard', style: 'margin-top:12px' }, el('h3', {}, 'Where to put it'));
+  const mode = el('div', { class: 'wcard', style: 'margin-top:12px' }, el('h3', {}, 'Where to Put It'));
   [
     ['replace', 'Replace the current song', 'Starts fresh and sets tempo, swing, key, track names and levels.'],
     [

@@ -43,21 +43,26 @@ export const SHORT = {
 };
 const GENRE_WORDS = { dnb: 'dnb d&b', hiphop: 'hiphop hip hop rap' };
 export const GENRE_LABELS = {
-  dnb: 'Drum and bass',
-  hiphop: 'Hip hop',
+  dnb: 'Drum and Bass',
+  hiphop: 'Hip Hop',
   house: 'House',
   techno: 'Techno',
-  garage: 'UK garage',
+  garage: 'UK Garage',
   dubstep: 'Dubstep',
   trance: 'Trance',
-  electro: 'Electro and breaks',
-  funk: 'Funk and disco',
-  reggae: 'Reggae and dub',
-  latin: 'Latin and afro',
+  electro: 'Electro and Breaks',
+  funk: 'Funk and Disco',
+  reggae: 'Reggae and Dub',
+  latin: 'Latin and Afro',
   synth: 'Synthwave',
-  pop: 'Pop and indie',
-  ambient: 'Ambient and cinematic',
-  bigbeat: 'Big beat'
+  pop: 'Pop and Indie',
+  ambient: 'Ambient and Cinematic',
+  bigbeat: 'Big Beat',
+  deathmetal: 'Death Metal',
+  thrash: 'Thrash',
+  punk: 'Punk',
+  hardcore: 'Hardcore',
+  powerviolence: 'Powerviolence'
 };
 const GENRE_ORDER = Object.keys(GENRE_LABELS);
 Object.keys(GENRE_LABELS).forEach(g => {

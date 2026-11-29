@@ -229,7 +229,7 @@ export function liveRenderLanes(b0, force) {
                       ? ' (held back by the energy level)'
                       : '')
           },
-          label && !isFill ? el('span', { class: 'lvLab' }, label) : label
+          label && !isFill ? el('span', { class: 'lvRun' }, label) : label
         )
       );
       prevId = id;
@@ -237,7 +237,7 @@ export function liveRenderLanes(b0, force) {
     /* a name runs on only as far as the next named cell */
     const named = [...row.children].filter(c => c.textContent);
     named.forEach((c, i) => {
-      const lab = c.querySelector('.lvLab'),
+      const lab = c.querySelector('.lvRun'),
         next = named[i + 1];
       if (lab && next)
         lab.style.maxWidth = Math.max(0, parseFloat(next.style.left) - parseFloat(c.style.left) - 12) + 'px';

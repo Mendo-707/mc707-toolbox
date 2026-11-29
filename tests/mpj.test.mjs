@@ -131,7 +131,7 @@ test('MC-707 project file: read, shown, clips into Scene Mode, samples as WAV', 
   assert.match(text, /MC-707 project: Test Song/);
   assert.match(text, /95 BPM · 2 clips with notes · 1 sample/);
   assert.match(text, /Looper track/);
-  assert.match(text, /Looper recordings\s*▶\s*Track 5 · clip 2/);
+  assert.match(text, /Looper recordings\s*▶\s*Track 5 · clip 2/i);
   assert.equal(
     await page.locator('#mpjOv .mpjScn').count(),
     18,

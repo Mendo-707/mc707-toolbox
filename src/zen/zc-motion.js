@@ -345,7 +345,7 @@ export function motionTestOpen() {
     el(
       'div',
       { class: 'ptBox mtBox' },
-      el('h3', {}, 'Motion test: find which knob lane changes what'),
+      el('h3', {}, 'Motion Test: Find Which Knob Lane Changes What'),
       el(
         'p',
         { class: 'hint' },

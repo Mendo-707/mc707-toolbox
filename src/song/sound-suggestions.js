@@ -258,16 +258,55 @@ const SND_S = {
     lead: ['B-197 AX Cello Solo'],
     pluck: ['B-193 AX Pizzicato']
   },
-  punk: { chords: ['E-133 Grungeroni', 'E-131 R&R Chunk'] }
+  deathmetal: {
+    drums: 'Tight, punchy metal kit: a clicky double kick, a cracking snare, crash and china',
+    bass: ['B-144 Pick Bass 1', 'B-133 Dist Bass', 'B-145 Pick Bass 2'],
+    chords: ['E-848 Metal 5150', 'B-357 Dist Gtr 1', 'E-134 Black Widow'],
+    pad: ['B-428 AX Choir 1', 'E-272 Dark Vox'],
+    lead: ['B-368 Metal Lead', 'E-681 Searing Lead'],
+    pluck: ['B-362 Dist Gtr 2', 'B-365 Oct Searing Gtr']
+  },
+  thrash: {
+    drums: 'Bright rock kit: a tight kick, a loud snare, open hats and a crash',
+    bass: ['B-144 Pick Bass 1', 'B-145 Pick Bass 2', 'B-133 Dist Bass'],
+    chords: ['B-367 MS1959 I', 'B-357 Dist Gtr 1', 'E-125 Power Trip'],
+    pad: ['B-186 Strings 1', 'B-428 AX Choir 1'],
+    lead: ['B-358 Searing Gtr 1', 'E-839 Crying Solo'],
+    pluck: ['B-362 Dist Gtr 2', 'E-847 Blue Mutes']
+  },
+  punk: {
+    drums: 'Loose room kit: a big snare, trashy crashes and hats',
+    bass: ['B-144 Pick Bass 1', 'E-137 Pick Bass', 'B-140 Finger E Bs 1'],
+    chords: ['E-682 Punker', 'E-131 R&R Chunk', 'E-133 Grungeroni'],
+    pad: ['E-547 Rocker Org', 'B-428 AX Choir 1'],
+    lead: ['E-126 Crunch Split', 'B-364 Fuzz Lead'],
+    pluck: ['E-841 Strum Distrt', 'E-123 Muted Gtr']
+  },
+  hardcore: {
+    drums: 'Heavy room kit: a punchy kick for the breakdowns, a cracking snare and a china',
+    bass: ['B-145 Pick Bass 2', 'B-133 Dist Bass'],
+    chords: ['E-134 Black Widow', 'E-422 Grindstone', 'E-848 Metal 5150'],
+    pad: ['B-429 AX Choir 2', 'E-272 Dark Vox'],
+    lead: ['E-681 Searing Lead', 'B-364 Fuzz Lead'],
+    pluck: ['E-847 Blue Mutes', 'B-362 Dist Gtr 2']
+  },
+  powerviolence: {
+    drums: 'Raw, loud kit: a flat snare for the blasts and a washy crash',
+    bass: ['B-133 Dist Bass', 'B-137 Dist Atk Bs', 'B-100 TB Dist Bass'],
+    chords: ['E-422 Grindstone', 'E-134 Black Widow', 'E-418 Feed Me!'],
+    pad: ['E-272 Dark Vox', 'D-196 Horror Pad'],
+    lead: ['E-418 Feed Me!', 'B-368 Metal Lead'],
+    pluck: ['B-362 Dist Gtr 2', 'B-372 Guitar Rip']
+  }
 };
 /* the families' names, for Fill tones' genre list */
 const FAM_LABEL = {
-  dnb: 'Drum & bass',
-  hiphop: 'Hip hop',
+  dnb: 'Drum & Bass',
+  hiphop: 'Hip Hop',
   house: 'House',
   techno: 'Techno',
-  garage: 'UK garage',
-  bigbeat: 'Big beat',
+  garage: 'UK Garage',
+  bigbeat: 'Big Beat',
   dubstep: 'Dubstep',
   trance: 'Trance',
   electro: 'Electro',
@@ -277,7 +316,12 @@ const FAM_LABEL = {
   synth: 'Synthwave and 80s',
   pop: 'Pop',
   ambient: 'Ambient',
-  rock: 'Rock'
+  rock: 'Rock',
+  deathmetal: 'Death Metal',
+  thrash: 'Thrash',
+  punk: 'Punk',
+  hardcore: 'Hardcore',
+  powerviolence: 'Powerviolence'
 };
 /**
  * Every genre with factory tone suggestions, for Fill tones: the families, then the styles that have
@@ -341,7 +385,7 @@ export function soundCard(st) {
   return el(
     'div',
     { class: 'wcard' },
-    el('h3', {}, is101 ? 'Sounds to try' : 'MC-707 sounds to try'),
+    el('h3', {}, is101 ? 'Sounds to Try' : 'MC-707 Sounds to Try'),
     el(
       'p',
       { class: 'hint' },
