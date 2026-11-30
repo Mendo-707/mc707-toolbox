@@ -2,6 +2,16 @@
 
 Every release of MC707 / 101 Toolbox (called MC-707 Toolbox before 1.7), newest first.
 
+## New in 2.1
+
+- **2.1.0: Sound design makeover**:
+  - **ZenCore editor**: a cleaner one-look design that follows the light theme, searchable pickers that play each PCM wave and drum instrument, **A/B** to compare, **🎲 Randomize** (this page, this partial or the whole tone, by as much as you choose), and sliders that show how far an LFO or envelope swings them. The filter curve has frequency and level marks, the Partials page draws each partial's key and velocity zones to drag, a drum kit's first page shows its pads, and the keyboard has octave buttons, Hold and the computer-keyboard letters on its keys.
+  - **Slime Lab**: the knobs move every partial by the same amount (so the differences between them stay), Shape turns smoothly, and a wheel or arrow-key run is one undo step. New: **Auto-play** (hear each change), **Phrase**, knob locks and **🎲 Surprise me**, **★ takes** kept between visits, **Recent changes** to go back to, and variations that change only what you'd hear, say what they do and can be blended with where they grew from. It now uses the app's look and follows the light theme.
+  - **Sound browser**: a panel for the sound you load, with its picture and character (Bright, Body, Shape, Motion, Space), **Feel** filters, **≈ Sounds like this**, **🎲 Random**, search that forgives typos, **Back to** the sound you had, and category counts that follow your search.
+  - **Pattern Builder**: drums follow your setup, or pick one for the pattern: 3 tracks, 1 full kit or 3 full kits.
+  - **Heavy genres**: guitar and bass now sit in the key's own tuning (C#, C and D tuned down below E), ringing chords are power chords with the third on top, the crash version of a beat keeps its cymbal, and cymbals and double kick have real dynamics.
+  - **Fixes**: a new tone in the editor plays a saw rather than a silent wave, and the Slime Lab's scope no longer goes flat after a note.
+
 ## New in 2.0
 
 - **2.0.0: Pattern Builder, heavy genres and a new look**:
