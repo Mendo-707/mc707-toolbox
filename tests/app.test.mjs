@@ -241,11 +241,15 @@ test('MC-107 mode: 8 tracks on channels 1-8, an MC-101 on the cable, bank B writ
     const n = await page.evaluate(() => window.__out.length);
     await page.locator('.zcActs button', { hasText: /MC-\d{3} ▾/ }).click();
     await page.locator('.cmenu .cmi', { hasText: 'Send All' }).first().click();
-    for (let i = 0; i < 20 && !(await sysex(n)).length; i++) await page.waitForTimeout(250);
+    /* (a slow machine can take a while: up to 15 seconds) */
+    for (let i = 0; i < 60 && !(await sysex(n)).length; i++) await page.waitForTimeout(250);
     return sysex(n);
   };
   /* track 2 (bank A) is sent as to an MC-101 (model 0x5E) */
   await page.evaluate(() => window.__app.zen.open(1, 0));
+  /* the editor reads the clip first: send once that is over */
+  await page.locator('#zcStat').waitFor();
+  await idle();
   const two = await sendAll();
   assert.ok(two.length > 0 && two.every(b => b[6] === 0x5e), 'track 2 is sent, with the MC-101 model byte');
   await page.keyboard.press('Escape');
