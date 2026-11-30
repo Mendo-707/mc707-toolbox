@@ -130,3 +130,11 @@ test('Live template project: clips with sounds, the set’s scenes picking them,
   assert.equal(k[0], 1, 'the bass switched to its Peak clip (program change 1)');
   assert.deepEqual(errors, []);
 });
+
+test('Live Settings: the button at the top of Live Mode opens it', async () => {
+  const { page, errors } = await openLive();
+  assert.equal(await page.isVisible('#lvSetTop'), true);
+  await page.click('#lvSetTop');
+  assert.equal(await page.isVisible('#lvSettings'), true);
+  assert.deepEqual(errors, []);
+});

@@ -306,6 +306,19 @@ export function liveInit() {
       el('button', { class: 'btn sm', onclick: () => liveBpm(1), title: 'Faster' }, '+'),
       el('button', { class: 'btn sm', onclick: liveTap, title: 'Tap the tempo' }, 'Tap')
     ),
+    /* Live Settings in plain sight, at the end of the first row */
+    el(
+      'button',
+      {
+        class: 'btn lvSetTop',
+        id: 'lvSetTop',
+        title:
+          'Live Settings: playback, the MC-707 pads, keyboards and Raven mode, knobs, Loop Rec and the Live template',
+        onclick: () => liveSettingsOpen()
+      },
+      '⚙ Live Settings'
+    ),
+    el('span', { class: 'lvBreak', 'aria-hidden': 'true' }),
     el('span', { class: 'lvf' }, 'Swing', sw, el('b', { id: 'lvSwV', class: 'lvSwV' }, LV.swing + '%')),
     humanizeControl(),
     moodControl(),

@@ -4905,6 +4905,29 @@ input[type='number'] {
 .lvPad.queued.plan::after {
   opacity: 0.7;
 }
+
+/* Live Settings at the end of the top bar's first row; the rest goes on the second */
+.lvTop .lvSetTop {
+  margin-left: auto;
+  font-weight: 700;
+  border-color: color-mix(in srgb, var(--hot) 45%, var(--line));
+}
+.lvTop .lvSetTop:hover {
+  border-color: var(--hot);
+}
+.lvTop .lvBreak {
+  flex-basis: 100%;
+  height: 0;
+}
+/* narrower: no row of its own, it flows with the rest */
+@media (max-width: 1380px) {
+  .lvTop .lvBreak {
+    display: none;
+  }
+  .lvTop .lvSetTop {
+    margin-left: 0;
+  }
+}
 </style>
     <style>
 /* Live Mode colour themes: each #live[data-theme] sets the colour tokens; data-light marks the light themes. Loaded after live.css. */
@@ -26476,15 +26499,6 @@ html.os-darwin.native-menu #menubar .mproj {
         "div",
         { class: "cmHead" },
         el("h3", {}, "Your " + dn2 + " clips"),
-        el(
-          "button",
-          {
-            class: "btn sm on",
-            title: "Give every clip set up here a sound for its job, by genre, and send them to the " + dn2,
-            onclick: () => hooks.fillTones()
-          },
-          "♪ Fill tones…"
-        ),
         el("button", { class: "btn sm", onclick: clipMapClose }, "Done")
       ),
       el(
@@ -26577,6 +26591,15 @@ html.os-darwin.native-menu #menubar .mproj {
             onclick: () => hooks.zenOpen(CMAP.t, kk)
           },
           "Edit ZenCore"
+        ),
+        el(
+          "button",
+          {
+            class: "btn sm on",
+            title: "Give every clip set up here a sound for its job, by genre, and send them to the " + dn2,
+            onclick: () => hooks.fillTones()
+          },
+          "♪ Fill tones…"
         )
       ),
       el(
@@ -32971,7 +32994,7 @@ html.os-darwin.native-menu #menubar .mproj {
   document.addEventListener("fullscreenchange", syncFullBtn);
 
   // src/core/version.js
-  var VERSION = "2.1.0";
+  var VERSION = "2.1.1";
   var LINKS = {
     home: "https://github.com/Mendo-707/mc707-toolbox",
     releases: "https://github.com/Mendo-707/mc707-toolbox/releases",
@@ -75818,6 +75841,18 @@ html.os-darwin.native-menu #menubar .mproj {
         el("button", { class: "btn sm", onclick: () => liveBpm(1), title: "Faster" }, "+"),
         el("button", { class: "btn sm", onclick: liveTap, title: "Tap the tempo" }, "Tap")
       ),
+      /* Live Settings in plain sight, at the end of the first row */
+      el(
+        "button",
+        {
+          class: "btn lvSetTop",
+          id: "lvSetTop",
+          title: "Live Settings: playback, the MC-707 pads, keyboards and Raven mode, knobs, Loop Rec and the Live template",
+          onclick: () => liveSettingsOpen()
+        },
+        "⚙ Live Settings"
+      ),
+      el("span", { class: "lvBreak", "aria-hidden": "true" }),
       el("span", { class: "lvf" }, "Swing", sw, el("b", { id: "lvSwV", class: "lvSwV" }, LV.swing + "%")),
       humanizeControl(),
       moodControl(),
