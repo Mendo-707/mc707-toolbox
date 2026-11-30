@@ -198,6 +198,7 @@ function go(a) {
   } else if (a.startsWith('open:')) {
     const t = a.slice(5);
     if (DRUMS.includes(t)) ((PB.screen = 'drums'), (PB.drumTab = t));
+    else if (/^full/.test(t)) ((PB.screen = 'drums'), (PB.drumFocus = t));
     else ((PB.screen = 'tone'), (PB.type = t));
     keep();
     render();

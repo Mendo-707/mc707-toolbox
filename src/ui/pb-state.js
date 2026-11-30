@@ -10,7 +10,7 @@ import { kitTrack, toneTracksAll, trackOf } from '../core/tracks.js';
 import { PB_TYPES, pbType } from '../library/pb-params.js';
 import { pbStyle } from '../library/pb-styles.js';
 import { kickSteps, pbFullKit, pbGenerate, pbReroll, settingsFor } from '../library/pb-engine.js';
-import { DEV } from '../core/device.js';
+import { DEV, devOn } from '../core/device.js';
 
 const KEY = 'mc707-patbuilder';
 export const DRUMS = ['kit', 'hats', 'perc'];
@@ -222,9 +222,22 @@ export function trackFor(t) {
   }
   const ty = pbType(t),
     tr = trackOf(ty[3]);
-  if (tr >= 0 && S.tracks[tr].type === ty[2]) return tr;
-  return ty[2] === 'drum' ? Math.max(0, kitTrack()) : (toneTracksAll()[0] ?? 3);
+  if (tr >= 0 && S.tracks[tr].type === ty[2] && devOn(tr)) return tr;
+  if (ty[2] === 'drum') return Math.max(0, kitTrack());
+  /* a part this device has no track for shares the nearest one: the pad the chords' track, the arp the
+     lead's (the MC-101 has Bass, Chords and Lead) */
+  const near = { pad: 'chords', pluck: 'lead' }[t];
+  if (near) {
+    const n = trackOf(pbType(near)[3]);
+    if (n >= 0 && devOn(n) && S.tracks[n].type === 'tone') return n;
+  }
+  return toneTracksAll().find(x => devOn(x)) ?? toneTracksAll()[0] ?? 3;
 }
+/** True when a part has no track of its own on this device and shares another part's. */
+export const sharesTrack = t => {
+  const tr = trackOf(pbType(t)[3]);
+  return !/^full/.test(t) && !(tr >= 0 && devOn(tr) && S.tracks[tr].type === pbType(t)[2]);
+};
 export const colorOf = t => TRACK_COLORS[trackFor(t)] || '#ff5f45';
 /** Text on a part's colour: dark on the light colours (yellow, lime, amber), white on the rest. */
 export function inkOf(t) {

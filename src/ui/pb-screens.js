@@ -7,7 +7,7 @@
 import { el } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { DRUM_SETUPS, PB_CONTROLS, PB_TYPES, pbType } from '../library/pb-params.js';
-import { DEV } from '../core/device.js';
+import { DEV, devNum, devNm } from '../core/device.js';
 import { pbStyle } from '../library/pb-styles.js';
 import { PB_TOOLS, pbTool } from '../library/pb-engine.js';
 import {
@@ -15,6 +15,7 @@ import {
   PB,
   drumLayers,
   drumSetup,
+  sharesTrack,
   isDrum,
   applyXY,
   colorOf,
@@ -121,11 +122,23 @@ const TOOL_GROUPS = [
 ];
 const trackLabel = t => {
   const tr = trackFor(t);
-  return 'Track ' + (tr + 1) + ' · ' + S.tracks[tr].name;
+  return (sharesTrack(t) ? 'Shares ' : '') + 'Track ' + (devNum(tr) || tr + 1) + ' · ' + S.tracks[tr].name;
+};
+/* the drum parts the start screen offers, for the drum setup */
+const DRUM_CARDS = {
+  split: ['kit', 'hats', 'perc'],
+  one: ['full1'],
+  three: ['full1', 'full2', 'full3']
+};
+const DRUM_NOTE = {
+  split: 'Main Drums, Hi-Hats and Percussion on three tracks, open together one above the other',
+  one: 'The whole kit on one track: kick, snare, hats and percussion together',
+  three: 'A full kit on each drum track, open together one above the other: Live moves the beat between them'
 };
 
 /** The start: what would you like to make? */
 export function pickView(go) {
+  const setup = drumSetup();
   const card = ty =>
     el(
       'button',
@@ -137,8 +150,8 @@ export function pickView(go) {
         onclick: () => go('open:' + ty[0])
       },
       el('i', { class: 'pbMark', 'aria-hidden': 'true' }, ty[5]),
-      el('b', {}, ty[1]),
-      el('span', {}, ty[4]),
+      el('b', {}, ty[0] === 'full1' && drumSetup() === 'three' ? 'Kit 1 · Main' : ty[1]),
+      el('span', {}, ty[0] === 'full1' && drumSetup() === 'three' ? 'The main groove, kit and all' : ty[4]),
       el('small', {}, trackLabel(ty[0]) + (PB.pats[ty[0]] && PB.pats[ty[0]].length ? ' · in progress' : ''))
     );
   return el(
@@ -160,10 +173,45 @@ export function pickView(go) {
       'h3',
       { class: 'pbPickGroup' },
       'Drums',
-      el('small', {}, 'The three drum tracks open together, one above the other')
+      el(
+        'small',
+        {},
+        DEV === '101'
+          ? 'The MC-101 plays the whole kit on Track 1: kick, snare, hats and percussion together'
+          : DRUM_NOTE[setup]
+      ),
+      /* how to edit the drums: as three tracks, one full kit or three full kits (the song's setting to start) */
+      DEV === '101'
+        ? ''
+        : (() => {
+            const row = seg(['setup', 'Edit as', 'seg', DRUM_SETUPS.map(d => [d[0], d[1]]), 'split'], setup, v => {
+              PB.drumSetup = v;
+              keep();
+              go('redraw');
+            });
+            row.classList.add('pbPickSetup');
+            row.title = DRUM_SETUPS.map(d => d[1] + ': ' + d[2]).join('\n');
+            return row;
+          })()
     ),
-    el('div', { class: 'pbTypes drums' }, ...PB_TYPES.filter(x => x[2] === 'drum' && !x[6]).map(card)),
-    el('h3', { class: 'pbPickGroup' }, 'Tones', el('small', {}, 'Finish one, then fill out the band with the others')),
+    el('div', { class: 'pbTypes drums n' + DRUM_CARDS[setup].length }, ...DRUM_CARDS[setup].map(t => card(pbType(t)))),
+    el(
+      'h3',
+      { class: 'pbPickGroup' },
+      'Tones',
+      el(
+        'small',
+        {},
+        'Finish one, then fill out the band with the others' +
+          (PB_TYPES.some(x => x[2] === 'tone' && sharesTrack(x[0]))
+            ? ' (the ' +
+              devNm() +
+              ' has ' +
+              S.tracks.filter((x, i) => x.type === 'tone' && devNum(i)).length +
+              ' tone tracks, so some parts share one)'
+            : '')
+      )
+    ),
     el('div', { class: 'pbTypes' }, ...PB_TYPES.filter(x => x[2] === 'tone').map(card))
   );
 }

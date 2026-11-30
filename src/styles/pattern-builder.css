@@ -1284,3 +1284,20 @@
     );
   }
 }
+/* the start screen's drum setup: Edit as 3 tracks / 1 full kit / 3 full kits, at the end of the Drums line */
+.pbPickGroup:has(.pbPickSetup) {
+  align-items: center;
+}
+.pbPickGroup .pbPickSetup {
+  order: 2;
+  margin-left: 4px;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 600;
+}
+.pbPickGroup::after {
+  order: 1;
+}
+.pbTypes.drums.n1 {
+  grid-template-columns: minmax(0, 1fr);
+}

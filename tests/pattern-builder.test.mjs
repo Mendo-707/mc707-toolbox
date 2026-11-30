@@ -283,3 +283,45 @@ test('Pattern Builder drum setups: 3 tracks, 1 full kit or 3 full kits, each pla
   assert.deepEqual(await placed(), [0, 1, 2], 'three full kits on Drums 1, 2 and 3');
   assert.deepEqual(errors, []);
 });
+
+test('Pattern Builder start screen: edit drums as 3 tracks, 1 full kit or 3 full kits; the MC-101 has one kit and shares tone tracks', async () => {
+  {
+    const { page, errors } = await openApp();
+    await page.evaluate(() => {
+      localStorage.removeItem('mc707-patbuilder');
+      window.__app.pb.open();
+    });
+    const cards = () => page.locator('.pbTypes.drums .pbType').evaluateAll(b => b.map(x => x.dataset.type));
+    await page.locator('.pbPickSetup').waitFor();
+    assert.deepEqual(await cards(), ['kit', 'hats', 'perc']);
+    await page.locator('.pbPickSetup button', { hasText: '3 full kits' }).click();
+    assert.deepEqual(await cards(), ['full1', 'full2', 'full3']);
+    await page.locator('.pbPickSetup button', { hasText: '1 full kit' }).click();
+    assert.deepEqual(await cards(), ['full1']);
+    /* the card opens the drums screen on the full kit */
+    await page.locator('.pbType[data-type="full1"]').click();
+    await page.waitForSelector('.pbLayer[data-t=full1]', { timeout: 8000 });
+    assert.deepEqual(await page.$$eval('.pbLayer', x => x.map(e => e.dataset.t)), ['full1']);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+  {
+    const { page, errors } = await openApp({ storage: { 'mc-device': '101' } });
+    await page.evaluate(() => {
+      localStorage.removeItem('mc707-patbuilder');
+      window.__app.pb.open();
+    });
+    await page.locator('.pbTypes.drums .pbType').first().waitFor();
+    assert.equal(await page.locator('.pbPickSetup').count(), 0, 'no choice on the MC-101');
+    assert.deepEqual(await page.locator('.pbTypes.drums .pbType').evaluateAll(b => b.map(x => x.dataset.type)), [
+      'full1'
+    ]);
+    const label = t => page.locator(`.pbType[data-type="${t}"] small`).textContent();
+    assert.equal(await label('bass'), 'Track 2 · Bass');
+    assert.equal(await label('chords'), 'Track 3 · Chords');
+    assert.equal(await label('lead'), 'Track 4 · Lead');
+    assert.equal(await label('pad'), 'Shares Track 3 · Chords');
+    assert.equal(await label('pluck'), 'Shares Track 4 · Lead');
+    assert.deepEqual(errors, []);
+  }
+});
