@@ -55,6 +55,19 @@ test('Slime Lab: knobs, starting sounds, guide, variations, before, fine-tune an
   const snap = await page.evaluate(`JSON.stringify(${z}.ZE.snd.v)`);
   await page.locator('#labOv .lxKid').nth(3).click();
   await page.waitForFunction(s => JSON.stringify(window.__app.zen.ZE.snd.v) !== s, snap, { timeout: 8000 });
+  /* the blend at 0 is where they grew from, at 100 the variation again; all one undo step with the pick */
+  const u1 = await undoN();
+  const mix = v =>
+    page.locator('#labOv .lxMix input').evaluate((r, v) => {
+      r.value = v;
+      r.dispatchEvent(new Event('input', { bubbles: true }));
+      r.dispatchEvent(new Event('change', { bubbles: true }));
+    }, v);
+  await mix(0);
+  await page.waitForFunction(s => JSON.stringify(window.__app.zen.ZE.snd.v) === s, snap, { timeout: 8000 });
+  await mix(100);
+  await page.waitForFunction(s => JSON.stringify(window.__app.zen.ZE.snd.v) !== s, snap, { timeout: 8000 });
+  assert.equal(await undoN(), u1, 'the blend joins the pick’s undo step');
   await page.locator('#labOv .lxKid').first().click();
   await page.waitForFunction(s => JSON.stringify(window.__app.zen.ZE.snd.v) === s, snap, { timeout: 8000 });
 
@@ -126,5 +139,58 @@ test('Slime Lab: Save names the tone and keeps it in My sounds', async () => {
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('#labSave').count(), 0);
   assert.equal(await page.locator('#labOv').count(), 1);
+  assert.deepEqual(errors, []);
+});
+
+test('Slime Lab: locks and Surprise me, Keep, takes and recent changes, the QWERTY octave', async () => {
+  const { page, errors } = await openApp();
+  const z = 'window.__app.zen';
+  const v = k => page.evaluate(`${z}.ZE.snd.v[${JSON.stringify(k)}]`);
+  const undoN = () => page.evaluate(`${z}.ZE.undo.length`);
+  await page.evaluate(`${z}.open(3, 0)`);
+  await page.waitForTimeout(400);
+  await page.locator('#zcOv button', { hasText: 'Slime Lab' }).click();
+  await page.locator('#labOv').waitFor();
+  await page.evaluate(() => localStorage.removeItem('mc707-lab-takes'));
+
+  /* lock Space, then Surprise me: one undo step, and Space doesn't move */
+  const space0 = await v('PTL0.REV_SEND');
+  await page.locator('#labOv .lkKnob[data-id="space"]').hover();
+  await page.locator('#labOv .lkKnob[data-id="space"] .lkLock').click();
+  assert.equal(await page.locator('#labOv .lkLock.on').count(), 1);
+  const u0 = await undoN(),
+    c0 = await v('PTL0.CUTOFF');
+  await page.locator('#labOv .lxSurprise').click();
+  await page.waitForFunction(n => window.__app.zen.ZE.undo.length === n + 1, u0, { timeout: 8000 });
+  assert.equal(await v('PTL0.REV_SEND'), space0, 'a locked knob stays');
+  assert.notEqual(await v('PTL0.CUTOFF'), c0, 'Bright moved');
+
+  /* Keep…: a popover of genes; picking one keeps it open, Esc closes it (the lab stays) */
+  await page.locator('#labOv .lxKeepBtn').click();
+  await page.locator('#labOv .lxKeepPop .lxLock', { hasText: 'Filter' }).click();
+  assert.equal(await page.locator('#labOv .lxKeepPop:not([hidden])').count(), 1, 'stays open');
+  assert.match(await page.locator('#labOv .lxKeepBtn').textContent(), /Keeping 1/);
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#labOv').count(), 1, 'Esc closed only the popover');
+  assert.equal(await page.locator('#labOv .lxKeepPop:not([hidden])').count(), 0);
+
+  /* takes: keep one, change the tone, click the take to go back (one undo step) */
+  await page.locator('#labOv .lhStar').click();
+  await page.locator('#labOv .lhTake').waitFor({ timeout: 8000 });
+  const kept = await v('PTL0.CUTOFF');
+  await page.locator('#labOv .lxSurprise').click();
+  await page.waitForFunction(c => window.__app.zen.ZE.snd.v['PTL0.CUTOFF'] !== c, kept, { timeout: 8000 });
+  await page.locator('#labOv .lhPick').first().click();
+  await page.waitForFunction(c => window.__app.zen.ZE.snd.v['PTL0.CUTOFF'] === c, kept, { timeout: 8000 });
+  assert.ok(JSON.parse(await page.evaluate(() => localStorage.getItem('mc707-lab-takes'))).length === 1, 'kept');
+  /* recent changes list the surprises; the first one goes back to just after it */
+  await page.waitForFunction(() => document.querySelectorAll('#labOv .lhHist').length >= 3, null, { timeout: 8000 });
+
+  /* A to K play notes; P plays a phrase; none of it reaches the app behind */
+  await page.keyboard.press('a');
+  await page.keyboard.press('p');
+  await page.waitForTimeout(300);
+  assert.equal(await page.locator('#labOv').count(), 1);
+  await page.evaluate(() => localStorage.removeItem('mc707-lab-takes'));
   assert.deepEqual(errors, []);
 });

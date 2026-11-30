@@ -26,16 +26,30 @@ export const HV_GENRES = {
 /* which shared drum layers and tone parts each genre takes */
 const FAMILY = { deathmetal: 'metal', thrash: 'metal', powerviolence: 'metal', punk: 'punk', hardcore: 'punk' };
 const VEL = { X: 124, x: 104, g: 52 };
+/* how hard each lane is played against the snare: a drummer rides the cymbals under the backbeat, and
+   16th-note double kick sits a little under single kicks */
+const LANE_VEL = { h: 0.8, oh: 0.84, rd: 0.82, pc: 0.8, cr: 0.9, rim: 0.9 };
 
 /* lanes ('one bar' or 'bar 1|bar 2', padded to 16) -> notes over `bars` bars */
 function drums(lanes, bars) {
   const out = [];
   for (const k in lanes) {
     const parts = lanes[k].split('|').map(x => x.padEnd(16, '.').slice(0, 16));
-    for (let b = 0; b < bars; b++)
-      [...parts[b % parts.length]].forEach(
-        (ch, s) => VEL[ch] && out.push({ s: b * 16 + s, l: 1, n: LANE_KEY[k], v: VEL[ch] })
-      );
+    for (let b = 0; b < bars; b++) {
+      const bar = parts[b % parts.length],
+        roll = k === 'k' && /xxxx/.test(bar);
+      [...bar].forEach((ch, s) => {
+        if (!VEL[ch]) return;
+        /* the downbeats of a double-kick run stay strong, the notes between them a touch softer */
+        const f = (LANE_VEL[k] || 1) * (roll && ch === 'x' && s % 4 ? 0.9 : 1);
+        out.push({
+          s: b * 16 + s,
+          l: 1,
+          n: LANE_KEY[k],
+          v: Math.round(VEL[ch] * (ch === 'X' ? Math.max(f, 0.95) : f))
+        });
+      });
+    }
   }
   return out.sort((a, b) => a.s - b.s || a.n - b.n);
 }
@@ -89,12 +103,16 @@ function addDrums(g, nm, put) {
   for (const [name, L] of HV_KITS[g]) {
     const lively = busy(L);
     kit(name, L, { lively });
-    /* with a crash on the one */
-    kit(
-      name + ' crash',
-      { ...L, cr: 'X...............|' + (L.cr ? L.cr.split('|').pop() : '................') },
-      { lively }
-    );
+    /* with a crash on the one: the cymbal the beat keeps time on goes on, only its first hit becomes the crash */
+    const crash = { ...L };
+    const one = (v, at0) => {
+      const bars = (v || '').split('|').map(x => x.padEnd(16, '.'));
+      bars[0] = at0(bars[0]);
+      return bars.join('|');
+    };
+    crash.cr = one(L.cr, b => 'X' + b.slice(1));
+    for (const t of ['h', 'oh', 'rd', 'pc']) if (L[t]) crash[t] = one(L[t], b => '.' + b.slice(1));
+    kit(name + ' crash', crash, { lively });
     /* the last beat of the second bar turned into a run down the toms */
     const turn = drums(L, 2).filter(n => n.s < 28);
     [
@@ -170,18 +188,25 @@ function addTones(g, put, [prog, chords], keyName, root, major) {
       for (let b = 0; b < total; b += 16) fn(o, b, ...at(b));
       return o;
     };
-    /* the guitar's power chord and the bass's note for a riff note */
-    const gtr = pc => 40 + ((pc - 4 + 12) % 12),
-      bass = pc => 28 + ((pc - 4 + 12) % 12);
+    /* the guitar's power chord and the bass's note for a riff note. The key's root is the guitar's lowest
+       string, tuned to it as heavy bands do (C#, C and D below standard E; A and the rest on the low E string),
+       and the chords climb from there; the bass plays an octave under. */
+    const low = 36 + root,
+      gtr = pc => low + ((pc - root + 12) % 12),
+      bass = pc => gtr(pc) - 12;
     /* the harmony first: ringing chords (the leads are checked against the first chords of a progression) */
     put({
       ...base,
       name: 'Riff: Ringing chords' + tag,
       role: 'Chords',
       pool: 'chords',
+      /* the way a distorted guitar rings a chord: a power chord at the bottom, the third (if it has one) up
+         top as a tenth, where it stays clear instead of turning to mud */
       notes: perBar((o, b, pc, q) => {
-        const r = gtr(pc) + 12;
-        [0, ...LADDER[q].slice(1), 12].forEach((iv, i) => o.push({ s: b, l: 16, n: r + iv, v: i ? 92 : 104 }));
+        const r = gtr(pc);
+        [0, 7, 12, q === 'p' ? 19 : 12 + LADDER[q][1]].forEach((iv, i) =>
+          o.push({ s: b, l: 16, n: r + iv, v: i ? 94 : 106 })
+        );
       })
     });
     for (const [nm, cells] of HV_RIFFS[g]) {

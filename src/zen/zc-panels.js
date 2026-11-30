@@ -4,10 +4,11 @@
 // Reads: the sound through the editor's ctx.
 import { el } from '../core/dom.js';
 import { stepSeq } from './zc-stepseq.js';
-import { ctl, group } from './zc-widgets.js';
+import { ctl, group, valText } from './zc-widgets.js';
 import { envGraph, stepGraph } from './zc-env.js';
 import { filterCurve, lfoPreview, oscPreview } from './zc-preview.js';
 import { pk } from './zc-tone.js';
+import { zonesBox } from './zc-zones.js';
 
 const at = (ctx, blk, ids, o) =>
   ids.map(id => ctl(ctx, pk(blk, ['CMN', 'PMT', 'SCMN', 'SPMT', 'MFX'].includes(blk) ? null : ctx.part, id), o));
@@ -43,7 +44,7 @@ export function pageOsc(ctx) {
     el(
       'p',
       { class: 'hint' },
-      'Wave numbers are the MC-707’s own wave list. Change the number and play a note to hear it (Roland has not published the names).'
+      'Pick a wave from the list, or step through with ◀ ▶: each step plays a note so you hear it.'
     )
   );
   return el(
@@ -188,11 +189,51 @@ export function pageLfo(ctx) {
   );
 }
 
+/* which matrix controls show all four destinations */
+const ZE_OPEN = {};
 export function pageMatrix(ctx) {
+  ctx = { ...ctx, open: ZE_OPEN };
+  /* each control as a card: its source, then a row per destination (destination and amount side by
+     side), the unused ones folded under "+ Destination"; its summary in the heading */
   const rows = [1, 2, 3, 4].map(m => {
     const pre = 'MCTL' + m + '_',
-      c = id => ctl(ctx, pk('PTL', ctx.part, pre + id));
-    return group('Control ' + m, c('SRC'), ...[1, 2, 3, 4].flatMap(i => [c('DST' + i), c('SENS' + i)]));
+      K = id => pk('PTL', ctx.part, pre + id),
+      c = (id, label) => ctl(ctx, K(id), label ? { label } : {}),
+      txt = id => valText(ctx.kind, K(id), ctx.get(K(id))),
+      used = [1, 2, 3, 4].filter(i => ctx.get(K('DST' + i))),
+      show = ctx.open && ctx.open['m' + m] ? 4 : Math.max(1, used.length ? Math.max(...used) : 1);
+    const src = ctx.get(K('SRC'));
+    const sum = src
+      ? txt('SRC') +
+        (used.length ? ' → ' + used.map(i => txt('DST' + i) + ' ' + txt('SENS' + i)).join(', ') : ' → (no destination)')
+      : 'Off';
+    const g = group('Control ' + m + ' · ' + sum, c('SRC', 'Source'));
+    g.classList.add('zcMx');
+    for (let i = 1; i <= show; i++)
+      g.append(
+        el(
+          'div',
+          { class: 'zcMxRow' },
+          el('span', { class: 'zcMxN' }, String(i)),
+          c('DST' + i, 'Destination ' + i),
+          c('SENS' + i, 'Amount')
+        )
+      );
+    if (show < 4)
+      g.append(
+        el(
+          'button',
+          {
+            type: 'button',
+            class: 'btn sm zcMxMore',
+            onclick: () => {
+              ((ZE_OPEN['m' + m] = true), ctx.commit());
+            }
+          },
+          '+ Destination'
+        )
+      );
+    return g;
   });
   return el(
     'div',
@@ -226,6 +267,7 @@ export function pagePartials(ctx) {
   return el(
     'div',
     {},
+    group('Zones', el('div', { class: 'zcFull' }, zonesBox(ctx))),
     group('Mix', ...at(ctx, 'PMT', ['VEL_CTRL', 'PMT_LEVEL_CRV'])),
     el('div', { class: 'zcCols4' }, ...cols),
     group(
@@ -259,16 +301,90 @@ export function pagePartials(ctx) {
 }
 
 export function pageEq(ctx, blk = 'EQ', inst = ctx.part) {
-  const e = id => ctl(ctx, pk(blk, inst, id));
+  const e = id => ctl(ctx, pk(blk, inst, id)),
+    band = (name, ...kids) => el('div', { class: 'zcEqBand' }, el('b', {}, name), ...kids);
   return group(
     'EQ',
     e('SW'),
-    e('LO_FREQ'),
-    e('LO_GAIN'),
-    e('MID_FREQ'),
-    e('MID_GAIN'),
-    e('MID_Q'),
-    e('HI_FREQ'),
-    e('HI_GAIN')
+    el('div', { class: 'zcFull' }, eqCurve(ctx, blk, inst)),
+    el(
+      'div',
+      { class: 'zcFull zcEqBands' },
+      band('Low', e('LO_FREQ'), e('LO_GAIN')),
+      band('Mid', e('MID_FREQ'), e('MID_GAIN'), e('MID_Q')),
+      band('High', e('HI_FREQ'), e('HI_GAIN'))
+    )
   );
+}
+/* the EQ's curve: a low shelf, a mid peak and a high shelf, each band's point dragged sideways for its
+   frequency and up and down for its gain */
+function eqCurve(ctx, blk, inst) {
+  const W = 760,
+    H = 150,
+    K = id => pk(blk, inst, id),
+    NS = 'http://www.w3.org/2000/svg',
+    sv = (t, a = {}) => {
+      const x = document.createElementNS(NS, t);
+      for (const k in a) x.setAttribute(k, a[k]);
+      return x;
+    };
+  const fx = f => (Math.log10(f / 20) / Math.log10(16000 / 20)) * W,
+    xf = x => 20 * (16000 / 20) ** Math.max(0, Math.min(1, x / W)),
+    gy = g => H / 2 - (g / 24) * (H / 2 - 10),
+    yg = y => Math.max(-24, Math.min(24, ((H / 2 - y) / (H / 2 - 10)) * 24));
+  const dB = id => ctx.get(K(id)) / 10;
+  /* the response at f: shelves as smooth steps, the peak as a bell its Q wide */
+  const resp = f => {
+    const lo = dB('LO_GAIN') / (1 + (f / ctx.get(K('LO_FREQ'))) ** 2),
+      hi = dB('HI_GAIN') / (1 + (ctx.get(K('HI_FREQ')) / f) ** 2),
+      q = ctx.get(K('MID_Q')) / 10,
+      oc = Math.log2(f / ctx.get(K('MID_FREQ'))),
+      mid = dB('MID_GAIN') * Math.exp(-((oc * q) ** 2) * 1.4);
+    return ctx.get(K('SW')) ? lo + mid + hi : 0;
+  };
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'zcEnv zcEq', role: 'img', 'aria-label': 'EQ curve' });
+  const draw = () => {
+    svg.textContent = '';
+    for (const f of [50, 100, 200, 500, 1000, 2000, 5000, 10000]) {
+      svg.append(sv('line', { x1: fx(f), x2: fx(f), y1: 0, y2: H, class: 'zero' }));
+      const t = sv('text', { x: fx(f) + 3, y: H - 4, class: 'lab' });
+      t.textContent = f >= 1000 ? f / 1000 + 'k' : String(f);
+      svg.append(t);
+    }
+    svg.append(sv('line', { x1: 0, x2: W, y1: gy(0), y2: gy(0), class: 'zero' }));
+    let d = '';
+    for (let x = 0; x <= W; x += 4) d += (x ? ' L' : 'M') + x + ',' + gy(resp(xf(x))).toFixed(1);
+    svg.append(sv('path', { d: d + ` L${W},${gy(0)} L0,${gy(0)} Z`, class: 'fill' }), sv('path', { d, class: 'line' }));
+    [
+      ['LO_FREQ', 'LO_GAIN', 'Low'],
+      ['MID_FREQ', 'MID_GAIN', 'Mid'],
+      ['HI_FREQ', 'HI_GAIN', 'High']
+    ].forEach(([fk, gk, n]) => {
+      const h = sv('circle', { cx: fx(ctx.get(K(fk))), cy: gy(dB(gk)), r: 7, class: 'h' }),
+        tip = sv('title');
+      tip.textContent =
+        n + ': ' + ctx.get(K(fk)) + ' Hz, ' + (dB(gk) > 0 ? '+' : '') + dB(gk).toFixed(1) + ' dB (drag)';
+      h.append(tip);
+      h.addEventListener('pointerdown', ev => {
+        ev.preventDefault();
+        const r = svg.getBoundingClientRect(),
+          move = m => {
+            ctx.set(K(fk), Math.round(xf(((m.clientX - r.left) / r.width) * W)), false);
+            ctx.set(K(gk), Math.round(yg(((m.clientY - r.top) / r.height) * H) * 10), false);
+            draw();
+          },
+          up = () => {
+            removeEventListener('pointermove', move);
+            removeEventListener('pointerup', up);
+            ctx.commit();
+          };
+        addEventListener('pointermove', move);
+        addEventListener('pointerup', up);
+      });
+      svg.append(h);
+    });
+  };
+  draw();
+  ctx.watch(k => k.startsWith(K('')) && draw());
+  return svg;
 }

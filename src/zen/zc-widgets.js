@@ -2,11 +2,13 @@
 // value text (pan, dB, notes, value names) and the "not read from the MC-707" state.
 //
 // Reads: ZE (through the editor's callbacks), ZC_CATEGORIES.
+import { picker } from './zc-picker.js';
 import { el } from '../core/dom.js';
 import { waveText } from './zc-waves.js';
 import { showMenu } from '../ui/menu.js';
 import { ZC_CATEGORIES } from './zc-data.js';
 import { paramOf } from './zc-tone.js';
+import { modOf } from './zc-mod.js';
 
 /* Friendlier names than Roland's, where they differ (by parameter id). */
 const NAMES = {
@@ -40,8 +42,8 @@ const NAMES = {
   PW: 'Pulse width',
   PWM_DEPTH: 'PWM depth',
   SSAW_DETUNE: 'Detune',
-  WAV_GTYPE: 'Wave bank',
-  WAV_GID: 'Wave group',
+  WAV_GTYPE: 'Wave source',
+  WAV_GID: 'Wave bank',
   WAV_NUM_L: 'Wave (L)',
   WAV_NUM_R: 'Wave (R)',
   WAV_GAIN: 'Wave gain',
@@ -91,11 +93,40 @@ const NAMES = {
   MUTE_GRP: 'Mute group',
   OUT_ASGN: 'Output'
 };
+/* Roland's words made plain: abbreviations spelt out, joined words split */
+const WORDS = [
+  [/\bKeyRange\b/g, 'Key range'],
+  [/\bVeloRange\b/g, 'Velocity range'],
+  [/\bVeloFade\b/g, 'Velocity fade'],
+  [/\bKeyFade\b/g, 'Key fade'],
+  [/\bKeyfollow\b/gi, 'key follow'],
+  [/\bADSREnv\b/g, 'ADSR envelope'],
+  [/\bPENV\b/g, 'Pitch env'],
+  [/\bFENV\b/g, 'Filter env'],
+  [/\bAENV\b/g, 'Amp env'],
+  [/\bPMT\b/g, 'Partial'],
+  [/\bSw\b|\bSwitch\b/g, 'switch'],
+  [/\bSens\b/g, 'sens'],
+  [/\bLvl\b/g, 'level'],
+  [/\bNum\b/g, 'number'],
+  [/\bVelo\b/g, 'velocity']
+];
+/* keep these as written */
+const KEEP_CASE = /^(LFO|LFO\d|MFX|EQ|ADSR|PCM|FXM|VA|TVF|TVA|PW|PWM|HPF|LPF|BPF|CC\d*|MIDI|Q|L|R|ms|Hz|dB|SuperSAW)$/;
+/** A Roland label in sentence case: 'Stretch Tune Depth' → 'Stretch tune depth'. */
+export function plain(s) {
+  let t = String(s);
+  for (const [r, w] of WORDS) t = t.replace(r, w);
+  const words = t.split(/\s+/).filter(Boolean);
+  return words
+    .map((w, i) => (KEEP_CASE.test(w) ? w : i ? w.toLowerCase() : w[0].toUpperCase() + w.slice(1).toLowerCase()))
+    .join(' ');
+}
 /** Display name for a parameter key ('PTL0.CUTOFF' → 'Cutoff'). */
 export function nameOf(kind, key) {
   const id = key.split('.')[1].replace(/^LFO\d_/, ''),
     p = paramOf(kind, key)[0];
-  return NAMES[id] || p[7].replace(/^(TVF|TVA|Pitch Env|TVF Env|TVA Env|PCMRhythm|MFX) /, '');
+  return NAMES[id] || plain(p[7].replace(/^(TVF|TVA|Pitch Env|TVF Env|TVA Env|PCMRhythm|MFX) /, ''));
 }
 const VCRV = ['FIXED', '1', '2', '3', '4', '5', '6', '7'];
 /** The value list of a parameter, if it is a list. */
@@ -138,14 +169,14 @@ function ctlMenu(ctx, key, p) {
     id = key.replace(/^\D+\d*\./, '');
   return [
     {
-      label: 'Back to the start value (' + valText(ctx.kind, key, p[5]) + ')',
+      label: 'Back to the Start Value (' + valText(ctx.kind, key, p[5]) + ')',
       disabled: v === p[5],
       action: () => ctx.set(key, p[5], true)
     },
     '-',
-    { label: 'Copy value (' + valText(ctx.kind, key, v) + ')', action: () => (COPIED = { id, v }) },
+    { label: 'Copy Value (' + valText(ctx.kind, key, v) + ')', action: () => (COPIED = { id, v }) },
     {
-      label: COPIED && COPIED.id === id ? 'Paste value (' + valText(ctx.kind, key, COPIED.v) + ')' : 'Paste Value',
+      label: COPIED && COPIED.id === id ? 'Paste Value (' + valText(ctx.kind, key, COPIED.v) + ')' : 'Paste Value',
       disabled: !(COPIED && COPIED.id === id && COPIED.v >= p[3] && COPIED.v <= p[4]),
       action: () => ctx.set(key, COPIED.v, true)
     },
@@ -166,6 +197,9 @@ function ctlMenu(ctx, key, p) {
  * become switches, everything else a slider with its value; double-click a slider for its start value.
  */
 export function ctl(ctx, key, opts = {}) {
+  /* long numbered lists (PCM waves, drum instruments) get a picker with their names */
+  const pk = picker(ctx, key, opts.label || nameOf(ctx.kind, key));
+  if (pk) return pk;
   const [p] = paramOf(ctx.kind, key),
     list = listOf(ctx.kind, key),
     v = ctx.get(key),
@@ -173,7 +207,15 @@ export function ctl(ctx, key, opts = {}) {
     label = opts.label || nameOf(ctx.kind, key);
   const box = el('label', {
     class: 'zcC' + (known ? '' : ' unk') + (opts.wide ? ' wide' : ''),
-    title: (known ? '' : 'Not read from the MC-707 yet. ') + p[7] + ' · right-click for more',
+    'data-k': key,
+    title:
+      (known ? '' : 'Not read from the MC-707 yet. ') +
+      p[7] +
+      ' (' +
+      p[3] +
+      ' to ' +
+      p[4] +
+      ') · double-click: back to its start value · right-click: copy, paste, same on all four partials',
     oncontextmenu: e => {
       if (e.target.matches('input[type=text], input[type=number]')) return;
       e.preventDefault();
@@ -198,8 +240,60 @@ export function ctl(ctx, key, opts = {}) {
     box.append(
       el(
         'button',
-        { type: 'button', class: 'zcSw' + (v ? ' on' : ''), onclick: () => ctx.set(key, v ? 0 : 1, true) },
-        v ? 'ON' : 'OFF'
+        {
+          type: 'button',
+          role: 'switch',
+          'aria-checked': String(!!v),
+          'aria-label': label,
+          class: 'zcSw' + (v ? ' on' : ''),
+          onclick: () => ctx.set(key, v ? 0 : 1, true)
+        },
+        v ? 'On' : 'Off'
+      )
+    );
+    return box;
+  }
+  /* velocity curves: a row of little pictures of each curve (FIXED, then curves 1-7) */
+  if (/VCRV$/.test(key)) {
+    box.classList.add('zcVc');
+    const curve = i => {
+      /* the response as a path: fixed is flat, 1-7 go from soft (bowed down) to hard (bowed up) */
+      const NS = 'http://www.w3.org/2000/svg',
+        svg = document.createElementNS(NS, 'svg'),
+        path = document.createElementNS(NS, 'path');
+      svg.setAttribute('viewBox', '0 0 24 16');
+      let d;
+      if (!i) d = 'M2,7 L22,7';
+      else {
+        const k = [0, 2.4, 1.6, 1.15, 1, 0.75, 0.55, 0.38][i];
+        d = Array.from({ length: 11 }, (_, j) => {
+          const x = j / 10;
+          return (j ? 'L' : 'M') + (2 + x * 20).toFixed(1) + ',' + (14 - x ** k * 12).toFixed(1);
+        }).join(' ');
+      }
+      path.setAttribute('d', d);
+      svg.append(path);
+      return svg;
+    };
+    box.append(
+      el(
+        'div',
+        { class: 'zcVcRow', role: 'radiogroup', 'aria-label': label },
+        ...list.map((n, i) =>
+          el(
+            'button',
+            {
+              type: 'button',
+              role: 'radio',
+              'aria-checked': String(p[3] + i === v),
+              class: p[3] + i === v ? 'on' : '',
+              title: i ? 'Curve ' + n : 'Fixed: every note at the same level',
+              onclick: () => ctx.set(key, p[3] + i, true)
+            },
+            curve(i),
+            el('span', {}, i ? n : 'Fix')
+          )
+        )
       )
     );
     return box;
@@ -211,6 +305,13 @@ export function ctl(ctx, key, opts = {}) {
     return box;
   }
   const out = el('span', { class: 'zcV' }, valText(ctx.kind, key, v));
+  /* the lit part of the bar: from the left, or from the middle for values that go either way */
+  const fill = x => {
+    const f = q => (((q - p[3]) / (p[4] - p[3] || 1)) * 100).toFixed(1) + '%',
+      mid = p[3] < 0 && p[4] > 0 ? 0 : null;
+    r.style.setProperty('--lo', mid == null ? '0%' : f(Math.min(mid, x)));
+    r.style.setProperty('--hi', mid == null ? f(x) : f(Math.max(mid, x)));
+  };
   const r = el('input', {
     type: 'range',
     min: p[3],
@@ -218,6 +319,7 @@ export function ctl(ctx, key, opts = {}) {
     step: 1,
     value: v,
     oninput: e => {
+      fill(+e.target.value);
       out.textContent = valText(ctx.kind, key, +e.target.value);
       ctx.set(key, +e.target.value, false);
     },
@@ -236,6 +338,16 @@ export function ctl(ctx, key, opts = {}) {
     });
     box.append(n);
     return box;
+  }
+  fill(v);
+  /* what moves it (LFOs, envelopes): a band on the bar, and the sources in the tooltip */
+  const mod = ctx.kind === 'tone' ? modOf(ctx.get, key, v, p[3], p[4]) : null;
+  if (mod) {
+    box.classList.add('mod');
+    r.style.setProperty('--m0', (mod.m0 * 100).toFixed(1) + '%');
+    r.style.setProperty('--m1', (mod.m1 * 100).toFixed(1) + '%');
+    box.title += '\nMoved by: ' + mod.srcs.join(', ');
+    box.querySelector('.zcL')?.append(el('i', { class: 'zcModTag', 'aria-label': 'Modulated' }, '∿'));
   }
   box.append(r, out);
   return box;

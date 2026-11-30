@@ -20,7 +20,7 @@ export function linkedKeys(key, linked) {
  * The bar: partial buttons, the on/off switches, then the link chips and All. `ze` is the editor state,
  * `redraw` re-renders, `set(key, v)` changes a value (one undo step, sent to the MC-707).
  */
-export function partialBar(ze, redraw, set) {
+export function partialBar(ze, redraw, set, more) {
   const swKey = i => pk('PMT', null, 'PMT' + (i + 1) + '_PTL_SW');
   const linked = ze.linked || (ze.linked = [false, false, false, false]),
     all = linked.every(Boolean),
@@ -100,6 +100,7 @@ export function partialBar(ze, redraw, set) {
         },
         'All'
       )
-    )
+    ),
+    more || null
   );
 }

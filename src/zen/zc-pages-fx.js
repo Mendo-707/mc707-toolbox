@@ -9,10 +9,71 @@ import { ctl, group, stepper } from './zc-widgets.js';
 import { mfxNames, mfxParams, mfxText, shown, stored } from './zc-mfx.js';
 import { MFX_PRESETS, mfxPreset } from './zc-mfx-presets.js';
 import { KIT_LOW, pk } from './zc-tone.js';
+import { drumInst } from './zc-drum-insts.js';
 import { pageEq } from './zc-panels.js';
 
 /* the MFX preset picked last (its ◀ ▶ step from it) */
 const PRESET = { at: -1 };
+/* an effect with numbered steps (the Slicer's 16 levels, a step filter): a bar graph to draw across */
+function mfxSteps(ctx, sps) {
+  const idx = sps.map((sp, i) => (/^Step\s*\d+/i.test(sp.name) && sp.kind !== 'L' ? i : -1)).filter(i => i >= 0);
+  mfxSteps.idx = idx.length >= 4 ? idx : [];
+  if (idx.length < 4) return [];
+  const sp0 = sps[idx[0]],
+    W = 640,
+    H = 110,
+    NS = 'http://www.w3.org/2000/svg',
+    svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('class', 'zcEnv zcSteps');
+  svg.setAttribute('aria-label', 'Steps: drag across to draw');
+  const key = i => 'MFX.param_' + (idx[i] + 1),
+    n = idx.length;
+  const draw = () => {
+    svg.textContent = '';
+    idx.forEach((pi, i) => {
+      const sp = sps[pi],
+        v = shown(sp, ctx.get(key(i))),
+        f = (v - sp.lo) / (sp.hi - sp.lo || 1),
+        r = document.createElementNS(NS, 'rect');
+      r.setAttribute('x', (i * W) / n + 2);
+      r.setAttribute('width', W / n - 4);
+      r.setAttribute('y', H - 4 - f * (H - 8));
+      r.setAttribute('height', Math.max(1, f * (H - 8)));
+      r.setAttribute('class', 'bar');
+      svg.append(r);
+    });
+  };
+  const at = ev => {
+    const rc = svg.getBoundingClientRect(),
+      i = Math.max(0, Math.min(n - 1, Math.floor(((ev.clientX - rc.left) / rc.width) * n))),
+      sp = sps[idx[i]],
+      f = Math.max(0, Math.min(1, 1 - (ev.clientY - rc.top) / rc.height)),
+      v = sp.lo + f * (sp.hi - sp.lo);
+    ctx.set(key(i), stored(sp, Math.round(v)), false);
+    draw();
+  };
+  svg.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    at(e);
+    const up = () => {
+      removeEventListener('pointermove', at);
+      removeEventListener('pointerup', up);
+      ctx.commit();
+    };
+    addEventListener('pointermove', at);
+    addEventListener('pointerup', up);
+  });
+  draw();
+  return [
+    el(
+      'div',
+      { class: 'zcFull' },
+      el('span', { class: 'zcL' }, sp0.name.replace(/\s*\d+.*$/, '') + 's · drag across to draw'),
+      svg
+    )
+  ];
+}
 export function pageMfx(ctx) {
   const type = ctx.get('MFX.mfxType'),
     sps = mfxParams(type);
@@ -105,7 +166,12 @@ export function pageMfx(ctx) {
       ctl(ctx, 'MFX.revSend', { label: 'Reverb send' })
     ),
     sps.length
-      ? group(mfxNames()[type], ...params)
+      ? group(
+          mfxNames()[type],
+          ...mfxSteps(ctx, sps),
+          /* the steps drawn above are not repeated as sliders */
+          ...params.filter((_, i) => !(mfxSteps.idx || []).includes(i))
+        )
       : el('p', { class: 'hint' }, 'Thru: no effect. Choose a type above.'),
     group('MFX control (CC or a system control moves an MFX parameter)', ...ctrl),
     el(
@@ -118,16 +184,56 @@ export function pageMfx(ctx) {
 /* ---- drum kits ---- */
 const NN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 export const noteName = n => NN[n % 12] + (Math.floor(n / 12) - 1);
+/* your pads as pads with their instruments (the first 16 the drum map names); click(i) picks key i */
+function padsGrid(ctx, click) {
+  const pads = new Map((S.drumMap || LANES.map(l => l[1])).map((n, i) => [n, LANES[i][0]]));
+  const cur = ctx.key;
+  const inst = i => {
+    const d = drumInst((ctx.get(pk('KPTL', i, 'INST_NUM')) || 0) + 1);
+    return d && d.no > 1 ? d.name : 'Off';
+  };
+  const padKeys = [...pads.entries()]
+    .map(([n, name]) => [n - KIT_LOW, name])
+    .filter(([i]) => i >= 0 && i < 88)
+    .slice(0, 16);
+  return el(
+    'div',
+    { class: 'zcPads' },
+    ...padKeys.map(([i, name]) =>
+      el(
+        'button',
+        {
+          type: 'button',
+          class: 'zcPadK' + (i === cur ? ' on' : ''),
+          title: noteName(KIT_LOW + i) + ' · click to edit, hold to hear',
+          onclick: () => click(i),
+          onpointerdown: () => ctx.audition(KIT_LOW + i)
+        },
+        el('b', {}, name),
+        el('span', {}, inst(i)),
+        el('em', {}, noteName(KIT_LOW + i))
+      )
+    )
+  );
+}
 export function pageKit(ctx) {
   const c = ids => ids.map(id => ctl(ctx, 'KCMN.' + id));
   return el(
     'div',
     {},
     group('Kit', ctl(ctx, 'KCMN.NAME', { wide: true }), ...c(['LEVEL'])),
-    el(
-      'p',
-      { class: 'hint' },
-      'Edit each key on the Keys page, the drum compressors on Comp, and the kit’s multi-effect on MFX.'
+    group(
+      'Pads',
+      el(
+        'div',
+        { class: 'zcFull' },
+        padsGrid(ctx, i => (ctx.pickKey(i), ctx.goTab && ctx.goTab('keys')))
+      ),
+      el(
+        'p',
+        { class: 'hint zcFull' },
+        'Click a pad to shape it on the Keys page; hold one to hear it. The drum compressors are on Comp, the kit’s multi-effect on MFX.'
+      )
     ),
     el(
       'p',
@@ -158,11 +264,17 @@ export function pageKeys(ctx) {
     );
   }
   const k = id => ctl(ctx, pk('KPTL', cur, id));
+  const padGrid = padsGrid(ctx, i => ctx.pickKey(i));
   return el(
     'div',
     {},
-    el('p', { class: 'hint' }, 'Pick a key (your pads are marked), then shape its instrument. Click a key to hear it.'),
-    keys,
+    el(
+      'p',
+      { class: 'hint' },
+      'Pick a pad (or any key of the kit below), then shape its instrument. Hold one to hear it.'
+    ),
+    padGrid,
+    el('details', { class: 'zcAllKeys' }, el('summary', {}, 'All 88 Keys'), keys),
     group(
       'Key ' + noteName(KIT_LOW + cur) + (pads.get(KIT_LOW + cur) ? ' · ' + pads.get(KIT_LOW + cur) : ''),
       k('INST_GTYPE'),

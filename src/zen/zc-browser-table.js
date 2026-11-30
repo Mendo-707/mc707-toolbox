@@ -8,8 +8,17 @@
 import { el } from '../core/dom.js';
 import { bankName, bankOf, catLabel, catOf } from './zc-browse-data.js';
 import { ratingOf, setRating } from './zc-sounds.js';
+import { catDot } from './zc-browser-look.js';
 
 const BATCH = 200;
+/* a play triangle drawn, not the ▶ character (which some systems show as a green emoji) */
+const PLAY = () => {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 12 12');
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = '<path d="M3.5 2.2v7.6L9.8 6z"/>';
+  return s;
+};
 /** Columns: [sort key, header, class]; null sort key = not sortable. */
 const COLS = [
   ['rating', 'Rating', 'zbRate'],
@@ -97,7 +106,7 @@ export function tableRow(e, act) {
     stars(e, act.redraw),
     el('span', { class: 'zbBank', title: bankName(b) }, bankName(b, true)),
     el('span', { class: 'zbNo' }, e.no ? String(e.no).padStart(4, '0') : ''),
-    el('span', { class: 'zbNm' }, e.name),
+    el('span', { class: 'zbNm' }, catDot(e), el('span', {}, e.name)),
     el('span', { class: 'zbCat' }, catLabel(catOf(e))),
     el('span', { class: 'zbTg' }, (e.tags || []).join(' · ')),
     el(
@@ -107,9 +116,10 @@ export function tableRow(e, act) {
         class: 'zbPlay',
         title: 'Load it and hold to play a note',
         onpointerdown: x => act.play(e, x),
-        onclick: x => x.stopPropagation()
+        onclick: x => x.stopPropagation(),
+        'aria-label': 'Play ' + e.name
       },
-      '▶'
+      PLAY()
     ),
     e.src === 'starter'
       ? el('span', { class: 'zbAct' })

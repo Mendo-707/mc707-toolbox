@@ -76,7 +76,7 @@ export function envGraph(ctx, blk, levels) {
     const T = [1, 2, 3, 4].map(i => ctx.get(K('T' + i)));
     const L = levels.map(id => (id ? ctx.get(K(id)) : 0));
     /* times on a square-root scale so short attacks stay visible; the sustain gets a fixed stretch */
-    const tw = t => 8 + Math.sqrt(t / 1023) * 80;
+    const tw = t => 30 + Math.sqrt(t / 1023) * 80; /* at least a handle and a half apart */
     const xs = [P];
     xs.push(xs[0] + tw(T[0]), 0, 0, 0);
     xs[2] = xs[1] + tw(T[1]);
@@ -106,7 +106,16 @@ export function envGraph(ctx, blk, levels) {
     [1, 2, 3, 5].forEach((pi, n) => {
       const ti = n + 1,
         li = pi === 5 ? 4 : pi;
-      const h = sv('circle', { cx: pts[pi][0], cy: pts[pi][1], r: 6, class: 'h' });
+      const h = sv('circle', { cx: pts[pi][0], cy: pts[pi][1], r: 5, class: 'h' }),
+        tip = sv('title');
+      tip.textContent =
+        'T' +
+        ti +
+        ' ' +
+        ctx.get(K('T' + ti)) +
+        (levels[li] ? ' · ' + levels[li] + ' ' + ctx.get(K(levels[li])) : '') +
+        ' (drag)';
+      h.append(tip);
       h.addEventListener('pointerdown', e => drag(e, ti, levels[li] ? li : null, scale));
       svg.append(h);
     });

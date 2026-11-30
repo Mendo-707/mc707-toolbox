@@ -48,7 +48,7 @@ test('Picked sounds, expansion import, MFX preset steps, the Partial menu and th
   await page.evaluate(`${z}.open(3, 0)`);
   await page.waitForTimeout(500);
   /* the Partial menu: not on Common, there on Oscillator */
-  const partBtn = () => page.locator('#zcOv .zcActs button', { hasText: 'Partial ▾' }).count();
+  const partBtn = () => page.locator('#zcOv button[aria-label="Partial options"]').count();
   await page.locator('#zcOv .zcTab', { hasText: 'Common' }).click();
   assert.equal(await partBtn(), 0, 'no Partial menu on Common');
   await page.locator('#zcOv .zcTab', { hasText: 'Oscillator' }).click();

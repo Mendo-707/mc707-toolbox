@@ -15,6 +15,8 @@ import { hooks } from '../core/hooks.js';
 import { showMenu } from '../ui/menu.js';
 import { askDlg } from '../ui/dialogs.js';
 import { starterMenu } from './zc-starters-more.js';
+import { categoryFor } from './zc-starters.js';
+import { ZC_CATEGORIES } from './zc-data.js';
 import { ZE, audition, zeLoad, zenClose } from './zc-editor.js';
 import { factoryItems } from './zc-factory-ui.js';
 import {
@@ -30,6 +32,8 @@ import {
 } from './zc-browse-data.js';
 import { fillTable, tableHead } from './zc-browser-table.js';
 import { grabClips } from './zc-grab.js';
+import { FEELS, byFeel, byLikeness, detailPane } from './zc-browser-look.js';
+import { labOpen } from './zc-lab.js';
 import {
   GENRE_TAGS,
   TYPES,
@@ -65,7 +69,10 @@ const B = {
   cur: null,
   /* the sounds picked with Ctrl- or Shift-click, and where a Shift-click range starts */
   sel: new Set(),
-  anchor: null
+  anchor: null,
+  /* the quick filters by feel, and the sound the list is sorted to sound like */
+  feel: new Set(),
+  like: null
 };
 
 /* the starters as browser entries (made once) */
@@ -76,7 +83,10 @@ function starters() {
   for (const [group, list] of starterMenu())
     for (const [name, make] of list) {
       const snd = make();
+      /* a starter without a category takes one from its name (FM: Electric Piano is an E.Piano) */
+      const c = snd.v['CMN.CATEGORY'] | 0 || categoryFor(name);
       STARTS.push({
+        cat: ZC_CATEGORIES[c] || 'None',
         id: 'st:' + name,
         name,
         kind: snd.kind,
@@ -91,13 +101,25 @@ function starters() {
 }
 /* factory kits (e.mpj) are only for Scene Mode's drum clips and project files: their keys are not editor values */
 const entries = () => [...ZS.list, ...starters()].filter(e => e.kind === ZE.kind && !e.mpj);
-const shown = () => sortList(filterList(entries(), B), B.sort.by, B.sort.dir);
+const shown = () => {
+  const l = byFeel(filterList(entries(), B), B.feel),
+    like = B.like && entries().find(e => e.id === B.like);
+  return like ? byLikeness(l, like) : sortList(l, B.sort.by, B.sort.dir);
+};
 
 /** Open the browser over the editor. */
-export async function browserOpen() {
+/** Open the Sound browser (with its save form open when save: the editor's Save). */
+export async function browserOpen(save) {
   /* tones only: the MC-707 keeps a kit's drum sounds whatever is sent */
   if (ZE.kind === 'kit') return;
   await soundsLoad();
+  if (save === true) B.edit = 'new';
+  /* the sound you had when the browser opened, to go back to after trying others */
+  if (!$('#zbOv'))
+    B.orig = {
+      snd: structuredClone(ZE.snd),
+      name: ZE.snd.v[ZE.kind === 'kit' ? 'KCMN.NAME' : 'CMN.NAME'] || 'your sound'
+    };
   let ov = $('#zbOv');
   if (!ov) {
     ov = el('div', {
@@ -108,6 +130,13 @@ export async function browserOpen() {
       'aria-label': 'Sound browser',
       onkeydown: e => {
         if (e.key === 'Escape') browserClose();
+        else if (
+          (e.key === 'r' || e.key === 'R') &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)
+        )
+          randomSound();
         e.stopPropagation();
       },
       onclick: e => e.target === ov && browserClose()
@@ -135,6 +164,7 @@ function load(e) {
     if (r) (r.classList.add('cur'), r.scrollIntoView({ block: 'nearest' }));
     box.focus({ preventScroll: true });
   }
+  drawInfo();
   return done;
 }
 async function play(e, x) {
@@ -405,6 +435,8 @@ function rowMenu(e, x, y) {
     mine = e.src !== 'starter';
   showMenu(x, y, [
     { label: 'Load into This Clip', action: () => load(e) },
+    e.kind === 'tone' ? { label: 'Sounds Like This', action: () => ((B.like = e.id), render()) } : null,
+    e.kind === 'tone' ? { label: 'Open in Slime Lab', action: async () => (await load(e), INFO_ACT.lab()) } : null,
     {
       label: 'Rating',
       sub: [3, 2, 1, 0].map(n => ({
@@ -686,13 +718,27 @@ function catsPane(inBank) {
   const out = [item('All', inBank.length, !B.group && !B.cat, () => ((B.group = B.cat = ''), render()), 'zbCg')];
   for (const [g, cats] of CAT_GROUPS) {
     if (!c['g:' + g]) continue;
+    const has = cats.filter(k => c[k]);
+    /* a group with one category in it is one row: Organ · E.Organ */
+    if (has.length === 1) {
+      const k = has[0];
+      out.push(
+        item(
+          k === g || catLabel(k).startsWith(g) ? catLabel(k) : g + ' · ' + catLabel(k),
+          c[k],
+          B.cat === k || (B.group === g && !B.cat),
+          () => ((B.cat = k), (B.group = ''), render()),
+          'zbCg'
+        )
+      );
+      continue;
+    }
     out.push(item(g, c['g:' + g], B.group === g && !B.cat, () => ((B.group = g), (B.cat = ''), render()), 'zbCg'));
-    for (const k of cats)
-      if (c[k]) out.push(item(catLabel(k), c[k], B.cat === k, () => ((B.cat = k), (B.group = ''), render())));
+    for (const k of has) out.push(item(catLabel(k), c[k], B.cat === k, () => ((B.cat = k), (B.group = ''), render())));
   }
   return el(
     'nav',
-    { class: 'zbCats', 'aria-label': 'Categories' },
+    { class: 'zbCats', 'aria-label': 'Categories', 'data-q': B.q },
     el('h4', {}, 'Category'),
     ...out,
     ...tagsPart(inBank)
@@ -736,6 +782,93 @@ function emptyText(all) {
   return B.q.trim() ? 'Nothing matches “' + B.q.trim() + '”. Try fewer words, or part of a name.' : 'Nothing here yet.';
 }
 
+/* the pane beside the table: the sound loaded */
+const INFO_ACT = {
+  play: (e, x) => play(e, x),
+  like: e => {
+    B.like = e.id;
+    render();
+  },
+  lab: () => {
+    browserClose();
+    labOpen();
+  },
+  more: (e, x) => more(e, x),
+  back: () => {
+    if (!B.orig) return;
+    B.cur = null;
+    zeLoad(structuredClone(B.orig.snd), 'Back to ' + B.orig.name);
+    render();
+  },
+  orig: () => (B.orig && B.cur ? B.orig.name : null)
+};
+function drawInfo() {
+  const old = $('#zbOv .zbInfo');
+  if (!old) return;
+  old.replaceWith(
+    detailPane(
+      entries().find(e => e.id === B.cur),
+      INFO_ACT
+    )
+  );
+}
+/* the feel chips, Sounds like…, and a random sound from what's shown */
+function feelBar() {
+  const like = B.like && entries().find(e => e.id === B.like);
+  return el(
+    'div',
+    { class: 'zbFeelBar', role: 'group', 'aria-label': 'Filter by feel' },
+    el('span', { class: 'zbFeelH' }, 'Feel'),
+    ...FEELS.map(([id, label, , title]) =>
+      el(
+        'button',
+        {
+          type: 'button',
+          class: 'zbChip' + (B.feel.has(id) ? ' on' : ''),
+          'aria-pressed': String(B.feel.has(id)),
+          title,
+          onclick: () => {
+            if (B.feel.has(id)) B.feel.delete(id);
+            else B.feel.add(id);
+            render();
+          }
+        },
+        label
+      )
+    ),
+    like
+      ? el(
+          'button',
+          {
+            type: 'button',
+            class: 'zbChip on zbLike',
+            title: 'The list is sorted by how close each sound feels to this one. Click to sort as before.',
+            onclick: () => ((B.like = null), render())
+          },
+          '≈ ' + like.name + ' ×'
+        )
+      : null,
+    el(
+      'button',
+      {
+        type: 'button',
+        class: 'btn sm zbRandom',
+        title: 'Load a random sound from the list (R)',
+        onclick: () => randomSound()
+      },
+      '🎲 Random'
+    )
+  );
+}
+function randomSound() {
+  const l = shown().filter(e => e.id !== B.cur);
+  if (!l.length) return toast('Nothing else in the list to pick');
+  const e = l[Math.floor(Math.random() * l.length)];
+  B.cur = e.id;
+  render();
+  load(e);
+}
+
 function render() {
   const ov = $('#zbOv');
   if (!ov) return;
@@ -750,6 +883,14 @@ function render() {
   const drawList = () => {
     const l = shown();
     count.textContent = l.length + ' shown';
+    /* the columns with nothing in them step aside, so the names get the room */
+    const main = box.closest('.zbMain');
+    if (main) {
+      main.classList.toggle('noNo', !l.some(e => e.no));
+      main.classList.toggle('noTags', !l.some(e => (e.tags || []).length));
+    }
+    const cats = $('#zbOv .zbCats');
+    if (cats && cats.dataset.q !== B.q) cats.replaceWith(catsPane(inBankNow()));
     box.textContent = '';
     box.scrollTop = 0;
     if (!l.length) {
@@ -805,12 +946,21 @@ function render() {
       }
     }
   });
-  const inBank = filterList(all, { ...B, group: '', cat: '' });
+  /* what the categories count: this bank, with the search and the feels */
+  const inBankNow = () => byFeel(filterList(entries(), { ...B, group: '', cat: '' }), B.feel);
+  const inBank = inBankNow();
   ov.append(
     el(
       'div',
       { class: 'ptBox zcBox zbBox' },
-      el('div', { class: 'zbHead' }, el('b', {}, 'Sounds'), q, count, toolbar()),
+      el(
+        'div',
+        { class: 'zbHead' },
+        el('div', { class: 'zbTitle' }, el('b', {}, 'Sounds'), count),
+        el('label', { class: 'zbSearch' }, el('span', { class: 'zbGlass', 'aria-hidden': 'true' }), q),
+        toolbar()
+      ),
+      feelBar(),
       B.edit === 'new'
         ? form(
             { name: ZE.snd.v[ZE.kind === 'kit' ? 'KCMN.NAME' : 'CMN.NAME'] || '', type: typeOf(ZE.snd), tags: [] },
@@ -818,6 +968,7 @@ function render() {
               B.edit = null;
               if (v) {
                 showSaved(await soundAdd(ZE.snd, { ...v, src: 'mine', mine: true }), v.name);
+                ZE.savedAt = ZE.undo.length;
               }
               render();
             }
@@ -838,6 +989,10 @@ function render() {
             render();
           }),
           box
+        ),
+        detailPane(
+          entries().find(e => e.id === B.cur),
+          INFO_ACT
         )
       )
     )

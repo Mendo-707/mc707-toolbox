@@ -651,8 +651,30 @@
 /* the drums' bar view (8-bar patterns: all, or four bars at a time) */
 .pbStageBar {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
   margin-bottom: -4px;
+}
+.pbStageBar > .pbSeg {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.pbStageBar > .pbSeg .pbSegB {
+  display: flex;
+}
+.pbStageBar > .pbSeg .pbSegB button {
+  flex: none;
+  padding: 3px 10px;
+  font-size: 12px;
+}
+.pbStageBar > .pbView {
+  margin-left: auto;
+}
+.pbSideHint {
+  margin: -2px 2px 0;
 }
 .pbView {
   display: flex;

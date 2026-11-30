@@ -9,10 +9,25 @@ import { TRACK_COLORS } from '../core/device.js';
 import { kitTrack, toneTracksAll, trackOf } from '../core/tracks.js';
 import { PB_TYPES, pbType } from '../library/pb-params.js';
 import { pbStyle } from '../library/pb-styles.js';
-import { kickSteps, pbGenerate, pbReroll, settingsFor } from '../library/pb-engine.js';
+import { kickSteps, pbFullKit, pbGenerate, pbReroll, settingsFor } from '../library/pb-engine.js';
+import { DEV } from '../core/device.js';
 
 const KEY = 'mc707-patbuilder';
 export const DRUMS = ['kit', 'hats', 'perc'];
+/** Is t a drum layer (split or a full kit)? */
+export const isDrum = t => DRUMS.includes(t) || /^full/.test(t);
+/**
+ * The drum setup the drums screen makes: 'split' (Main Drums, Hi-Hats and Percussion on three tracks),
+ * 'one' (a full kit on one track) or 'three' (three full kits). Your pick in the builder, else the song's.
+ */
+export function drumSetup() {
+  if (DEV === '101') return 'one';
+  return PB.drumSetup || (S.oneKit ? 'one' : S.threeKits ? 'three' : 'split');
+}
+/** The kick the bass locks to: Main Drums, or the (first) full kit. */
+export const kickPat = () => (drumSetup() === 'split' ? PB.pats.kit : PB.pats.full1);
+/** The drum layers of the setup, top to bottom. */
+export const drumLayers = () => ({ split: DRUMS, one: ['full1'], three: ['full1', 'full2', 'full3'] })[drumSetup()];
 const fresh = () => {
   const st = pbStyle('dnb');
   return {
@@ -71,10 +86,11 @@ const sigOf = t =>
     PB.ctx.prog,
     PB.ctx.per,
     PB.ctx.bars,
-    setOf(t),
+    /^full/.test(t) ? 0 : setOf(t),
     PB.seed[t] || 1,
-    t === 'bass' && setOf('bass').lock ? kickSteps(PB.pats.kit) : 0,
-    DRUMS.includes(t) ? PB.xy.y : 0
+    t === 'bass' && setOf('bass').lock ? kickSteps(kickPat()) : 0,
+    isDrum(t) ? PB.xy.y : 0,
+    /^full/.test(t) ? [setOf('kit'), setOf('hats'), setOf('perc')] : 0
   ]);
 
 /* ---------- history ---------- */
@@ -126,10 +142,12 @@ export function make(t, idea) {
   return PB.pats[t];
 }
 function generate(t, seed) {
-  const kick = t === 'bass' && setOf('bass').lock ? kickSteps(PB.pats.kit) : null,
-    ns = pbGenerate(t, setOf(t), ctxOf(), seed, kick);
+  const kick = t === 'bass' && setOf('bass').lock ? kickSteps(kickPat()) : null,
+    ns = /^full/.test(t)
+      ? pbFullKit(+t.slice(4), { kit: setOf('kit'), hats: setOf('hats'), perc: setOf('perc') }, ctxOf(), seed)
+      : pbGenerate(t, setOf(t), ctxOf(), seed, kick);
   /* the drums' energy (the XY pad's height): every hit softer or harder */
-  if (DRUMS.includes(t)) {
+  if (isDrum(t)) {
     const f = 0.62 + (PB.xy.y / 100) * 0.52;
     ns.forEach(n => (n.v = Math.max(1, Math.min(127, Math.round(n.v * f)))));
   }
@@ -139,7 +157,7 @@ function generate(t, seed) {
 function keepLocked(t, ns, prev) {
   const lanes = PB.lockLanes[t] || [],
     lk = (prev || []).filter(n => n.lk || lanes.includes(n.n)),
-    drum = DRUMS.includes(t);
+    drum = isDrum(t);
   if (!lk.length) return ns;
   const out = ns.filter(
     n =>
@@ -179,7 +197,7 @@ export function applyXY(x, y) {
   put('perc', { k1: Math.round(2 + f * 6), k2: Math.round(1 + f * 5), human: Math.round(20 + f * 40) });
 }
 /** Make the kinds on the screen up to date (the three drum layers together). */
-export const makeScreen = () => (PB.screen === 'drums' ? DRUMS.forEach(t => make(t)) : make(PB.type));
+export const makeScreen = () => (PB.screen === 'drums' ? drumLayers().forEach(t => make(t)) : make(PB.type));
 
 /** A pattern as the app keeps one. */
 export function patternOf(t, name, notes) {
@@ -196,6 +214,12 @@ export function patternOf(t, name, notes) {
 }
 /** The track a kind plays on: the track doing its job, else the kit track or the first tone track. */
 export function trackFor(t) {
+  /* full kits: the kit track, or Drums 1, 2 and 3 */
+  if (/^full/.test(t)) {
+    const drums = S.tracks.map((x, i) => (x.type === 'drum' ? i : -1)).filter(i => i >= 0),
+      k = +t.slice(4);
+    return drumSetup() === 'one' ? Math.max(0, kitTrack()) : (drums[k - 1] ?? drums[0] ?? 0);
+  }
   const ty = pbType(t),
     tr = trackOf(ty[3]);
   if (tr >= 0 && S.tracks[tr].type === ty[2]) return tr;

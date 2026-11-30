@@ -20,22 +20,41 @@ import { renderArr } from '../song/arrangement.js';
 import { renderLibrary } from '../song/library-panel.js';
 import { askDlg } from './dialogs.js';
 import { setMode } from './mode.js';
-import { DRUMS, PB, canUndo, keep, make, makeScreen, patternOf, trackFor, undo } from './pb-state.js';
+import {
+  DRUMS,
+  PB,
+  canUndo,
+  drumLayers,
+  drumSetup,
+  isDrum,
+  keep,
+  make,
+  makeScreen,
+  patternOf,
+  trackFor,
+  undo
+} from './pb-state.js';
 import { chordStrip, sessionStrip } from './pb-harmony.js';
 import { drumsView, pickView, toneView } from './pb-screens.js';
 import { bandKept, bandMake, bandPlaying, bandView } from './pb-band.js';
 
 const W = { ov: null, box: null, raf: 0, displays: [], onKey: null, playing: false };
 /* the kinds the current screen works on (undo, New Idea and the actions use the first) */
-const current = () => (PB.screen === 'drums' ? PB.drumTab : PB.type);
-const shown = () => (PB.screen === 'drums' ? DRUMS : PB.screen === 'band' ? bandKept() : [PB.type]);
+const current = () => (PB.screen === 'drums' ? drumFocus() : PB.type);
+/* the drum layer being worked on: the settings tab in the split setup, else the full kit picked */
+const drumFocus = () =>
+  drumSetup() === 'split' ? PB.drumTab : drumLayers().includes(PB.drumFocus) ? PB.drumFocus : 'full1';
+const shown = () => (PB.screen === 'drums' ? drumLayers() : PB.screen === 'band' ? bandKept() : [PB.type]);
 /* a kind's notes on this screen (the band's own parts on the band screen) */
 const notesOf = t => (PB.screen === 'band' && t !== PB.band.src ? PB.band.parts[t] : PB.pats[t]) || [];
 
 /* ---------- playing ---------- */
 function parts() {
   const p = (t, notes) => ({ t: trackFor(t), p: { ...patternOf(t), notes: notes || PB.pats[t] || [] } });
-  const drums = () => DRUMS.filter(t => !PB.mute[t] && PB.pats[t] && PB.pats[t].length).map(t => p(t));
+  const drums = () =>
+    drumLayers()
+      .filter(t => !PB.mute[t] && PB.pats[t] && PB.pats[t].length)
+      .map(t => p(t));
   if (PB.screen === 'drums') return drums();
   if (PB.screen === 'band')
     return bandPlaying()
@@ -43,7 +62,7 @@ function parts() {
       .concat(PB.withDrums ? drums() : []);
   const out = [p(PB.type)];
   if (PB.withDrums) {
-    DRUMS.forEach(t => make(t));
+    drumLayers().forEach(t => make(t));
     out.push(...drums());
   }
   if (PB.withChords && PB.type !== 'chords') out.push(p('chords', make('chords')));
@@ -149,7 +168,7 @@ function openEditor() {
   toast('In the pattern editor as a project pattern: place it with Place at playhead');
 }
 function newIdea() {
-  const ts = PB.screen === 'drums' ? [PB.drumTab] : [PB.type];
+  const ts = [current()];
   ts.forEach(t => make(t, true));
   keep();
   render();
@@ -188,7 +207,7 @@ function go(a) {
 /* after the strips change the session: everything on the screen made again */
 function changed(what) {
   if (what === 'style' || what === 'bars') for (const t of Object.keys(PB.edited)) PB.edited[t] = false;
-  else if (what !== 'tempo') for (const t of Object.keys(PB.edited)) if (!DRUMS.includes(t)) PB.edited[t] = false;
+  else if (what !== 'tempo') for (const t of Object.keys(PB.edited)) if (!isDrum(t)) PB.edited[t] = false;
   if (PB.screen === 'band' && what !== 'tempo') PB.screen = 'tone';
   keep();
   render();

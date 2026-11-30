@@ -15,6 +15,7 @@ import { browserOpen } from './zc-browser.js';
 import { labOpen } from './zc-lab.js';
 import { synthSoundSent } from './zc-synth.js';
 import { starterMenu } from './zc-starters-more.js';
+import { abCopy, abEnd, abNow, abToggle, randomize } from './zc-compare.js';
 import {
   PART_TABS,
   ZE,
@@ -37,7 +38,14 @@ const menuAt = (e, items) => {
 const btn = (lab, fn, o = {}) =>
   el(
     'button',
-    { type: 'button', class: 'btn sm' + (o.on ? ' on' : ''), title: o.title || '', disabled: !!o.off, onclick: fn },
+    {
+      type: 'button',
+      class: 'btn sm' + (o.on ? ' on' : '') + (o.primary ? ' zcDone' : '') + (o.cls ? ' ' + o.cls : ''),
+      title: o.title || '',
+      'aria-label': o.label || null,
+      disabled: !!o.off,
+      onclick: fn
+    },
     lab
   );
 const PBLKS = ['PTL', 'PENV', 'FENV', 'AENV', 'LFO', 'EQ', 'SPTL'];
@@ -84,14 +92,14 @@ function partMenu() {
   const keysOf = i => Object.keys(ZE.snd.v).filter(k => PBLKS.some(b => k.startsWith(b + i + '.')));
   return [
     {
-      label: 'Copy partial ' + (p + 1),
+      label: 'Copy Partial ' + (p + 1),
       action: () => {
         CLIP = Object.fromEntries(keysOf(p).map(k => [k.replace(/^(\D+)\d\./, '$1.'), ZE.snd.v[k]]));
         toast('Copied partial ' + (p + 1));
       }
     },
     {
-      label: 'Paste into partial ' + (p + 1),
+      label: 'Paste into Partial ' + (p + 1),
       disabled: !CLIP,
       action: () => {
         const s = copySound(ZE.snd);
@@ -100,7 +108,7 @@ function partMenu() {
       }
     },
     {
-      label: 'Reset partial ' + (p + 1),
+      label: 'Reset Partial ' + (p + 1),
       action: () => {
         const s = copySound(ZE.snd),
           init = newSound('tone');
@@ -131,58 +139,99 @@ function copyMenu() {
   }
   return out;
 }
-/** The header: title, target, and the action buttons. */
+/* the MC-707 menu: read, send, the screen and copying to other clips */
+function deviceMenu(dn) {
+  return [
+    { label: 'Read from the ' + dn, action: () => zeRead() },
+    { label: 'Send All to the ' + dn, action: () => zeSendAll() },
+    '-',
+    {
+      label: 'Refresh Its Screen After Each Change',
+      check: zeRefreshOn(),
+      action: () => {
+        zeSetRefresh(!zeRefreshOn());
+        zeRender();
+      }
+    },
+    '-',
+    { label: 'Copy to Another Clip', sub: copyMenu() }
+  ];
+}
+/* Randomize: on this page, this partial or the whole tone, by a little or a lot */
+function randMenu() {
+  const sc = [
+    ['page', 'This Page'],
+    ...(ZE.kind === 'tone' ? [['partial', 'Partial ' + (ZE.part + 1)]] : []),
+    ['tone', ZE.kind === 'kit' ? 'Whole Kit' : 'Whole Tone']
+  ];
+  return sc.map(([s, l]) => ({
+    label: l,
+    sub: [
+      ['A Little', 0.1],
+      ['Some', 0.25],
+      ['A Lot', 0.5]
+    ].map(([n, a]) => ({ label: n, action: () => randomize(s, a) }))
+  }));
+}
+/** The partial bar's ⋯ menu: copy, paste and reset the partial. */
+export const partMenuBtn = () =>
+  btn('⋯', e => menuAt(e, partMenu()), { title: 'Copy, paste or reset this partial', label: 'Partial options' });
+/** The header: the sound and what it edits on the left, then the tools, then Done. */
 export function headerBar() {
   const dn = DEVS[DEV].name;
-  const trk = el('select', { title: 'Track', onchange: e => zenOpen(+e.target.value, ZE.k) });
+  const trk = el('select', { title: 'Track', 'aria-label': 'Track', onchange: e => zenOpen(+e.target.value, ZE.k) });
   DEVS[DEV].tracks.forEach(t =>
     trk.append(el('option', { value: t, selected: t === ZE.t }, 'Track ' + devNum(t) + ' · ' + S.tracks[t].name))
   );
-  const clip = el('select', { title: 'Clip', onchange: e => zenOpen(ZE.t, +e.target.value) });
+  const clip = el('select', { title: 'Clip', 'aria-label': 'Clip', onchange: e => zenOpen(ZE.t, +e.target.value) });
   [...Array.from({ length: 16 }, (_, k) => k), 16].forEach(k =>
     clip.append(el('option', { value: k, selected: k === ZE.k }, targetName(k).replace(/^c/, 'C').replace(/^t/, 'T')))
   );
+  const ab = abNow(),
+    edited = ZE.undo.length > (ZE.savedAt || 0);
+  const sep = () => el('i', { class: 'zcSep', 'aria-hidden': 'true' });
   return el(
     'div',
     { class: 'zcHead' },
     el(
       'div',
       { class: 'zcTitle' },
-      el('b', {}, 'ZenCore ' + (ZE.kind === 'kit' ? 'drum kit' : 'tone')),
-      el('span', { class: 'zcSnd' }, soundName() || '—')
+      el('b', {}, 'ZenCore ' + (ZE.kind === 'kit' ? 'Drum Kit' : 'Tone')),
+      el(
+        'span',
+        { class: 'zcSnd', title: edited ? 'Changed since it was loaded or saved' : '' },
+        soundName() || '—',
+        edited ? el('em', { class: 'zcDirty', 'aria-label': 'changed' }, '•') : ''
+      )
     ),
     el('div', { class: 'zcTarget' }, trk, clip),
     el(
       'div',
       { class: 'zcActs' },
-      btn('Read from ' + dn, () => zeRead(), { title: 'Read this sound from the ' + dn }),
-      btn('Send all', () => zeSendAll(), { title: 'Send every parameter to the ' + dn }),
-      btn(
-        ZE.live ? '● Live' : '○ Live',
-        () => {
-          ZE.live = !ZE.live;
-          zeRender();
-        },
-        { on: ZE.live, title: 'Send each change to the ' + dn + ' as you make it' }
-      ),
-      btn(
-        zeRefreshOn() ? '● Screen' : '○ Screen',
-        () => {
-          zeSetRefresh(!zeRefreshOn());
-          zeRender();
-        },
-        {
-          on: zeRefreshOn(),
-          title:
-            'Refresh the ' +
-            dn +
-            "'s screen after each change, by selecting this clip again (the " +
-            dn +
-            ' only redraws when a clip is selected)'
-        }
-      ),
-      btn('↶', () => zeUndo(false), { off: !ZE.undo.length, title: 'Undo (Ctrl+Z)' }),
-      btn('↷', () => zeUndo(true), { off: !ZE.redo.length, title: 'Redo (Ctrl+Shift+Z)' }),
+      btn('↶', () => zeUndo(false), { off: !ZE.undo.length, title: 'Undo (Ctrl+Z)', label: 'Undo' }),
+      btn('↷', () => zeUndo(true), { off: !ZE.redo.length, title: 'Redo (Ctrl+Shift+Z)', label: 'Redo' }),
+      sep(),
+      btn(ab ? 'A/B · ' + ab.side : 'A/B', () => abToggle(), {
+        on: !!ab,
+        title: ab
+          ? 'Hearing ' + ab.side + ': press to switch to ' + (ab.side === 'A' ? 'B' : 'A')
+          : 'Keep this version as A, edit on, and switch between them to compare'
+      }),
+      ab
+        ? btn(
+            '▾',
+            e =>
+              menuAt(e, [
+                { label: 'Copy ' + ab.side + ' to ' + (ab.side === 'A' ? 'B' : 'A'), action: abCopy },
+                { label: 'Stop Comparing (Keep ' + ab.side + ')', action: abEnd }
+              ]),
+            { title: 'A/B options', label: 'A/B options' }
+          )
+        : null,
+      btn('🎲 Randomize ▾', e => menuAt(e, randMenu()), {
+        title: 'Nudge the values by a little or a lot, as one undo step'
+      }),
+      sep(),
       ZE.kind === 'tone'
         ? btn('Starters ▾', e =>
             menuAt(e, [
@@ -195,8 +244,6 @@ export function headerBar() {
             ])
           )
         : btn('Init kit', () => zeLoad(newSound('kit'), 'Reset the kit')),
-      /* tones only: a kit's drum sounds can't be changed over MIDI, so loading a kit from the browser
-         would only rename it */
       ZE.kind === 'tone'
         ? btn('Sounds', () => browserOpen(), {
             title:
@@ -204,15 +251,23 @@ export function headerBar() {
           })
         : null,
       ZE.kind === 'tone'
-        ? btn('Slime Lab', () => labOpen(), {
-            title:
-              'Experiment: shape this tone by mixing ingredients into a slime, and learn the sound design behind each one'
+        ? btn('🧪 Slime Lab', () => labOpen(), {
+            cls: 'zcAccent',
+            title: 'Simple sound design: five knobs, variations to pick by ear, and classic sounds built step by step'
           })
         : null,
+      ZE.kind === 'tone'
+        ? btn('Save…', () => browserOpen(true), { title: 'Save this sound to My sounds', cls: 'zcAccent' })
+        : null,
       btn('File ▾', e => menuAt(e, fileMenu())),
-      ZE.kind === 'tone' && PART_TABS.includes(ZE.tab) ? btn('Partial ▾', e => menuAt(e, partMenu())) : null,
-      btn('Copy to ▾', e => menuAt(e, copyMenu()), { title: 'Send this sound to another clip' }),
-      btn('Done', () => zenClose(), { on: true })
+      btn(dn + ' ▾', e => menuAt(e, deviceMenu(dn)), { title: 'Read, send all, its screen, and copy to another clip' }),
+      sep(),
+      btn(ZE.live ? '● Live' : '○ Live', () => ((ZE.live = !ZE.live), zeRender()), {
+        on: ZE.live,
+        cls: 'zcLive',
+        title: 'Send each change to the ' + dn + ' as you make it'
+      }),
+      btn('Done', () => zenClose(), { primary: true })
     )
   );
 }

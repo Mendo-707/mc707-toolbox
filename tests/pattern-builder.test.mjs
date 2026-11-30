@@ -29,7 +29,7 @@ test('Engine: every kind in every style makes notes on the grid, in range, on it
   for (const st of ST.PB_STYLES) {
     const ctx = ctxOf(st),
       len = ctx.bars * 16;
-    for (const [t, , kind] of P.PB_TYPES)
+    for (const [t, , kind] of P.PB_TYPES.filter(x => !x[6]))
       for (const seed of [1, 7, 99]) {
         const ns = E.pbGenerate(t, E.settingsFor(t, st[0]), ctx, seed);
         assert.ok(ns.length, st[0] + ' ' + t + ' has notes');
@@ -242,5 +242,44 @@ test('Pattern Builder window: parts, the drums stacked, editing, locks, XY, the 
   assert.ok(mine.filter(n => /^PB Test/.test(n)).length === 4, mine.join());
   await page.click('.pbClose');
   assert.equal(await page.isVisible('#pbOv'), false);
+  assert.deepEqual(errors, []);
+});
+
+test('Pattern Builder drum setups: 3 tracks, 1 full kit or 3 full kits, each placed on its tracks', async () => {
+  const { page, errors } = await openApp({});
+  await page.evaluate(() => window.__app.pb.open('kit'));
+  await page.waitForTimeout(300);
+  const layers = () => page.$$eval('.pbLayer', x => x.map(e => e.dataset.t));
+  assert.deepEqual(await layers(), ['kit', 'hats', 'perc'], 'the song’s setup: split over three tracks');
+  const placed = () =>
+    page.evaluate(() => {
+      const a = window.__app,
+        at = Math.floor(a.S.cursor);
+      return a.S.clips
+        .filter(c => c.start === at && a.S.patterns[c.pat] && a.S.patterns[c.pat].genre === a.pb.PB.ctx.style)
+        .map(c => c.t)
+        .sort();
+    });
+  await page.locator('.pbStageBar button', { hasText: '1 full kit' }).click();
+  assert.deepEqual(await layers(), ['full1']);
+  const lanes = await page.evaluate(() =>
+    [...new Set(window.__app.pb.PB.pats.full1.map(n => n.n))].sort((a, b) => a - b)
+  );
+  assert.ok(
+    lanes.includes(0) && lanes.includes(2) && lanes.includes(4),
+    'kick, snare and hats in one pattern: ' + lanes
+  );
+  await page.locator('.pbActs button', { hasText: 'Place in song' }).click();
+  assert.deepEqual(await placed(), [0], 'the full kit on Drums 1');
+  await page.locator('.pbStageBar button', { hasText: '3 full kits' }).click();
+  assert.deepEqual(await layers(), ['full1', 'full2', 'full3']);
+  const busy = await page.evaluate(() => ['full2', 'full3'].map(t => window.__app.pb.PB.pats[t].length));
+  assert.ok(busy[0] > busy[1], 'Kit 2 is busier than Kit 3: ' + busy);
+  /* a setting shapes every kit */
+  const before = await page.evaluate(() => JSON.stringify(window.__app.pb.PB.pats.full3));
+  await page.locator('.pbSeg[data-k=voice] button', { hasText: 'Clap' }).click();
+  assert.notEqual(await page.evaluate(() => JSON.stringify(window.__app.pb.PB.pats.full3)), before);
+  await page.locator('.pbActs button', { hasText: 'Place in song' }).click();
+  assert.deepEqual(await placed(), [0, 1, 2], 'three full kits on Drums 1, 2 and 3');
   assert.deepEqual(errors, []);
 });

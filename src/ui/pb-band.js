@@ -8,7 +8,7 @@ import { el } from '../core/dom.js';
 import { TONE_TYPES, pbType } from '../library/pb-params.js';
 import { fillBand, kickSteps } from '../library/pb-engine.js';
 import { chordName, symShow } from '../library/pb-theory.js';
-import { PB, colorOf, tcStyle, ctxOf, keep, make, remember, trackFor } from './pb-state.js';
+import { PB, kickPat, colorOf, tcStyle, ctxOf, keep, make, remember, trackFor } from './pb-state.js';
 import { toneRoll } from './pb-roll.js';
 import { S } from '../core/state.js';
 
@@ -17,7 +17,7 @@ export function bandMake() {
   const t = PB.type,
     src = { type: t, notes: make(t), edited: !!PB.edited[t] },
     seed = 1 + Math.floor(Math.random() * 2 ** 30),
-    res = fillBand(src, ctxOf(), PB.set, seed, kickSteps(PB.pats.kit));
+    res = fillBand(src, ctxOf(), PB.set, seed, kickSteps(kickPat()));
   PB.band = {
     src: t,
     prog: res.prog,
@@ -34,7 +34,7 @@ function retake(t) {
       ctxOf(),
       PB.set,
       1 + Math.floor(Math.random() * 2 ** 30),
-      kickSteps(PB.pats.kit)
+      kickSteps(kickPat())
     );
   b.parts[t] = res.parts[t];
 }

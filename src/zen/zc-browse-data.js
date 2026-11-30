@@ -110,7 +110,51 @@ export function searchHit(e, q) {
   const words = plain(q).split(/\s+/).filter(Boolean);
   if (!words.length) return true;
   const [hay, flat] = searchText(e);
-  return words.every(w => hay.includes(w) || (compact(w) && flat.includes(compact(w))));
+  const hayWords = hay.split(/[^a-z0-9]+/).filter(Boolean);
+  return words.every(
+    w =>
+      hay.includes(w) ||
+      (compact(w) && flat.includes(compact(w))) ||
+      (SYN[w] || []).some(x => hay.includes(x)) ||
+      /* a typo: a word one letter off a word in the text (three letters or more), or off its start (four or more) */
+      (w.length >= 3 &&
+        hayWords.some(
+          h =>
+            (h.length >= 3 && oneOff(w, h)) || (w.length >= 4 && h.length > w.length && oneOff(w, h.slice(0, w.length)))
+        ))
+  );
+}
+/* words people search for that the sounds' text calls something else */
+const SYN = {
+  sub: ['bass'],
+  keys: ['piano', 'e.piano', 'organ', 'polykey'],
+  ep: ['e.piano', 'electric piano'],
+  rhodes: ['e.piano', 'electric piano'],
+  strings: ['str'],
+  vox: ['vocal', 'choir'],
+  voice: ['vocal', 'choir'],
+  drums: ['percussion', 'kick', 'drum'],
+  arp: ['seq', 'arp'],
+  sequence: ['seq'],
+  fx: ['sweep', 'noise', 'fx'],
+  stab: ['stab', 'polykey', 'brass'],
+  wobble: ['wobble', 'dubstep'],
+  dnb: ['reese', 'drum and bass'],
+  acid: ['acid', '303']
+};
+/* is a one insertion, deletion, swap or change away from b? */
+function oneOff(a, b) {
+  if (a === b) return true;
+  const la = a.length,
+    lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  let i = 0;
+  while (i < la && i < lb && a[i] === b[i]) i++;
+  if (la === lb)
+    return (
+      a.slice(i + 1) === b.slice(i + 1) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2))
+    );
+  return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
 }
 /** The entries a bank, category, tag and search show. */
 export function filterList(list, f) {

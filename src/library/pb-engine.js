@@ -46,6 +46,46 @@ export function pbGenerate(type, o, ctx, seed, kick) {
   return out;
 }
 
+/**
+ * A full kit on one drum track (kick, snare, hats and percussion together), for the one-kit and three-kit
+ * drum setups. variant 1 is the main groove, 2 a busier take of it, 3 a sparser one (Live moves the beat
+ * between the three kits). sets: the Main Drums, Hi-Hats and Percussion settings.
+ */
+export function pbFullKit(variant, sets, ctx, seed) {
+  const kit = { ...sets.kit },
+    hats = { ...sets.hats },
+    perc = { ...sets.perc };
+  if (variant === 2) {
+    kit.vary = Math.min(100, kit.vary + 25);
+    kit.ghost = Math.min(100, kit.ghost + 20);
+    kit.kick = Math.min(100, kit.kick + 15);
+    hats.rolls = Math.min(100, hats.rolls + 20);
+    hats.gaps = Math.max(0, hats.gaps - 10);
+    perc.k1 = Math.min(16, perc.k1 + 1);
+  } else if (variant === 3) {
+    kit.kick = Math.max(0, kit.kick - 25);
+    kit.ghost = Math.max(0, kit.ghost - 20);
+    kit.fill = '0';
+    if (hats.rate === '16' || hats.rate === 'gallop') hats.rate = '8';
+    hats.rolls = 0;
+    perc.v3 = '0';
+    perc.k2 = Math.max(0, perc.k2 - 1);
+  }
+  const all = [
+    ...pbGenerate('kit', kit, ctx, seed),
+    ...pbGenerate('hats', hats, ctx, seed + 1),
+    ...pbGenerate('perc', perc, ctx, seed + 2)
+  ];
+  /* the same lane on the same step from two layers: the louder one */
+  const by = new Map();
+  for (const n of all) {
+    const k = n.n + ':' + n.s,
+      o = by.get(k);
+    if (!o || n.v > o.v) by.set(k, n);
+  }
+  return sorted([...by.values()]);
+}
+
 /* ---------- creative tools ---------- */
 /** The tools: [id, name, what it does, for drums, for tones]. */
 export const PB_TOOLS = [

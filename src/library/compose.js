@@ -2423,7 +2423,8 @@ CHORDS.power = (p, v, ctx) => {
   const { ch, nb, r } = ctx,
     cells = v === 'intro' ? [[0, 16, 0]] : riffOf(ctx.recipe.gr, v);
   for (let b = 0; b < nb; b++) {
-    const root = nearest(ch[b % ch.length].root, 46);
+    /* an octave over the bass's note, so guitar and bass move as one (not jumping octaves chord to chord) */
+    const root = bassNote(ch[b % ch.length], 26) + 12;
     for (const [s, len, iv] of cells) {
       if (b === nb - 1 && s >= 12 && v !== 'intro') continue;
       const n = root + iv;

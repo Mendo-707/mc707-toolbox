@@ -6,12 +6,16 @@
 // Owns nothing: go(action) asks the window (ui/pattern-builder.js) to redraw, play or open a screen.
 import { el } from '../core/dom.js';
 import { S } from '../core/state.js';
-import { PB_CONTROLS, PB_TYPES, pbType } from '../library/pb-params.js';
+import { DRUM_SETUPS, PB_CONTROLS, PB_TYPES, pbType } from '../library/pb-params.js';
+import { DEV } from '../core/device.js';
 import { pbStyle } from '../library/pb-styles.js';
 import { PB_TOOLS, pbTool } from '../library/pb-engine.js';
 import {
   DRUMS,
   PB,
+  drumLayers,
+  drumSetup,
+  isDrum,
   applyXY,
   colorOf,
   ctxOf,
@@ -33,13 +37,15 @@ function controls(t, go, displays) {
   const o = setOf(t);
   const one = (c, g) =>
     control(c[1] === g ? [c[0], '', ...c.slice(2)] : c, o[c[0]], (v, done) => {
-      remember(t, c[2] === 'knob');
+      /* in the full-kit setups the drum settings shape every full kit */
+      const ts = isDrum(t) && PB.screen === 'drums' && drumSetup() !== 'split' ? drumLayers() : [t];
+      ts.forEach(x => remember(x, c[2] === 'knob'));
       setVal(t, c[0], v);
-      PB.edited[t] = false;
-      make(t);
-      if (c[2] === 'knob' && !done) return go('draw:' + t);
+      ts.forEach(x => ((PB.edited[x] = false), make(x)));
+      if (c[2] === 'knob' && !done) return ts.forEach(x => go('draw:' + x));
       keep();
-      go(c[2] === 'knob' ? 'draw:' + t : 'redraw');
+      if (c[2] === 'knob') ts.forEach(x => go('draw:' + x));
+      else go('redraw');
       go('play');
     });
   return Object.entries(PB_CONTROLS[t]).map(([g, list]) => {
@@ -156,7 +162,7 @@ export function pickView(go) {
       'Drums',
       el('small', {}, 'The three drum tracks open together, one above the other')
     ),
-    el('div', { class: 'pbTypes drums' }, ...PB_TYPES.filter(x => x[2] === 'drum').map(card)),
+    el('div', { class: 'pbTypes drums' }, ...PB_TYPES.filter(x => x[2] === 'drum' && !x[6]).map(card)),
     el('h3', { class: 'pbPickGroup' }, 'Tones', el('small', {}, 'Finish one, then fill out the band with the others')),
     el('div', { class: 'pbTypes' }, ...PB_TYPES.filter(x => x[2] === 'tone').map(card))
   );
@@ -164,8 +170,12 @@ export function pickView(go) {
 
 /** The drums: the three tracks stacked, the settings of the one you are on at the side. */
 export function drumsView(go, displays) {
-  const tab = PB.drumTab;
-  DRUMS.forEach(t => make(t));
+  const tab = PB.drumTab,
+    setup = drumSetup(),
+    split = setup === 'split',
+    layers = drumLayers(),
+    focus = split ? tab : layers.includes(PB.drumFocus) ? PB.drumFocus : layers[0];
+  layers.forEach(t => make(t));
   const side = el(
     'aside',
     { class: 'pbSide', style: tcStyle(tab) },
@@ -190,18 +200,36 @@ export function drumsView(go, displays) {
     el(
       'section',
       { class: 'pbGroup pbXYBox' },
-      el('h4', {}, 'All Three Tracks'),
+      el('h4', {}, split ? 'All Three Tracks' : layers.length > 1 ? 'All Three Kits' : 'The Whole Kit'),
       xyPad(PB.xy.x, PB.xy.y, (x, y, done) => {
-        DRUMS.forEach(t => remember(t, true));
+        layers.forEach(t => remember(t, true));
         applyXY(x, y);
-        DRUMS.forEach(t => ((PB.edited[t] = false), make(t)));
-        DRUMS.forEach(t => go('draw:' + t));
+        layers.forEach(t => ((PB.edited[t] = false), make(t)));
+        layers.forEach(t => go('draw:' + t));
         if (done) (keep(), go('redraw'), go('play'));
       })
     ),
+    split
+      ? ''
+      : el(
+          'p',
+          { class: 'hint pbSideHint' },
+          'These settings shape ' + (layers.length > 1 ? 'every full kit.' : 'the full kit.')
+        ),
     ...controls(tab, go, displays),
-    tools(tab, go)
+    tools(focus, go)
   );
+  /* the drum setup, as the song has it (the MC-101 has one drum track) */
+  const setupRow =
+    DEV === '101'
+      ? ''
+      : seg(['setup', 'Drums', 'seg', DRUM_SETUPS.map(d => [d[0], d[1]]), 'split'], setup, v => {
+          PB.drumSetup = v;
+          keep();
+          go('redraw');
+          go('play');
+        });
+  if (setupRow) setupRow.title = DRUM_SETUPS.map(d => d[1] + ': ' + d[2]).join('\n');
   /* an 8-bar pattern: all eight bars, or four at a time to edit closely */
   const viewRow =
     PB.ctx.bars === 8
@@ -227,16 +255,16 @@ export function drumsView(go, displays) {
       : '';
   /* each lane's height: the three grids share the stage's height (20 to 30 pixels a lane) */
   let stage = null;
-  const laneCount = t => new Set(LAYER_LANES[t].concat((PB.pats[t] || []).map(n => n.n))).size;
+  const laneCount = t => new Set((LAYER_LANES[t] || LAYER_LANES.full).concat((PB.pats[t] || []).map(n => n.n))).size;
   const row = () => {
     if (!stage || stage.clientHeight < 300) return 0;
-    const fixed = 34 + 10 * 3 + (viewRow ? 32 : 0) + 3 * (46 + 14 + 38 + 8 + 4);
-    return (stage.clientHeight - fixed) / DRUMS.reduce((a, t) => a + laneCount(t), 0);
+    const fixed = 34 + 10 * layers.length + 40 + layers.length * (46 + 14 + 38 + 8 + 4);
+    return (stage.clientHeight - fixed) / layers.reduce((a, t) => a + laneCount(t), 0);
   };
-  const lanes = DRUMS.map(t => {
-    const ty = pbType(t),
+  const lanes = layers.map(t => {
+    const ty = t === 'full1' && layers.length > 1 ? ['full1', 'Kit 1 · Main', 'drum', 0, '', '◉'] : pbType(t),
       d = drumGrid({
-        lanes: LAYER_LANES[t],
+        lanes: LAYER_LANES[t] || LAYER_LANES.full,
         name: pbType(t)[1],
         row,
         color: colorOf(t),
@@ -266,13 +294,21 @@ export function drumsView(go, displays) {
     return el(
       'section',
       {
-        class: 'pbLayer' + (t === tab ? ' on' : '') + (PB.mute[t] ? ' muted' : ''),
+        class: 'pbLayer' + (t === focus ? ' on' : '') + (PB.mute[t] ? ' muted' : ''),
         style: tcStyle(t),
         'data-t': t
       },
       el(
         'header',
-        { onclick: e => !e.target.closest('button') && PB.drumTab !== t && ((PB.drumTab = t), go('redraw')) },
+        {
+          onclick: e => {
+            if (e.target.closest('button') || t === focus) return;
+            if (split) PB.drumTab = t;
+            else PB.drumFocus = t;
+            keep();
+            go('redraw');
+          }
+        },
         el('i', { class: 'pbMark', 'aria-hidden': 'true' }, ty[5]),
         el('b', {}, ty[1]),
         el('small', {}, trackLabel(t) + (PB.edited[t] ? ' · edited' : '')),
@@ -304,7 +340,12 @@ export function drumsView(go, displays) {
       d.wrap
     );
   });
-  stage = el('div', { class: 'pbStage pbStack' }, viewRow ? el('div', { class: 'pbStageBar' }, viewRow) : '', ...lanes);
+  stage = el(
+    'div',
+    { class: 'pbStage pbStack' },
+    setupRow || viewRow ? el('div', { class: 'pbStageBar' }, setupRow, viewRow) : '',
+    ...lanes
+  );
   return el('div', { class: 'pbWork' }, side, stage);
 }
 

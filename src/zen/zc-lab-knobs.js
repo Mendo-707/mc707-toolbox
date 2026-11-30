@@ -12,6 +12,24 @@ const num = (v, k, d = 0) => (typeof v[k] === 'number' ? v[k] : d);
 const avg = (ps, f) => ps.reduce((s, i) => s + f(i), 0) / ps.length;
 const clamp = x => Math.max(0, Math.min(1, x));
 const LFO_KEYS = ['1_PIT', '1_TVF', '1_TVA', '2_PIT', '2_TVF', '2_TVA'];
+/* a value averaged over the partials a brewer changes */
+function mean(b, f) {
+  let t = 0;
+  b.each(p => (t += f(p)));
+  return t / Math.max(1, b.n);
+}
+/* how much the sound moves now, as Motion reads it, from the brewer's values */
+function motionNow(b) {
+  let t = 0;
+  b.each(p => {
+    const l = p('LFO') + '.';
+    t += Math.max(
+      ...LFO_KEYS.map(x => Math.abs(b.get(l + 'LFO' + x + '_DEPTH')) / 60),
+      ...['1', '2'].map(x => Math.abs(b.get(l + 'LFO' + x + '_PAN_DEPTH')) / 50)
+    );
+  });
+  return Math.min(1, t / Math.max(1, b.n));
+}
 
 /* Shape: swell (0) … held organ-like notes (0.4–0.6) … pluck (1), all on the amp envelope */
 function setShape(b, x) {
@@ -25,11 +43,14 @@ function setShape(b, x) {
       b.set(a + 'L3', 1023);
       b.set(a + 'T4', 180 + 420 * t);
     } else if (x <= 0.6) {
+      /* held: the sustain eases down a touch and the release grows across the middle, so every
+         position is its own sound and reads back as itself */
+      const m = (x - 0.4) / 0.2;
       b.set(a + 'T1', 0);
       b.set(a + 'L1', 1023);
       b.set(a + 'L2', 1023);
-      b.set(a + 'L3', 1023);
-      b.set(a + 'T4', 140);
+      b.set(a + 'L3', 1023 - 43 * m);
+      b.set(a + 'T4', 140 + 20 * m);
     } else {
       const q = (x - 0.6) / 0.4;
       b.set(a + 'T1', 0);
@@ -37,7 +58,7 @@ function setShape(b, x) {
       b.set(a + 'T2', 420 - 160 * q);
       b.set(a + 'L2', 1023 * (1 - q * 0.55));
       b.set(a + 'T3', 420 - 120 * q);
-      b.set(a + 'L3', 1023 * (1 - q) ** 2);
+      b.set(a + 'L3', 980 * (1 - q) ** 2);
       b.set(a + 'T4', 160 + 160 * q);
     }
   });
@@ -46,8 +67,8 @@ function readShape(v, ps) {
   const t1 = avg(ps, i => num(v, 'AENV' + i + '.T1')),
     l3 = avg(ps, i => num(v, 'AENV' + i + '.L3', 1023));
   if (t1 > 40) return clamp(0.4 - 0.4 * Math.min(1, (t1 - 60) / 600));
-  if (l3 > 1000) return 0.5;
-  return clamp(0.6 + 0.4 * (1 - Math.sqrt(l3 / 1023)));
+  if (l3 >= 980) return clamp(0.4 + (0.2 * (1023 - l3)) / 43);
+  return clamp(0.6 + 0.4 * (1 - Math.sqrt(Math.max(0, l3) / 980)));
 }
 
 /** The knobs, left to right. */
@@ -56,15 +77,19 @@ export const KNOBS = [
     id: 'bright',
     name: 'Bright',
     c: '#ffd23f',
-    ends: ['Dark', 'Bright'],
+    ends: ['Dark', 'Open'],
     page: 'filter',
     read: (v, ps) =>
       clamp(avg(ps, i => (num(v, 'PTL' + i + '.FILTER_TYPE', 1) === 0 ? 1 : num(v, 'PTL' + i + '.CUTOFF') / 1023))),
-    set: (b, x) =>
+    /* relative: every partial's cutoff moves by the same amount, so their differences stay */
+    set: (b, x) => {
+      const now = mean(b, p => b.get(p('PTL') + '.CUTOFF')),
+        d = x * 1023 - now;
       b.each(p => {
         if (b.get(p('PTL') + '.FILTER_TYPE') === 0 && x < 0.99) b.set(p('PTL') + '.FILTER_TYPE', 1);
-        b.set(p('PTL') + '.CUTOFF', x * 1023);
-      }),
+        b.set(p('PTL') + '.CUTOFF', x >= 0.999 ? 1023 : x <= 0.001 ? 0 : b.get(p('PTL') + '.CUTOFF') + d);
+      });
+    },
     what: 'Every note is a stack of overtones above its root. The filter decides how many get through: turn Bright up and more pass, so the sound gets brighter, closer and more aggressive; turn it down and it goes warm, soft and further away. Under the hood: the filter’s cutoff.',
     hear: 'Every filter sweep in dance music, the “opening up” before a drop; muffled “through the wall” intros.',
     tip: 'Bright sounds grab attention but tire the ear. In a busy mix keep one or two parts bright and let the rest sit darker behind them.'
@@ -75,13 +100,25 @@ export const KNOBS = [
     c: '#ff8a4c',
     ends: ['Thin', 'Fat'],
     page: 'osc',
-    read: (v, ps) => clamp(avg(ps, i => num(v, 'SPTL' + i + '.FAT', 64) / 127)),
-    set: (b, x) =>
+    /* fat, widened by unison, a SuperSAW's detune and partials tuned apart */
+    read: (v, ps) =>
+      clamp(
+        avg(ps, i => {
+          const fat = num(v, 'SPTL' + i + '.FAT', 64) / 127,
+            ssaw = num(v, 'SPTL' + i + '.OSC_TYPE') === 3 ? (num(v, 'SPTL' + i + '.SSAW_DETUNE', 70) - 20) / 100 : 0,
+            spread = Math.abs(num(v, 'PTL' + i + '.PIT_FINE')) / 20;
+          return Math.max(fat, ssaw, Math.min(1, fat + spread * 0.5)) + (num(v, 'SCMN.UNISON_SW') ? 0.15 : 0);
+        })
+      ),
+    set: (b, x) => {
+      const now = mean(b, p => b.get(p('SPTL') + '.FAT') / 127),
+        d = x - now;
       b.each(p => {
-        b.set(p('SPTL') + '.FAT', x * 127);
+        b.set(p('SPTL') + '.FAT', (b.get(p('SPTL') + '.FAT') / 127 + d) * 127);
         b.set(p('PTL') + '.STEREO_DETN', Math.max(0, x - 0.5) * 40);
         if (b.get(p('SPTL') + '.OSC_TYPE') === 3) b.set(p('SPTL') + '.SSAW_DETUNE', 20 + x * 100);
-      }),
+      });
+    },
     what: 'Body is how much a sound fills out. Turned up, the oscillator gets fatter and slightly detuned copies spread it across the stereo field, the way two players never sit exactly in tune. Turned down it is a single, thin, focused line. Under the hood: Fat, stereo detune and the SuperSAW’s detune.',
     hear: 'Fat: trance supersaws, Reese basses, big pads. Thin: 8-bit leads, sub basses, tight plucks.',
     tip: 'Fat sounds take up room. Keep basses thinner so the low end stays solid, and save the width for pads and leads.'
@@ -114,7 +151,7 @@ export const KNOBS = [
           )
         )
       ),
-    set: (b, x) =>
+    set: (b, x, now = motionNow(b)) =>
       b.each(p => {
         const l = p('LFO') + '.',
           ks = LFO_KEYS.map(k => l + 'LFO' + k + '_DEPTH');
@@ -124,7 +161,11 @@ export const KNOBS = [
           b.set(l + 'LFO2_FORM', 1);
           if (b.get(l + 'LFO2_RATE') > 700) b.set(l + 'LFO2_RATE', 520);
           b.set(l + 'LFO2_TVF_DEPTH', x * 60);
-        } else for (const k of ks) b.set(k, (b.get(k) * x * 60) / cur);
+        } else {
+          /* relative: every depth scales by the same factor, so the wobble's balance stays */
+          const f = x / Math.max(0.01, now);
+          for (const k of ks) b.set(k, b.get(k) * f);
+        }
       }),
     what: 'Motion is how much the sound moves by itself while a note is held. An LFO, a slow wave you don’t hear, pushes the filter, pitch or volume up and down. A little keeps a long note alive; a lot is a wobble. Under the hood: the depths of the two LFOs (on a still sound it starts a slow filter sweep).',
     hear: 'Dubstep wobbles, slowly breathing pads, vibrato on a lead, the pulsing of a tremolo.',
@@ -138,11 +179,14 @@ export const KNOBS = [
     page: 'fx',
     read: (v, ps) =>
       clamp(avg(ps, i => (num(v, 'PTL' + i + '.REV_SEND') + num(v, 'PTL' + i + '.CHO_SEND') * 0.7) / 140)),
-    set: (b, x) =>
+    set: (b, x) => {
+      const now = mean(b, p => (b.get(p('PTL') + '.REV_SEND') + b.get(p('PTL') + '.CHO_SEND') * 0.7) / 140),
+        d = x - now;
       b.each(p => {
-        b.set(p('PTL') + '.REV_SEND', x * 100);
-        b.set(p('PTL') + '.CHO_SEND', x * 57);
-      }),
+        b.set(p('PTL') + '.REV_SEND', x <= 0.001 ? 0 : b.get(p('PTL') + '.REV_SEND') + d * 100);
+        b.set(p('PTL') + '.CHO_SEND', x <= 0.001 ? 0 : b.get(p('PTL') + '.CHO_SEND') + d * 57);
+      });
+    },
     what: 'Space is the room around a sound. Reverb is thousands of echoes blurring together; delay is distinct echoes. Sounds share the project’s reverb and delay and send some of themselves to them (Mixer › Master FX chooses their types). Under the hood: the reverb and delay sends.',
     hear: 'Lots: ambient, shoegaze, big trance leads. Little: tight funk, hip hop drums and basses.',
     tip: 'More space pushes a sound further back. Keep kick and bass mostly dry, and use space to put parts in front of or behind each other.'
@@ -212,6 +256,13 @@ export function knobEl(k, on) {
     show(nx);
     on.change(x, final);
   };
+  /* the wheel and the arrow keys: a run of steps is one change (one undo step), settled when they stop */
+  let idleT = 0;
+  const nudge = nx => {
+    move(nx, false);
+    clearTimeout(idleT);
+    idleT = setTimeout(() => on.change(x, 'idle'), 400);
+  };
   box.addEventListener('pointerdown', e => {
     if (e.button) return;
     e.preventDefault();
@@ -244,7 +295,7 @@ export function knobEl(k, on) {
     e => {
       e.preventDefault();
       on.focus();
-      move(x - Math.sign(e.deltaY) * (e.shiftKey ? 0.01 : 0.04), true);
+      nudge(x - Math.sign(e.deltaY) * (e.shiftKey ? 0.01 : 0.04));
     },
     { passive: false }
   );
@@ -254,7 +305,7 @@ export function knobEl(k, on) {
     e.preventDefault();
     e.stopPropagation();
     on.focus();
-    move(e.key === 'Home' ? 0 : e.key === 'End' ? 1 : x + d * (e.shiftKey ? 0.01 : 0.05), true);
+    nudge(e.key === 'Home' ? 0 : e.key === 'End' ? 1 : x + d * (e.shiftKey ? 0.01 : 0.05));
   });
   box.addEventListener('dblclick', () => move(on.back(), true));
   box.addEventListener('focus', () => on.focus());

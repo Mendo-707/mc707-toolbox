@@ -103,8 +103,27 @@ export function filterCurve(ctx) {
     H = 120,
     TOP = 18,
     LO = -42; /* dB at the bottom */
-  const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'zcEnv zcPrev', role: 'img', 'aria-label': 'Filter curve' });
+  /* stretched to the box's width (the labels are HTML, so they don't stretch with it) */
+  const svg = sv('svg', {
+    viewBox: `0 0 ${W} ${H}`,
+    class: 'zcEnv zcPrev zcFilt',
+    role: 'img',
+    'aria-label': 'Filter curve',
+    preserveAspectRatio: 'none'
+  });
   const cap = el('small', { class: 'hint' });
+  const pct = f => (Math.log(f / 20) / Math.log(1000)) * 100 + '%';
+  const axes = el(
+    'div',
+    { class: 'zcAxes', 'aria-hidden': 'true' },
+    ...[
+      [100, '100'],
+      [1000, '1k'],
+      [10000, '10k']
+    ].map(([f, t]) => el('span', { class: 'zcAxX', style: 'left:' + pct(f) }, t + ' Hz')),
+    el('span', { class: 'zcAxY', style: 'top:' + (((18 - 0) / (18 + 42)) * 100).toFixed(1) + '%' }, '0 dB'),
+    el('span', { class: 'zcAxY', style: 'top:' + (((18 + 24) / (18 + 42)) * 100).toFixed(1) + '%' }, '−24')
+  );
   const S = id => ctx.get(pk('SPTL', ctx.part, id)),
     P = id => ctx.get(pk('PTL', ctx.part, id));
   const fx = x => 20 * Math.pow(1000, x / W); /* 20 Hz to 20 kHz across */
@@ -116,6 +135,7 @@ export function filterCurve(ctx) {
       svg.append(sv('line', { x1: x, x2: x, y1: 0, y2: H, class: 'zero' }));
     });
     svg.append(sv('line', { x1: 0, x2: W, y1: yOf(0), y2: yOf(0), class: 'zero' }));
+    svg.append(sv('line', { x1: 0, x2: W, y1: yOf(-24), y2: yOf(-24), class: 'zero' }));
     const vcf = S('FILTER_TYPE') === 1,
       tvf = ['OFF', 'LPF', 'BPF', 'HPF', 'PKG', 'LPF2', 'LPF3'][P('FILTER_TYPE')] || 'LPF',
       type = vcf ? (S('VCF_TYPE') === 0 ? 'OFF' : 'LPF') : tvf,
@@ -152,7 +172,7 @@ export function filterCurve(ctx) {
   };
   draw();
   ctx.watch(k => /\.(FILTER_TYPE|VCF_TYPE|FILTER_SLOPE|CUTOFF|RESO|HPF_CUTOFF)$/.test(k) && draw());
-  return el('div', { class: 'zcEnvBox' }, svg, cap);
+  return el('div', { class: 'zcEnvBox' }, el('div', { class: 'zcGraph' }, svg, axes), cap);
 }
 
 /* ---- LFO ---- */

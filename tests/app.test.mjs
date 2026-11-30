@@ -239,7 +239,8 @@ test('MC-107 mode: 8 tracks on channels 1-8, an MC-101 on the cable, bank B writ
   const sendAll = async () => {
     await settle();
     const n = await page.evaluate(() => window.__out.length);
-    await page.locator('.zcActs button', { hasText: 'Send all' }).click();
+    await page.locator('.zcActs button', { hasText: /MC-\d{3} ▾/ }).click();
+    await page.locator('.cmenu .cmi', { hasText: 'Send All' }).first().click();
     for (let i = 0; i < 20 && !(await sysex(n)).length; i++) await page.waitForTimeout(250);
     return sysex(n);
   };
@@ -261,7 +262,8 @@ test('MC-107 mode: 8 tracks on channels 1-8, an MC-101 on the cable, bank B writ
   });
   await page.evaluate(() => window.__app.zen.open(5, 1));
   await settle();
-  await page.locator('.zcActs button', { hasText: 'Read from' }).click();
+  await page.locator('.zcActs button', { hasText: /MC-\d{3} ▾/ }).click();
+  await page.locator('.cmenu .cmi', { hasText: 'Read from' }).first().click();
   await idle();
   assert.ok((await sendAll()).length > 0, 'a bank B track that answered is written to');
   assert.deepEqual(errors, []);
@@ -406,7 +408,8 @@ test('ZenCore editor: edits go out as Roland SysEx, a sound reads back, MFX and 
     );
   await page.waitForTimeout(600);
   assert.deepEqual(await pcs(n), ['195,0']);
-  await page.locator('.zcActs button', { hasText: 'Screen' }).click();
+  await page.locator('.zcActs button', { hasText: /MC-\d{3} ▾/ }).click();
+  await page.locator('.cmenu .cmi', { hasText: 'Refresh Its Screen' }).first().click();
   n = await page.evaluate(() => window.__out.length);
   await page.evaluate(() => {
     const r = [...document.querySelectorAll('.zcC')]
@@ -419,7 +422,8 @@ test('ZenCore editor: edits go out as Roland SysEx, a sound reads back, MFX and 
   await page.waitForTimeout(600);
   assert.equal((await sysex(n)).length, 1);
   assert.deepEqual(await pcs(n), []);
-  await page.locator('.zcActs button', { hasText: 'Screen' }).click();
+  await page.locator('.zcActs button', { hasText: /MC-\d{3} ▾/ }).click();
+  await page.locator('.cmenu .cmi', { hasText: 'Refresh Its Screen' }).first().click();
   await page.keyboard.press('Control+z');
   await page.waitForTimeout(600);
   /* undo sends the old value back */
@@ -435,7 +439,8 @@ test('ZenCore editor: edits go out as Roland SysEx, a sound reads back, MFX and 
     const E = window.__app.zen.ZE;
     for (const k in E.snd.v) if (typeof E.snd.v[k] === 'number') E.snd.v[k] = 0;
   });
-  await page.locator('.zcActs button', { hasText: 'Read from' }).click();
+  await page.locator('.zcActs button', { hasText: /MC-\d{3} ▾/ }).click();
+  await page.locator('.cmenu .cmi', { hasText: 'Read from' }).first().click();
   await idle();
   assert.match(await page.textContent('#zcStat'), /Read 1151 of 1151 values/);
   const got = await page.evaluate(() => window.__app.zen.ZE.snd.v);
@@ -455,6 +460,7 @@ test('ZenCore editor: edits go out as Roland SysEx, a sound reads back, MFX and 
   await idle();
   await page.locator('.zcTab', { hasText: 'Keys' }).click();
   assert.equal(await page.locator('.zcKey').count(), 88);
+  assert.ok((await page.locator('.zcPadK').count()) >= 8, 'your pads, with their instruments');
   await page.locator('.zcActs button', { hasText: 'Done' }).click();
   assert.equal(await page.locator('#zcOv').count(), 0);
   assert.deepEqual(errors, []);
@@ -478,7 +484,8 @@ test('ZenCore editor reads a whole tone from an MC-707 that splits replies and s
     const E = window.__app.zen.ZE;
     for (const k in E.snd.v) if (typeof E.snd.v[k] === 'number') E.snd.v[k] = 0;
   });
-  await page.locator('.zcActs button', { hasText: 'Read from' }).click();
+  await page.locator('.zcActs button', { hasText: /MC-\d{3} ▾/ }).click();
+  await page.locator('.cmenu .cmi', { hasText: 'Read from' }).first().click();
   await idle();
   assert.match(await page.textContent('#zcStat'), /Read 1151 of 1151 values/);
   const got = await page.evaluate(() => window.__app.zen.ZE.snd.v);
@@ -625,7 +632,8 @@ test('ZenCore editor on the MC-101: its own track numbers, model byte, and it le
   /* a read: the 0x5E request gets no answer, the 0x5D one does, and from then on everything uses 0x5D */
   await starter(page, 'Sub 808');
   await page.waitForTimeout(600);
-  await page.locator('.zcActs button', { hasText: 'Read from' }).click();
+  await page.locator('.zcActs button', { hasText: /MC-\d{3} ▾/ }).click();
+  await page.locator('.cmenu .cmi', { hasText: 'Read from' }).first().click();
   await idle();
   assert.match(await page.textContent('#zcStat'), /Read \d+ of \d+ values/);
   n = await page.evaluate(() => window.__out.length);

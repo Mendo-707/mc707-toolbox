@@ -1,5 +1,5 @@
-/* The Slime Lab (zen/zc-lab.js): a view inside the ZenCore editor's box, in its look (black, green, monospace
-   values). One screen: the starting sounds along the top, the scope, five knobs, variations and Taste keys
+/* The Slime Lab (zen/zc-lab.js): a view inside the ZenCore editor's box, in its look (the app's panels, the editor's
+   teal accent; follows the light theme). One screen: the starting sounds along the top, the scope, five knobs, variations and Taste keys
    in the middle, Learn or Fine-tune on the right. Builds on zen.css (.zcG, .zcC, .zcHead, the editor's pages). */
 .zcBox {
   position: relative;
@@ -12,7 +12,8 @@
   flex-direction: column;
   gap: 8px;
   padding: 14px 16px 12px;
-  background: #000;
+  background: var(--zcBg);
+  color: var(--zcInk);
   border-radius: inherit;
   outline: none;
   opacity: 0;
@@ -30,7 +31,7 @@
   margin-right: auto;
 }
 .labLive.on {
-  color: var(--zc-acc);
+  color: var(--zcAccInk);
 }
 .labLive.on::before {
   content: '● ';
@@ -42,7 +43,7 @@
 }
 #labOv .labBefore.down {
   background: var(--zc-acc);
-  color: #000;
+  color: var(--zcOnAcc);
 }
 
 /* ---- Start from ---- */
@@ -62,7 +63,7 @@
   font-weight: 700;
   letter-spacing: 1.4px;
   text-transform: uppercase;
-  color: var(--zc-acc);
+  color: var(--zcAccInk);
 }
 .lsGroup {
   display: inline-flex;
@@ -80,9 +81,9 @@
   font-size: 12.5px;
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid #23462f;
-  color: #c9f7d5;
-  background: #070d09;
+  border: 1px solid var(--zc-line);
+  color: var(--zcInk);
+  background: var(--zc-well);
   transition:
     border-color 0.15s,
     background 0.15s;
@@ -94,11 +95,11 @@
 .lsChip.on {
   background: var(--zc-acc);
   border-color: var(--zc-acc);
-  color: #000;
+  color: var(--zcOnAcc);
 }
 .lsChip.got:not(.on)::after {
   content: ' ✓';
-  color: var(--zc-acc);
+  color: var(--zcAccInk);
 }
 .lsChip.blank {
   border-style: dashed;
@@ -109,7 +110,7 @@
   align-items: center;
   gap: 6px;
   font-size: 12.5px;
-  color: #c9f7d5;
+  color: var(--zcInk);
   cursor: pointer;
 }
 .lsHow input {
@@ -134,7 +135,7 @@
   border: 1px solid var(--zc-line);
   border-radius: 10px;
   padding: 8px 10px 10px;
-  background: #020403;
+  background: var(--zcCard);
 }
 #labOv .labH {
   margin: 0 0 6px;
@@ -143,13 +144,12 @@
   gap: 8px;
 }
 .labRead {
-  font:
-    400 12px ui-monospace,
-    Consolas,
-    monospace;
+  font-weight: 400;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0;
   text-transform: none;
-  color: #a9d9b5;
+  color: color-mix(in srgb, var(--zcInk) 78%, var(--zc-acc));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -177,8 +177,8 @@
   border-radius: 6px;
   background:
     linear-gradient(var(--zc-line) 1px, transparent 1px) 0 0 / 100% 25%,
-    linear-gradient(90deg, #0f2015 1px, transparent 1px) 0 0 / 8.333% 100%,
-    #010201;
+    linear-gradient(90deg, var(--zc-line) 1px, transparent 1px) 0 0 / 8.333% 100%,
+    var(--zc-well);
   box-shadow: inset 0 0 0 1px var(--zc-line);
 }
 .lsWave path {
@@ -200,7 +200,7 @@
   stroke-width: 1.2;
 }
 .lsMid {
-  stroke: #1d3a26;
+  stroke: var(--zc-line);
   vector-effect: non-scaling-stroke;
 }
 .lsEnv path,
@@ -208,7 +208,7 @@
   vector-effect: non-scaling-stroke;
 }
 .lcAmp {
-  fill: #39ff7a22;
+  fill: color-mix(in srgb, var(--zc-acc) 14%, transparent);
 }
 .lcAmpL {
   fill: none;
@@ -222,21 +222,20 @@
   stroke-dasharray: 4 3;
 }
 .lcRel {
-  stroke: #2a5236;
+  stroke: var(--zc-line);
   stroke-dasharray: 2 3;
 }
 .lcHead {
-  stroke: #fff;
+  stroke: var(--zcInk);
   stroke-width: 1.5;
 }
 .lcLab {
   position: absolute;
   right: 8px;
   bottom: 38px;
-  font:
-    600 9.5px ui-monospace,
-    Consolas,
-    monospace;
+  font-weight: 600;
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
   letter-spacing: 1px;
   color: var(--zc-dim);
   pointer-events: none;
@@ -260,7 +259,7 @@
   padding: 8px 4px 7px;
   border: 1px solid var(--zc-line);
   border-radius: 10px;
-  background: #020403;
+  background: var(--zcCard);
   cursor: ns-resize;
   touch-action: none;
   user-select: none;
@@ -293,27 +292,26 @@
   stroke-linecap: round;
 }
 .lkTrack {
-  stroke: #10241a;
+  stroke: var(--zc-line);
 }
 .lkFill {
   stroke: var(--kc);
   filter: drop-shadow(0 0 3px color-mix(in srgb, var(--kc) 60%, transparent));
 }
 .lkCap {
-  fill: #0b130e;
-  stroke: #24412e;
+  fill: var(--zc-well);
+  stroke: var(--zc-line);
 }
 .lkTick {
-  stroke: #fff;
+  stroke: var(--zcInk);
   stroke-width: 4;
   stroke-linecap: round;
 }
 .lkVal {
-  font:
-    700 13px ui-monospace,
-    Consolas,
-    monospace;
-  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--zcInk);
   margin-top: -4px;
 }
 .lkWord {
@@ -334,7 +332,7 @@
 }
 .lxSeg {
   display: inline-flex;
-  border: 1px solid #23462f;
+  border: 1px solid var(--zc-line);
   border-radius: 7px;
   overflow: hidden;
 }
@@ -343,37 +341,222 @@
   cursor: pointer;
   font-size: 12px;
   padding: 4px 10px;
-  color: #c9f7d5;
+  color: var(--zcInk);
 }
 .lxSeg button + button {
-  border-left: 1px solid #23462f;
+  border-left: 1px solid var(--zc-line);
 }
 .lxSeg button.on {
-  background: #143a22;
-  color: var(--zc-acc);
+  background: color-mix(in srgb, var(--zc-acc) 22%, transparent);
+  color: var(--zcAccInk);
 }
 .lxKeep {
-  font-size: 12px;
-  color: #a9d9b5;
+  position: relative;
 }
-.lxKeep summary {
-  cursor: pointer;
-  list-style: none;
-  padding: 4px 8px;
-  border: 1px solid #23462f;
-  border-radius: 7px;
+.lxKeepBtn.on {
+  border-color: var(--zc-acc);
+  color: var(--zcAccInk);
 }
-.lxKeep summary::-webkit-details-marker {
+.lxKeepPop {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 250px;
+  padding: 8px 10px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--zc-line);
+  background: var(--panel2, var(--zcBg));
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+}
+.lxKeepPop[hidden] {
   display: none;
 }
-.lxKeep[open] summary {
-  border-color: var(--zc-acc);
+.lxKeepPop .hint {
+  margin: 0 0 6px;
 }
-.lxKeep > div {
+.lxKeepList {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
-  margin-top: 6px;
+}
+.lxSurprise {
+  margin-left: auto;
+}
+.lxTop .btn:not(.lxGrow) {
+  font-size: 12px;
+  padding: 4px 10px;
+}
+/* the five knob bars under a variation's picture */
+.lxBars {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 2px;
+  margin: 2px 0 1px;
+}
+.lxBars i {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--kc) var(--x), transparent var(--x)), var(--zc-line);
+  opacity: 0.35;
+}
+.lxBars i.on {
+  opacity: 1;
+}
+/* the lock on a knob card */
+.lkKnob {
+  position: relative;
+}
+.lkLock {
+  all: unset;
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border-radius: 5px;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.lkLock svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: var(--zc-dim);
+  stroke-width: 1.6;
+}
+.lkKnob:hover .lkLock,
+.lkLock:focus-visible,
+.lkLock.on {
+  opacity: 1;
+}
+.lkLock.on svg {
+  stroke: var(--kc);
+}
+.lkLock.on svg rect {
+  fill: color-mix(in srgb, var(--kc) 30%, transparent);
+}
+.lkLock:focus-visible {
+  outline: 2px solid var(--zc-acc);
+}
+/* the shelf: takes and recent changes */
+.lhShelf {
+  margin-top: 14px;
+  border-top: 1px solid var(--zc-line);
+  padding-top: 10px;
+}
+.lhShelf h4 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 10px 0 6px;
+  font-size: 13px;
+}
+.lhShelf h4:first-child {
+  margin-top: 0;
+}
+.lhTakes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.lhTake {
+  position: relative;
+}
+.lhPick {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  width: 100%;
+  display: grid;
+  gap: 1px;
+  padding: 4px 5px 5px;
+  border-radius: 8px;
+  border: 1px solid var(--zc-line);
+  background: var(--zc-well);
+}
+.lhPick:hover,
+.lhPick:focus-visible {
+  border-color: var(--zc-acc);
+}
+.lhPick b,
+.lhPick small {
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lhPick small {
+  font-size: 10px;
+  color: var(--zc-dim);
+}
+.lhDel {
+  all: unset;
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  cursor: pointer;
+  color: var(--zc-dim);
+  font-size: 13px;
+  opacity: 0;
+}
+.lhTake:hover .lhDel,
+.lhDel:focus-visible {
+  opacity: 1;
+}
+.lhList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.lhHist {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  width: 100%;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.lhHist span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lhHist small {
+  color: var(--zc-dim);
+  flex: none;
+}
+.lhHist:hover:not(:disabled) {
+  background: var(--zc-well);
+}
+.lhHist.now {
+  cursor: default;
+  color: var(--zcAccInk);
+  font-weight: 600;
+}
+/* no variations yet: the hint takes the row's height, so the scope doesn't jump when they arrive */
+.lxNone {
+  min-height: 124px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 0 24px;
+  border: 1px dashed var(--zc-line);
+  border-radius: 8px;
+}
+.labLatch small {
+  white-space: nowrap;
 }
 .lxLock {
   all: unset;
@@ -381,12 +564,12 @@
   font-size: 11.5px;
   padding: 2px 8px;
   border-radius: 999px;
-  border: 1px solid #23462f;
-  color: #a9d9b5;
+  border: 1px solid var(--zc-line);
+  color: color-mix(in srgb, var(--zcInk) 78%, var(--zc-acc));
 }
 .lxLock.on {
   border-color: var(--zc-acc);
-  color: var(--zc-acc);
+  color: var(--zcAccInk);
 }
 .lxLock.on::before {
   content: '🔒 ';
@@ -406,14 +589,14 @@
   padding: 4px 5px 5px;
   border-radius: 8px;
   border: 1px solid var(--zc-line);
-  background: #010201;
+  background: var(--zc-well);
   transition:
     border-color 0.15s,
     transform 0.1s;
 }
 .lxKid:hover,
 .lxKid:focus-visible {
-  border-color: #3a7a4c;
+  border-color: color-mix(in srgb, var(--zc-acc) 50%, transparent);
 }
 .lxKid.on {
   border-color: var(--zc-acc);
@@ -434,7 +617,7 @@
 }
 .lmG {
   fill: none;
-  stroke: #5ef2d6;
+  stroke: var(--zc-acc);
   stroke-width: 1;
   opacity: 0.5;
 }
@@ -446,14 +629,17 @@
 }
 .lxKid b {
   font-size: 11.5px;
-  color: #fff;
+  color: var(--zcInk);
 }
 .lxKid small {
   font-size: 10px;
+  line-height: 1.25;
   color: var(--zc-dim);
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  min-height: 2.5em;
 }
 .lxNone {
   margin: 0;
@@ -499,10 +685,9 @@
   background: linear-gradient(#fff, #dce5df);
 }
 .labKey b {
-  font:
-    700 14px ui-monospace,
-    Consolas,
-    monospace;
+  font-weight: 700;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 .labKey small {
   font-size: 10px;
@@ -514,11 +699,10 @@
   position: absolute;
   top: 6px;
   left: 7px;
-  font:
-    600 9px ui-monospace,
-    Consolas,
-    monospace;
-  color: #5e7466;
+  font-weight: 600;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  color: var(--zc-dim);
   border: 1px solid #a9b5ad;
   border-radius: 3px;
   padding: 0 3px;
@@ -536,10 +720,10 @@
   border-color: #1f9c4b;
 }
 .labLatch {
-  flex: 0 0 84px;
-  background: #050906;
+  flex: 0 0 96px;
+  background: var(--zc-well);
   border: 1px solid var(--zc-line);
-  color: #c9f7d5;
+  color: var(--zcInk);
   justify-content: center;
   gap: 2px;
   padding-bottom: 0;
@@ -551,7 +735,7 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #12301c;
+  background: color-mix(in srgb, var(--zc-acc) 18%, transparent);
   border: 1px solid var(--zc-line);
 }
 .labLatch b {
@@ -582,7 +766,7 @@
   flex-direction: column;
   border: 1px solid var(--zc-line);
   border-radius: 10px;
-  background: #020403;
+  background: var(--zcCard);
   overflow: hidden;
 }
 .labSideTabs {
@@ -602,11 +786,11 @@
   color: var(--zc-dim);
 }
 .labSideTab[aria-selected='true'] {
-  color: var(--zc-acc);
+  color: var(--zcAccInk);
   box-shadow: inset 0 -2px 0 var(--zc-acc);
 }
 .labSideTab:hover {
-  color: #c9f7d5;
+  color: var(--zcInk);
 }
 .labSideBody {
   --kc: var(--zc-acc);
@@ -616,7 +800,7 @@
   padding: 10px 12px 12px;
   font-size: 12.5px;
   line-height: 1.5;
-  color: #c9f7d5;
+  color: var(--zcInk);
   scrollbar-width: thin;
   scrollbar-color: var(--zc-line) transparent;
 }
@@ -640,7 +824,7 @@
 }
 .llTop b {
   font-size: 16px;
-  color: #fff;
+  color: var(--zcInk);
 }
 .llTop small {
   color: var(--zc-dim);
@@ -663,7 +847,7 @@
   font-size: 12px;
 }
 .llHow b {
-  color: #fff;
+  color: var(--zcInk);
   font-weight: 600;
 }
 .llCh {
@@ -673,20 +857,20 @@
   font-size: 11.5px;
 }
 .llCh span {
-  color: #a9d9b5;
+  color: color-mix(in srgb, var(--zcInk) 78%, var(--zc-acc));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .llCh s,
 .llCh b {
-  font-family: ui-monospace, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
 }
 .llCh s {
   color: var(--zc-dim);
 }
 .llCh b {
-  color: var(--zc-acc);
+  color: var(--zcAccInk);
 }
 .llGoFine {
   margin-top: 12px;
@@ -694,7 +878,7 @@
 .llWelcome h4 {
   margin: 0 0 6px;
   font-size: 15px;
-  color: #fff;
+  color: var(--zcInk);
 }
 .llWelcome ol {
   margin: 0 0 10px;
@@ -703,10 +887,10 @@
   gap: 8px;
 }
 .llWelcome b {
-  color: #fff;
+  color: var(--zcInk);
 }
 .llAbout {
-  color: #a9d9b5;
+  color: color-mix(in srgb, var(--zcInk) 78%, var(--zc-acc));
 }
 .lgSteps {
   margin: 8px 0;
@@ -717,22 +901,22 @@
   color: var(--zc-dim);
 }
 .lgSteps li.done {
-  color: #a9d9b5;
+  color: color-mix(in srgb, var(--zcInk) 78%, var(--zc-acc));
 }
 .lgSteps li.done::marker {
   content: '✓  ';
-  color: var(--zc-acc);
+  color: var(--zcAccInk);
 }
 .lgSteps li.next,
 .lgSteps li.now {
-  color: #fff;
+  color: var(--zcInk);
   font-weight: 600;
 }
 .llStep {
   margin-top: 8px;
   padding: 8px 10px;
   border-radius: 8px;
-  background: #06100a;
+  background: var(--zc-well);
   border: 1px solid var(--zc-line);
 }
 .llGo {
@@ -760,13 +944,13 @@
   font-size: 12px;
   padding: 3px 9px;
   border-radius: 999px;
-  border: 1px solid #23462f;
-  color: #c9f7d5;
+  border: 1px solid var(--zc-line);
+  color: var(--zcInk);
 }
 .lfTab.on {
   background: var(--zc-acc);
   border-color: var(--zc-acc);
-  color: #000;
+  color: var(--zcOnAcc);
 }
 #labOv .lfPage {
   overflow: visible;
@@ -887,4 +1071,92 @@
   display: flex;
   justify-content: flex-end;
   gap: 6px;
+}
+
+/* light theme: the yellow filter line and the ghost traces darker, so they read on a light panel */
+[data-theme='light'] #labOv .lcFil {
+  stroke: #a77a00;
+}
+[data-theme='light'] #labOv .lsGhost path {
+  stroke: #0f9e86;
+}
+[data-theme='light'] #labOv .lsEcho path {
+  stroke: #4a6f92;
+}
+[data-theme='light'] #labOv .lsLine {
+  filter: none;
+}
+[data-theme='light'] #labOv .lkName,
+[data-theme='light'] #labOv .llTop b {
+  color: color-mix(in srgb, var(--kc) 62%, #000);
+}
+[data-theme='light'] #labOv .lxBars i {
+  opacity: 0.55;
+}
+[data-theme='light'] #labOv .lxBars i.on {
+  opacity: 1;
+}
+
+/* Fine-tune's side is narrow: graphs above their numbers, full width */
+#labOv .lfPage .zcEnvBox {
+  grid-template-columns: minmax(0, 1fr);
+}
+#labOv .lfPage .zcEnvBox > .zcEnv,
+#labOv .lfPage .zcGraph {
+  grid-row: auto;
+}
+#labOv .lfPage .zcEnv {
+  max-width: none;
+}
+@media (max-width: 980px) {
+  #labOv .labScopeP {
+    height: 170px;
+  }
+}
+
+/* the blend between Before and the variation picked */
+.lxKidsBox {
+  display: grid;
+  gap: 6px;
+}
+.lxMix {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto 40px;
+  align-items: center;
+  gap: 10px;
+  font-size: 11.5px;
+  color: var(--zc-dim);
+}
+.lxMix .zcRange {
+  grid-column: auto;
+  grid-row: auto;
+  margin: 0;
+}
+.lxMix .zcRange:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.lxMixV {
+  color: var(--zcInk);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.lsNote {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  font-size: 10.5px;
+  color: var(--zc-dim);
+  background: color-mix(in srgb, var(--zcBg) 80%, transparent);
+  padding: 1px 6px;
+  border-radius: 4px;
+  pointer-events: none;
+}
+.lsNote:empty {
+  display: none;
+}
+
+#labOv input[type='checkbox'] {
+  accent-color: var(--zc-acc);
 }

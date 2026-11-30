@@ -24,6 +24,9 @@ function harmonics(v, i) {
     for (let h = 1; h <= H; h++) out.push([r() / Math.sqrt(h), r() * 6.28]);
     return out;
   }
+  /* a PCM wave set to Off: nothing to draw */
+  if (type === 0 && !num(v, 'PTL' + i + '.WAV_NUM_L') && !num(v, 'PTL' + i + '.WAV_NUM_R'))
+    return Array.from({ length: H }, () => [0, 0]);
   if (type === 0 || type === 2) {
     const r = rnd(1 + num(v, 'PTL' + i + '.WAV_NUM_L') * 31 + num(v, 'PTL' + i + '.WAV_GID') * 7);
     for (let h = 1; h <= H; h++) out.push([(0.35 + 0.65 * r()) / Math.pow(h, 1.25 + r() * 0.35), r() * 6.28]);
@@ -179,8 +182,18 @@ export function scopeDraw(box, v, ps, at = null) {
       `<path class="lsLine" d=""/></svg>` +
       `<svg class="lsEnv" viewBox="0 0 ${W} ${EH}" preserveAspectRatio="none"><path class="lcAmp"/><path class="lcAmpL"/>` +
       `<path class="lcFil"/><line class="lcRel" y1="0" y2="${EH}"/><line class="lcHead" x1="-10" x2="-10" y1="0" y2="${EH}"/></svg>` +
-      `<span class="lcLab"></span>`;
+      `<span class="lcLab"></span><span class="lsNote"></span>`;
   }
+  /* PCM waves are recordings inside the MC-707: what's drawn for them is a sketch, and says so */
+  const isPcm = i => [0, 2].includes(num(v, 'SPTL' + i + '.OSC_TYPE')),
+    silent = i =>
+      num(v, 'SPTL' + i + '.OSC_TYPE') === 0 && !num(v, 'PTL' + i + '.WAV_NUM_L') && !num(v, 'PTL' + i + '.WAV_NUM_R');
+  const pcm = ps.filter(i => isPcm(i) && !silent(i)).length;
+  box.querySelector('.lsNote').textContent = ps.every(silent)
+    ? 'No wave: the oscillator is a PCM wave set to Off (pick one in Fine-tune › Oscillator, or start from Blank)'
+    : pcm
+      ? (pcm === ps.length ? 'PCM wave: ' : 'Includes a PCM wave: ') + 'a sketch, not its real shape'
+      : '';
   const ys = wave(v, ps, at, 300),
     lk = look(v, ps);
   box.querySelector('.lsLine').setAttribute('d', pathOf(ys, W, WH));

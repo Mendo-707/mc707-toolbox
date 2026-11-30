@@ -14,7 +14,13 @@ import { css, fit, font, grid, rr, velPaint } from './pb-canvas.js';
 import { popover } from './pb-controls.js';
 
 /** The lanes each drum layer shows, top to bottom. */
-export const LAYER_LANES = { kit: [0, 2, 3, 1, 6, 7, 8, 9], hats: [4, 5, 10], perc: [1, 11, 3, 6, 7, 8, 10] };
+export const LAYER_LANES = {
+  kit: [0, 2, 3, 1, 6, 7, 8, 9],
+  hats: [4, 5, 10],
+  perc: [1, 11, 3, 6, 7, 8, 10],
+  /* a full kit: every lane */
+  full: [0, 2, 3, 1, 4, 5, 10, 9, 6, 7, 8, 11]
+};
 const LAB = 104,
   ROW = 20,
   RUL = 14,

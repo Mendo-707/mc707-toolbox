@@ -13,10 +13,20 @@ export const PB_TYPES = [
   ['chords', 'Chords', 'tone', 4, 'Voiced, voice-led and played in rhythm', '♯'],
   ['pad', 'Pad', 'tone', 5, 'Held harmony with moving inner voices', '◠'],
   ['lead', 'Lead / Melody', 'tone', 6, 'Motifs developed into a phrase', '♪'],
-  ['pluck', 'Arp / Pluck', 'tone', 7, 'Arpeggios and broken chords', '⋰']
+  ['pluck', 'Arp / Pluck', 'tone', 7, 'Arpeggios and broken chords', '⋰'],
+  /* the full kits of the one-kit and three-kit drum setups (not on the start screen) */
+  ['full1', 'Full Kit', 'drum', 0, 'Kick, snare, hats and percussion on one track', '◉', true],
+  ['full2', 'Kit 2 · Busier', 'drum', 1, 'A busier take on the groove', '◉', true],
+  ['full3', 'Kit 3 · Sparse', 'drum', 2, 'A sparser take on the groove', '◉', true]
 ];
 export const pbType = id => PB_TYPES.find(t => t[0] === id) || PB_TYPES[0];
 export const TONE_TYPES = PB_TYPES.filter(t => t[2] === 'tone').map(t => t[0]);
+/** The drum setups: [id, name, what it is]. */
+export const DRUM_SETUPS = [
+  ['split', '3 tracks', 'Main Drums, Hi-Hats and Percussion on Drums 1, 2 and 3'],
+  ['one', '1 full kit', 'The whole kit on Drums 1 (as an MC-101 plays it)'],
+  ['three', '3 full kits', 'A full kit on each of Drums 1, 2 and 3: Live moves the beat between them']
+];
 
 /** Each kind's controls, in the groups its screen shows them in: {group: [controls]}. */
 export const PB_CONTROLS = {

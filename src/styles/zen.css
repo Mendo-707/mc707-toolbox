@@ -1,53 +1,82 @@
-/* The ZenCore editor (src/zen/): a large panel over the app in an MC-707 hardware look: black, with bright green
-   sliders, values and highlights. Loaded after pad-test.css (it builds on .ptOv/.ptBox). */
+/* The ZenCore editor (src/zen/): a large panel over the app, in the app's own surfaces with teal (its colour
+   on the start screen) for values and highlights, and a light theme. Values fill their bars from the left,
+   or from the middle for the ones that go either way. Loaded after pad-test.css (it builds on .ptOv/.ptBox). */
 .zcBox {
-  max-width: 1180px;
+  max-width: 1240px;
   height: min(92vh, 980px);
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 14px 16px 10px;
+  padding: 14px 18px 12px;
   overflow: hidden;
-  background: #000;
-  color: #d9ffe3;
-  border-color: #1f3a27;
-  box-shadow:
-    0 0 0 1px #000,
-    0 18px 50px #000c;
-  --zc-acc: #39ff7a;
-  --zc-glow: #39ff7a55;
-  --zc-dim: #6f9c7c;
-  --zc-line: #1f3a27;
-  --zc-well: #050906;
+  --zc-acc: #2ee6c8;
+  --zc-glow: color-mix(in srgb, var(--zc-acc) 30%, transparent);
+  --zc-dim: var(--mute);
+  --zc-line: color-mix(in srgb, var(--ink) 11%, transparent);
+  --zc-well: color-mix(in srgb, #000 24%, var(--panel2));
+  --zcBg: var(--panel);
+  --zcInk: var(--ink);
+  --zcCard: color-mix(in srgb, var(--ink) 3%, transparent);
+  --zcOnAcc: #04211c;
+  --zcAccInk: color-mix(in srgb, var(--zc-acc) 75%, var(--ink));
+  background:
+    radial-gradient(900px 260px at 0% 0%, color-mix(in srgb, var(--zc-acc) 9%, transparent), transparent 70%),
+    linear-gradient(180deg, color-mix(in srgb, var(--ink) 3%, var(--panel)), var(--panel));
+  color: var(--zcInk);
+  border-color: var(--surfLine, var(--zc-line));
+  box-shadow: var(--surfShadow, 0 18px 50px #000c);
 }
 .zcBox .hint {
   color: var(--zc-dim);
 }
-.zcBox .btn {
-  background: #070d09;
-  color: #c9f7d5;
-  border: 1px solid #23462f;
-}
-.zcBox .btn:hover:not(:disabled) {
-  border-color: var(--zc-acc);
-  color: #fff;
-}
 .zcBox .btn.on {
-  background: var(--zc-acc);
-  border-color: var(--zc-acc);
-  color: #000;
-  box-shadow: 0 0 10px var(--zc-glow);
+  background: linear-gradient(
+    140deg,
+    color-mix(in srgb, var(--zc-acc) 92%, #fff),
+    color-mix(in srgb, var(--zc-acc) 78%, #000)
+  );
+  border-color: transparent;
+  color: var(--zcOnAcc);
 }
 .zcBox option,
 .zcBox optgroup {
-  background: #050906;
-  color: #d9ffe3;
+  background: var(--zc-well);
+  color: var(--zcInk);
 }
 .zcHead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--zc-line);
+}
+.zcActs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-left: auto;
+}
+.zcSep {
+  width: 1px;
+  height: 22px;
+  margin: 0 4px;
+  background: var(--zc-line);
+}
+.zcDirty {
+  font-style: normal;
+  color: var(--zcAccInk);
+  margin-left: 6px;
+}
+.zcBox .btn.zcDone {
+  background: linear-gradient(140deg, #ff6a4d, #ff3d8b);
+  border-color: transparent;
+  color: #fff;
+  font-weight: 700;
+  padding-left: 14px;
+  padding-right: 14px;
 }
 .zcTitle {
   display: flex;
@@ -55,19 +84,16 @@
   min-width: 150px;
 }
 .zcTitle b {
-  font-size: 11px;
-  letter-spacing: 1.5px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
   text-transform: uppercase;
-  color: var(--zc-acc);
+  color: var(--zcAccInk);
 }
 .zcSnd {
-  font:
-    700 20px/1.1 ui-monospace,
-    'Cascadia Mono',
-    Consolas,
-    monospace;
-  color: var(--zc-acc);
-  text-shadow: 0 0 8px var(--zc-glow);
+  font: 800 22px/1.1 var(--font, sans-serif);
+  letter-spacing: -0.2px;
+  color: var(--zcInk);
   white-space: nowrap;
 }
 .zcTarget {
@@ -79,24 +105,21 @@
 .zcBox input[type='text'],
 .zcBox input[type='number'] {
   background: var(--zc-well);
-  color: #d9ffe3;
+  color: var(--zcInk);
   border: 1px solid var(--zc-line);
   border-radius: 4px;
   padding: 4px 6px;
   font: inherit;
   min-width: 0;
 }
-.zcActs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-left: auto;
-}
 .zcStat {
-  font-size: 12px;
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  font-size: 11.5px;
   color: var(--zc-dim);
-  padding: 4px 8px;
-  border-radius: 6px;
+  padding: 2px 10px 2px 8px;
+  border-radius: 999px;
   background: var(--zc-well);
   border-left: 3px solid var(--zc-dim);
 }
@@ -131,10 +154,10 @@
   cursor: pointer;
 }
 .zcTab:hover {
-  color: #d9ffe3;
+  color: var(--zcInk);
 }
 .zcTab.on {
-  color: #000;
+  color: var(--zcOnAcc);
   background: var(--zc-acc);
   box-shadow: 0 0 10px var(--zc-glow);
 }
@@ -144,8 +167,9 @@
   gap: 4px;
 }
 .zcPart {
-  width: 30px;
-  height: 28px;
+  width: 28px;
+  height: 26px;
+  font-size: 13px;
   border-radius: 6px;
   border: 1px solid var(--zc-line);
   background: var(--zc-well);
@@ -154,12 +178,12 @@
   cursor: pointer;
 }
 .zcPart.lit {
-  color: #d9ffe3;
+  color: var(--zcInk);
   box-shadow: inset 0 -3px 0 var(--zc-acc);
 }
 .zcPart.on {
   border-color: var(--zc-acc);
-  color: var(--zc-acc);
+  color: var(--zcAccInk);
 }
 .zcPart.linked {
   outline: 1px dashed var(--zc-acc);
@@ -213,7 +237,7 @@
 .zcLinkChip.on {
   background: var(--zc-acc);
   border-color: var(--zc-acc);
-  color: #001a08;
+  color: var(--zcOnAcc);
 }
 .zcPage {
   flex: 1;
@@ -222,20 +246,21 @@
 }
 .zcG {
   border: 1px solid var(--zc-line);
-  border-radius: 10px;
-  padding: 8px 10px 10px;
+  border-radius: 13px;
+  padding: 10px 14px 12px;
   margin: 0 0 10px;
   display: grid;
   /* four across on a wide screen (two rows of four), fewer on a narrow one */
   grid-template-columns: repeat(auto-fill, minmax(max(190px, calc((100% - 30px) / 4)), 1fr));
-  gap: 6px 14px;
-  background: #030604;
+  gap: 8px 18px;
+  background: var(--zcCard);
 }
 .zcG > legend {
   font-size: 11px;
-  letter-spacing: 1.2px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
   text-transform: uppercase;
-  color: var(--zc-acc);
+  color: var(--zcAccInk);
   padding: 0 6px;
 }
 .zcC {
@@ -247,61 +272,69 @@
   min-width: 0;
 }
 .zcC .zcL {
-  color: #a9d9b5;
+  color: color-mix(in srgb, var(--ink) 74%, transparent);
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.zcC input[type='range'] {
+.zcC input[type='range'],
+.zcRange {
   grid-column: 1 / -1;
   grid-row: 2;
   width: 100%;
-  margin: 4px 0 2px;
+  margin: 5px 0 3px;
   -webkit-appearance: none;
   appearance: none;
-  height: 10px;
-  background: #0b1a10;
-  border: 1px solid var(--zc-line);
-  border-radius: 2px;
-  overflow: hidden;
+  height: 6px;
+  border-radius: 99px;
+  border: 0;
+  /* the lit part: from the left, or from the middle for values that go either way (--lo, --hi from ctl) */
+  background: linear-gradient(
+    to right,
+    var(--zc-well) 0 var(--lo, 0%),
+    var(--zc-acc) var(--lo, 0%) var(--hi, 0%),
+    var(--zc-well) var(--hi, 0%) 100%
+  );
+  box-shadow: inset 0 0 0 1px var(--zc-line);
   cursor: pointer;
 }
-/* a lit bar from the left up to the value, like the MC-707's level meters */
-.zcC input[type='range']::-webkit-slider-runnable-track {
-  height: 100%;
-}
-.zcC input[type='range']::-webkit-slider-thumb {
+.zcC input[type='range']::-webkit-slider-thumb,
+.zcRange::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 4px;
-  height: 10px;
-  background: #e6ffee;
-  box-shadow: -800px 0 0 800px var(--zc-acc);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--zc-acc);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 40%);
+  transition: transform 0.1s;
 }
-.zcC input[type='range']::-moz-range-progress {
-  height: 100%;
-  background: var(--zc-acc);
+.zcC input[type='range']::-moz-range-thumb,
+.zcRange::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--zc-acc);
 }
-.zcC input[type='range']::-moz-range-thumb {
-  width: 4px;
-  height: 10px;
-  border: 0;
-  border-radius: 0;
-  background: #e6ffee;
+.zcC input[type='range']:hover::-webkit-slider-thumb,
+.zcC input[type='range']:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.18);
 }
-.zcC input[type='range']:hover,
 .zcC input[type='range']:focus-visible {
-  outline: none;
-  border-color: var(--zc-acc);
-  box-shadow: 0 0 8px var(--zc-glow);
+  outline: 2px solid color-mix(in srgb, var(--zc-acc) 60%, transparent);
+  outline-offset: 3px;
 }
 .zcC .zcV {
+  min-width: 3ch;
+  justify-self: end;
+  text-align: right;
   grid-row: 1;
   grid-column: 2;
-  font:
-    600 12px ui-monospace,
-    Consolas,
-    monospace;
-  color: var(--zc-acc);
+  font: 600 12px var(--font, sans-serif);
+  font-variant-numeric: tabular-nums;
+  color: var(--zcAccInk);
 }
 .zcC select,
 .zcC .zcNum,
@@ -347,29 +380,47 @@
   border-color: var(--zc-acc);
 }
 .zcName {
-  font:
-    700 15px ui-monospace,
-    Consolas,
-    monospace !important;
+  font: 700 15px var(--font, sans-serif) !important;
+  font-variant-numeric: tabular-nums;
   letter-spacing: 1px;
 }
 .zcC.sw {
   grid-template-columns: 1fr auto;
 }
+/* an on/off switch: a pill with a sliding knob, like the app's other switches */
 .zcSw {
-  min-width: 52px;
+  position: relative;
+  width: 38px;
+  height: 22px;
   border-radius: 99px;
-  border: 1px solid var(--zc-line);
-  background: var(--zc-well);
-  color: var(--zc-dim);
-  font: 700 11px var(--font);
-  padding: 3px 8px;
+  border: 0;
+  padding: 0;
+  font-size: 0;
+  background: color-mix(in srgb, var(--ink) 20%, transparent);
   cursor: pointer;
+  transition: background 0.15s;
+}
+.zcSw::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
+  transition: transform 0.15s;
 }
 .zcSw.on {
   background: var(--zc-acc);
-  border-color: var(--zc-acc);
-  color: #000;
+}
+.zcSw.on::after {
+  transform: translateX(16px);
+}
+.zcSw:focus-visible {
+  outline: 2px solid var(--zc-acc);
+  outline-offset: 2px;
 }
 /* not read from the MC-707 yet: shown faded until read or changed */
 .zcC.unk {
@@ -407,6 +458,28 @@
 }
 .zcEnvBox {
   grid-column: 1 / -1;
+  /* the graph beside its numbers and tools */
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr);
+  grid-template-rows: auto auto 1fr;
+  column-gap: 20px;
+  align-items: start;
+}
+.zcEnvBox > .zcEnv {
+  grid-row: 1 / span 3;
+  max-width: none;
+}
+.zcEnvBox > .zcEnvNums {
+  margin-top: 0;
+  max-width: none;
+}
+@media (max-width: 900px) {
+  .zcEnvBox {
+    grid-template-columns: 1fr;
+  }
+  .zcEnvBox > .zcEnv {
+    grid-row: auto;
+  }
 }
 .zcEnv {
   width: 100%;
@@ -424,15 +497,15 @@
   stroke-width: 2;
 }
 .zcEnv .fill {
-  fill: #39ff7a1f;
+  fill: color-mix(in srgb, var(--zc-acc) 12%, transparent);
 }
 .zcEnv .zero {
-  stroke: #39ff7a33;
+  stroke: color-mix(in srgb, var(--zc-acc) 22%, transparent);
   stroke-dasharray: 3 3;
 }
 .zcEnv .h {
-  fill: #000;
-  stroke: #e6ffee;
+  fill: var(--zc-well);
+  stroke: var(--zcInk);
   stroke-width: 2;
   cursor: grab;
 }
@@ -442,11 +515,43 @@
 .zcSteps {
   cursor: ns-resize;
 }
+/* a graph with HTML axis labels over it (the filter curve) */
+.zcGraph {
+  position: relative;
+  grid-row: 1 / span 3;
+  min-width: 0;
+}
+.zcGraph .zcFilt {
+  height: 140px;
+  max-width: none;
+}
+.zcFilt .line,
+.zcFilt .zero {
+  vector-effect: non-scaling-stroke;
+}
+.zcAxes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-size: 10px;
+  color: var(--zc-dim);
+}
+.zcAxX {
+  position: absolute;
+  white-space: nowrap;
+  bottom: 3px;
+  transform: translateX(-50%);
+}
+.zcAxY {
+  position: absolute;
+  left: 6px;
+  transform: translateY(-110%);
+}
 .zcSteps .bar {
   fill: var(--zc-acc);
 }
 .zcSteps .bar.off {
-  fill: #1f3a27;
+  fill: var(--zc-line);
 }
 .zcKeys {
   display: grid;
@@ -458,7 +563,7 @@
   height: 34px;
   border-radius: 5px;
   border: 1px solid var(--zc-line);
-  background: #0b140e;
+  background: var(--zc-well);
   color: var(--zc-dim);
   font: 600 10px var(--font);
   cursor: pointer;
@@ -468,7 +573,7 @@
   background: var(--zc-well);
 }
 .zcKey.pad {
-  color: #d9ffe3;
+  color: var(--zcInk);
   box-shadow: inset 0 -3px 0 var(--zc-acc);
 }
 .zcKey.on {
@@ -481,7 +586,7 @@
   flex-shrink: 0;
   border-radius: 6px;
   overflow: hidden;
-  background: #000;
+  background: var(--zcBg);
   border: 1px solid var(--zc-line);
 }
 .zcKbK {
@@ -489,20 +594,92 @@
   top: 0;
   bottom: 0;
   border: 0;
-  border-right: 1px solid #000;
-  background: #cfd8d2;
+  border-right: 1px solid #b9bcc4;
+  background: linear-gradient(#f4f4f1, #e2e3df);
   cursor: pointer;
   padding: 0;
 }
 .zcKbK.b {
   bottom: 40%;
-  background: #0b140e;
+  background: linear-gradient(#2a2c33, #15161a);
   border: 0;
   border-radius: 0 0 3px 3px;
   z-index: 1;
 }
-.zcKbK:active {
+.zcKbK:active,
+.zcKbK.lit,
+.zcKbK.held {
   background: var(--zc-acc);
+}
+/* the keyboard's tools: octave and Hold, then the keys */
+.zcKbWrap {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.zcKbWrap .zcKb {
+  flex: 1;
+}
+.zcKbTools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.zcKbT {
+  font: inherit;
+  font-size: 12px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--zc-line);
+  background: var(--zc-well);
+  color: var(--zcInk);
+  cursor: pointer;
+}
+.zcKbT:hover {
+  border-color: var(--zc-acc);
+}
+.zcKbT.on {
+  background: var(--zc-acc);
+  border-color: var(--zc-acc);
+  color: var(--zcOnAcc);
+}
+.zcKbOct {
+  min-width: 26px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.zcKbK b,
+.zcKbK kbd {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font: inherit;
+  pointer-events: none;
+}
+.zcKbK b {
+  bottom: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  color: #6b707a;
+}
+.zcKbK kbd {
+  top: 3px;
+  font-size: 8.5px;
+  color: #9aa0aa;
+}
+.zcKbK.b kbd {
+  color: #8b909a;
+}
+.zcKbK.lit b,
+.zcKbK.held b,
+.zcKbK.lit kbd,
+.zcKbK.held kbd {
+  color: var(--zcOnAcc);
 }
 .zcOpen {
   margin-left: 6px;
@@ -544,11 +721,9 @@
 }
 .zcEnvN input {
   width: 100%;
-  color: var(--zc-acc);
-  font:
-    600 12px ui-monospace,
-    Consolas,
-    monospace;
+  color: var(--zcAccInk);
+  font: 600 12px var(--font, sans-serif);
+  font-variant-numeric: tabular-nums;
 }
 .zcEnvTools {
   display: flex;
@@ -568,10 +743,8 @@
 }
 .zcPrev .lbl {
   fill: var(--zc-dim);
-  font:
-    600 13px ui-monospace,
-    Consolas,
-    monospace;
+  font: 600 13px var(--font, sans-serif);
+  font-variant-numeric: tabular-nums;
 }
 .zcSeq {
   display: grid;
@@ -602,38 +775,108 @@
     grid-template-columns: repeat(8, minmax(0, 1fr));
   }
 }
-/* The Sound browser (zc-browser.js): a panel over the editor in the same black-and-green look */
+/* The Sound browser (zc-browser.js): a panel over the editor in its look (the app's panels, the teal accent) */
 .zbOv {
   z-index: 9500;
 }
 .zbBox {
-  max-width: 1280px;
-  width: min(96vw, 1280px);
-  height: min(90vh, 900px);
+  max-width: 1440px;
+  width: min(96vw, 1440px);
+  height: min(90vh, 920px);
 }
 .zbHead {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
+  gap: 8px 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--zc-line);
 }
-.zbHead b {
-  font-size: 18px;
-  color: var(--zc-acc);
+.zbTitle {
+  display: grid;
+  line-height: 1.1;
 }
-.zbBox .zbQ,
+.zbTitle b {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--zcInk);
+}
+.zbTitle .zbN {
+  font-size: 11.5px;
+}
+/* the search, with a drawn magnifier */
+.zbSearch {
+  position: relative;
+  flex: 1 1 260px;
+  display: flex;
+  max-width: 560px;
+}
+.zbGlass {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  margin-top: -7px;
+  border: 2px solid var(--zc-dim);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.zbGlass::after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  width: 6px;
+  height: 2px;
+  background: var(--zc-dim);
+  transform: rotate(45deg);
+}
+.zbBox .zbSearch .zbQ {
+  flex: 1;
+  padding: 8px 12px 8px 32px;
+  border-radius: 999px;
+  font-size: 13.5px;
+}
+.zbBox .zbQ:focus {
+  outline: none;
+  border-color: var(--zc-acc);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--zc-acc) 22%, transparent);
+}
+/* the feel chips, Sounds like… and Random */
+.zbFeelBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+.zbFeelH {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--zcAccInk);
+  margin-right: 4px;
+}
+.zbFeelBar .zbChip:hover {
+  border-color: var(--zc-acc);
+}
+.zbRandom {
+  margin-left: auto;
+}
 .zbBox .zbName {
   flex: 1 1 180px;
   min-width: 140px;
   background: var(--zc-well);
-  color: #d9ffe3;
+  color: var(--zcInk);
   border: 1px solid var(--zc-line);
   border-radius: 4px;
   padding: 5px 8px;
 }
 .zbBox select {
   background: var(--zc-well);
-  color: #d9ffe3;
+  color: var(--zcInk);
   border: 1px solid var(--zc-line);
   border-radius: 4px;
   padding: 4px 6px;
@@ -664,14 +907,14 @@
   padding: 3px 9px;
   border-radius: 999px;
   border: 1px solid var(--zc-line);
-  background: #070d09;
-  color: #c9f7d5;
+  background: var(--zc-well);
+  color: var(--zcInk);
   cursor: pointer;
 }
 .zbChip.on {
   background: var(--zc-acc);
   border-color: var(--zc-acc);
-  color: #000;
+  color: var(--zcOnAcc);
 }
 .zbForm {
   display: flex;
@@ -687,15 +930,129 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 210px 200px minmax(0, 1fr);
+  grid-template-columns: 190px 180px minmax(0, 1fr) 270px;
+  gap: 10px;
+}
+/* the sound loaded, beside the table */
+.zbInfo {
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--zc-line);
+  border-radius: 10px;
+  background: var(--zcCard);
+}
+.zbInfoNone {
+  justify-content: center;
+  text-align: center;
+}
+.zbPic {
+  border-radius: 8px;
+  background: var(--zc-well);
+  border: 1px solid var(--zc-line);
+  padding: 6px;
+}
+.zbPic svg {
+  display: block;
+  width: 100%;
+  height: 96px;
+}
+.zbPic:empty {
+  display: none;
+}
+.zbInfo h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 0 0;
+  font-size: 17px;
+  line-height: 1.2;
+}
+.zbMeta,
+.zbStars {
+  margin: 0;
+  font-size: 12px;
+  color: var(--zc-dim);
+}
+.zbStars {
+  color: #e6b800;
+  letter-spacing: 2px;
+}
+.zbFeel {
+  display: grid;
+  gap: 5px;
+  margin-top: 4px;
+}
+.zbFeelRow {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 62px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+}
+.zbFeelRow span {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 10px;
+  color: var(--kc);
+}
+.zbFeelRow i {
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--kc) var(--x), transparent var(--x)), var(--zc-line);
+}
+.zbFeelRow small {
+  color: var(--zc-dim);
+}
+.zbPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.zbPills span {
+  font-size: 11px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--zc-well);
+  border: 1px solid var(--zc-line);
+}
+.zbInfoActs {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.zbInfoActs .btn {
+  justify-content: center;
+}
+/* the category colour dot beside a name */
+.zbDot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dc);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dc) 22%, transparent);
+}
+.zbNm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.zbNm > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .zbBanks,
 .zbCats {
   overflow-y: auto;
-  background: var(--zc-well);
+  background: var(--zcCard);
   border: 1px solid var(--zc-line);
-  border-radius: 6px;
+  border-radius: 10px;
   padding: 6px;
   display: flex;
   flex-direction: column;
@@ -722,7 +1079,7 @@
   padding: 4px 7px;
   font: inherit;
   font-size: 13px;
-  color: #c9f7d5;
+  color: var(--zcInk);
   cursor: pointer;
 }
 .zbBanks .zbChip span,
@@ -741,16 +1098,18 @@
 }
 .zbBanks .zbChip:hover,
 .zbCt:hover {
-  background: #0c1a10;
+  background: var(--zc-well);
 }
 .zbBanks .zbChip.on,
 .zbCt.on {
-  background: var(--zc-acc);
-  color: #000;
+  background: color-mix(in srgb, var(--zc-acc) 18%, transparent);
+  color: var(--zcAccInk);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--zc-acc);
 }
 .zbBanks .zbChip.on i,
 .zbCt.on i {
-  color: #00320f;
+  color: var(--zcAccInk);
 }
 .zbBk.zbGrp {
   margin-top: 6px;
@@ -778,7 +1137,8 @@
   flex: 1;
   overflow-y: auto;
   border: 1px solid var(--zc-line);
-  border-radius: 6px;
+  border-radius: 10px;
+  background: var(--zcCard);
   outline: none;
 }
 .zbList:focus-visible {
@@ -787,10 +1147,10 @@
 .zbTh,
 .zbItem {
   display: grid;
-  grid-template-columns: 66px 70px 44px minmax(120px, 2fr) minmax(90px, 1.1fr) minmax(0, 1fr) 30px 26px;
+  grid-template-columns: 62px 70px 40px minmax(140px, 2fr) minmax(90px, 1.1fr) minmax(0, 1fr) 28px 24px;
   align-items: center;
-  gap: 6px;
-  padding: 3px 6px;
+  gap: 8px;
+  padding: 5px 10px;
 }
 .zbTh {
   font-size: 11px;
@@ -820,26 +1180,41 @@
   color: var(--zc-acc);
 }
 .zbItem {
-  border-bottom: 1px solid #0d1a11;
+  border-bottom: 1px solid color-mix(in srgb, var(--zc-line) 60%, transparent);
   cursor: pointer;
+  transition: background 0.1s;
 }
 .zbItem:hover {
-  background: #08140c;
+  background: var(--zc-well);
+}
+/* the stars and the play button wait in the background until the row is pointed at (rated ones stay) */
+.zbItem .zbStar:not(.on),
+.zbItem .zbPlay,
+.zbItem .zbAct {
+  opacity: 0.35;
+  transition: opacity 0.12s;
+}
+.zbItem:hover .zbStar,
+.zbItem:hover .zbPlay,
+.zbItem:hover .zbAct,
+.zbItem.cur .zbPlay,
+.zbItem :focus-visible {
+  opacity: 1;
 }
 .zbItem.cur {
-  background: #0c2414;
+  background: color-mix(in srgb, var(--zc-acc) 10%, transparent);
   box-shadow: inset 3px 0 0 var(--zc-acc);
 }
 .zbItem.cur .zbNm {
-  color: var(--zc-acc);
+  color: var(--zcAccInk);
 }
 /* sounds picked with Ctrl- or Shift-click, and the bar of what to do with them */
 .zbItem {
   user-select: none;
 }
 .zbItem.sel {
-  background: #10301b;
-  box-shadow: inset 3px 0 0 #9dffbf;
+  background: color-mix(in srgb, var(--zc-acc) 16%, transparent);
+  box-shadow: inset 3px 0 0 var(--zc-acc);
 }
 .zbItem.sel.cur {
   box-shadow: inset 3px 0 0 var(--zc-acc);
@@ -852,13 +1227,14 @@
   min-height: 30px;
   padding: 3px 6px;
   font-size: 12px;
-  border: 1px dashed var(--zc-line);
+  color: var(--zc-dim);
+  border: 1px solid transparent;
   border-radius: 6px;
 }
 .zbSelBar.on {
   border-style: solid;
   border-color: var(--zc-acc);
-  background: #07160c;
+  background: var(--zc-well);
 }
 .zbSelBar b {
   color: var(--zc-acc);
@@ -927,15 +1303,40 @@
   color: #ffe98c;
 }
 .zbPlay {
-  color: var(--zc-acc);
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
   border: 1px solid var(--zc-line);
-  border-radius: 4px;
+  border-radius: 50%;
+}
+.zbPlay svg {
+  width: 10px;
+  height: 10px;
+  fill: var(--zcAccInk);
+}
+.zbItem .zbPlay:hover,
+.zbItem.cur .zbPlay {
+  background: var(--zc-acc);
+  border-color: var(--zc-acc);
+}
+.zbItem .zbPlay:hover svg,
+.zbItem.cur .zbPlay svg {
+  fill: var(--zcOnAcc);
 }
 .zbTh .zbPlay {
   border: 0;
 }
 .zbEmpty {
   padding: 16px 8px;
+}
+@media (max-width: 1240px) {
+  .zbPanes {
+    grid-template-columns: 170px 160px minmax(0, 1fr);
+  }
+  .zbInfo {
+    display: none;
+  }
 }
 @media (max-width: 980px) {
   .zbPanes {
@@ -975,6 +1376,33 @@
 #zbStat:empty {
   display: none;
 }
+/* light theme: white wells on the cream panel, a deeper teal for text */
+:root[data-theme='light'] .zcBox {
+  --zc-well: #fff;
+  --zcAccInk: #0f8a78;
+  --zcCard: color-mix(in srgb, #fff 55%, transparent);
+}
+/* light: the lit part of a bar a deeper teal, and the keyboard framed so the white keys don't melt into it */
+:root[data-theme='light'] .zcBox .zcC input[type='range'],
+:root[data-theme='light'] .zcBox .zcRange {
+  --zc-acc: #14b39a;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+:root[data-theme='light'] .zcBox .zcKb {
+  border-color: color-mix(in srgb, var(--ink) 25%, transparent);
+  background: #cfd3d8;
+}
+:root[data-theme='light'] .zcBox .zcKbK:not(.b) {
+  border-right-color: #b3b8bf;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .zcBox {
+    --zc-well: #fff;
+    --zcAccInk: #0f8a78;
+    --zcCard: color-mix(in srgb, #fff 55%, transparent);
+  }
+}
+
 /* Synth Mode (zc-synth.js, zc-synth-strip.js): eight hardware-style channel strips in the ZenCore
    editor's black-and-green look. Each strip carries its track colour on a lit top edge and number badge;
    the sound name sits in an LCD window like the MC-707's own screen. */
@@ -1523,4 +1951,434 @@ body[data-mode='synth'] #synth {
   .syMini {
     flex: 1 1 120px;
   }
+}
+
+/* the pickers for waves and drum instruments (zc-picker.js) */
+.zcPickC .zcStep {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 4px;
+}
+.zcPick {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--zc-line);
+  background: var(--zc-well);
+  color: var(--zcInk);
+  font: 600 13px var(--font);
+  cursor: pointer;
+  text-align: left;
+}
+.zcPick span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.zcPick i {
+  font-style: normal;
+  color: var(--zc-dim);
+}
+.zcPick:hover,
+.zcPick:focus-visible {
+  border-color: var(--zc-acc);
+  outline: none;
+}
+.zcPickPop {
+  position: absolute;
+  z-index: 20;
+  width: 330px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 95%, transparent);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--surfLine, var(--zc-line));
+  box-shadow: var(--surfShadow, 0 18px 50px rgb(0 0 0 / 50%));
+  animation: surfIn 0.12s ease-out;
+}
+.zcPickPop > b {
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.zcPickPop input {
+  height: 32px;
+}
+.zcPickList {
+  max-height: 320px;
+  overflow: auto;
+}
+.zcPickG {
+  position: sticky;
+  top: 0;
+  padding: 8px 6px 3px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--mute);
+  background: var(--panel);
+}
+.zcPickList button {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 8px;
+  border-radius: 7px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.zcPickList button em {
+  font-style: normal;
+  min-width: 3.5ch;
+  text-align: right;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.zcPickList button:hover,
+.zcPickList button:focus-visible {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--zc-acc) 22%, transparent), transparent);
+  box-shadow: inset 2px 0 0 var(--zc-acc);
+}
+.zcPickList button.on {
+  font-weight: 700;
+  color: var(--zcAccInk);
+}
+
+/* the matrix (pageMatrix): the source, then a row for each destination and its amount */
+.zcG.zcMx {
+  grid-template-columns: 1fr;
+}
+.zcG.zcMx > legend {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+}
+.zcMxRow {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: end;
+}
+.zcMxN {
+  display: grid;
+  place-items: center;
+  height: 22px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--zcAccInk);
+  background: color-mix(in srgb, var(--zc-acc) 12%, transparent);
+  margin-bottom: 4px;
+}
+.zcMxMore {
+  justify-self: start;
+}
+
+/* the EQ (pageEq): the curve, then Low, Mid and High side by side */
+.zcEq {
+  max-width: none;
+}
+.zcEq .lab {
+  font-size: 10px;
+  fill: var(--zc-dim);
+}
+.zcEqBands {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.zcEqBand {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.zcEqBand > b {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--zcAccInk);
+}
+.zcFull {
+  grid-column: 1 / -1;
+}
+.zcEq {
+  height: 170px;
+}
+
+/* velocity curves: a picture of each */
+.zcVcRow {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 3px;
+  padding: 2px;
+  border-radius: 9px;
+  background: var(--zc-well);
+  border: 1px solid var(--zc-line);
+}
+.zcVcRow button {
+  all: unset;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3px 0 2px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--zc-dim);
+}
+.zcVcRow svg {
+  width: 24px;
+  height: 16px;
+}
+.zcVcRow path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.zcVcRow button:hover {
+  color: var(--zcInk);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+.zcVcRow button.on {
+  color: var(--zcOnAcc);
+  background: var(--zc-acc);
+}
+.zcVcRow button:focus-visible {
+  outline: 2px solid var(--zc-acc);
+}
+
+/* the kit's pads (pageKeys): your drum lanes as pads with their instruments */
+.zcPads {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 4px 0 10px;
+}
+.zcPadK {
+  all: unset;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 2px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  cursor: pointer;
+  background: var(--zcCard);
+  border: 1px solid var(--zc-line);
+}
+.zcPadK b {
+  font-size: 13px;
+}
+.zcPadK em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--zc-dim);
+}
+.zcPadK span {
+  grid-column: 1 / -1;
+  font-size: 12px;
+  color: var(--zcAccInk);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.zcPadK:hover {
+  border-color: color-mix(in srgb, var(--zc-acc) 50%, transparent);
+}
+.zcPadK.on {
+  border-color: var(--zc-acc);
+  background: color-mix(in srgb, var(--zc-acc) 14%, transparent);
+}
+.zcPadK:focus-visible {
+  outline: 2px solid var(--zc-acc);
+}
+.zcAllKeys {
+  margin-bottom: 10px;
+}
+.zcAllKeys > summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--zc-dim);
+  margin-bottom: 6px;
+}
+.zcBox {
+  position: relative;
+}
+.zcFull .zcEnv {
+  max-width: none;
+}
+[data-theme='light'] .zbFeelRow span {
+  color: color-mix(in srgb, var(--kc) 62%, #000);
+}
+
+/* Live: a green light when on, so it doesn't read as a second Done */
+.zcBox .btn.zcLive.on:not(:disabled) {
+  box-shadow: none;
+  background: color-mix(in srgb, #2fd17a 16%, transparent);
+  border-color: #2fd17a;
+  color: var(--zcInk);
+}
+.zcBox .btn.zcLive.on:not(:disabled)::first-letter {
+  color: #2fd17a;
+}
+
+/* a control something moves: the band it swings across, over the bar */
+.zcC.mod input[type='range'] {
+  background:
+    linear-gradient(
+      to right,
+      transparent var(--m0),
+      color-mix(in srgb, #b98cff 45%, transparent) var(--m0) var(--m1),
+      transparent var(--m1)
+    ),
+    linear-gradient(
+      to right,
+      var(--zc-well) 0 var(--lo, 0%),
+      var(--zc-acc) var(--lo, 0%) var(--hi, 0%),
+      var(--zc-well) var(--hi, 0%) 100%
+    );
+}
+.zcModTag {
+  font-style: normal;
+  margin-left: 6px;
+  color: #b98cff;
+  font-weight: 700;
+}
+
+/* the header's two main ways on: the Slime Lab and Save */
+.zcBox .btn.zcAccent:not(.on) {
+  border-color: color-mix(in srgb, var(--zc-acc) 55%, transparent);
+  color: var(--zcAccInk);
+  font-weight: 700;
+}
+.zcBox .btn.zcAccent:not(.on):hover {
+  background: color-mix(in srgb, var(--zc-acc) 14%, transparent);
+}
+
+/* the Partials page's key and velocity zones */
+.zcZonesBox {
+  display: grid;
+  gap: 6px;
+}
+.zcZonesKey {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+}
+.zcZonesKey span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.zcZonesKey i {
+  width: 14px;
+  height: 8px;
+  border-radius: 2px;
+}
+.zcZonesKey .zk,
+.zcZones .zk {
+  background: var(--zc-acc);
+  fill: color-mix(in srgb, var(--zc-acc) 55%, transparent);
+}
+.zcZonesKey .zv,
+.zcZones .zv {
+  background: #b98cff;
+  fill: color-mix(in srgb, #b98cff 50%, transparent);
+}
+.zcZonesKey small {
+  margin-left: auto;
+}
+.zcZones {
+  width: 100%;
+  height: auto;
+  display: block;
+  background: var(--zc-well);
+  border: 1px solid var(--zc-line);
+  border-radius: 8px;
+  padding: 8px 8px 0 0;
+  box-sizing: border-box;
+  user-select: none;
+}
+.zcZones .zl {
+  fill: color-mix(in srgb, var(--zcInk) 5%, transparent);
+}
+.zcZones .zb.off {
+  opacity: 0.3;
+}
+.zcZones .zg {
+  stroke: var(--zc-line);
+}
+.zcZones .zt,
+.zcZones .zn {
+  font-size: 11px;
+  fill: var(--zc-dim);
+}
+.zcZones .zn {
+  fill: var(--zcInk);
+  pointer-events: none;
+}
+.zcZones .zp {
+  font-size: 14px;
+  font-weight: 700;
+  fill: var(--zcInk);
+}
+.zcZones .zp.off {
+  fill: var(--zc-dim);
+}
+.zcZones .zh {
+  fill: transparent;
+  cursor: ew-resize;
+}
+.zcZones .zh:hover {
+  fill: color-mix(in srgb, var(--zcInk) 40%, transparent);
+}
+
+/* columns with nothing in them step aside */
+.zbMain.noNo .zbNo,
+.zbMain.noTags .zbTg {
+  display: none;
+}
+.zbMain.noNo .zbTh,
+.zbMain.noNo .zbItem {
+  grid-template-columns: 62px 70px minmax(140px, 2fr) minmax(90px, 1.1fr) minmax(0, 1fr) 28px 24px;
+}
+.zbMain.noTags .zbTh,
+.zbMain.noTags .zbItem {
+  grid-template-columns: 62px 70px 40px minmax(140px, 2fr) minmax(90px, 1.1fr) 28px 24px;
+}
+.zbMain.noNo.noTags .zbTh,
+.zbMain.noNo.noTags .zbItem {
+  grid-template-columns: 62px 70px minmax(140px, 2fr) minmax(90px, 1fr) 28px 24px;
+}
+.zbInfoNone {
+  align-items: center;
+  gap: 6px;
+}
+.zbInfoIcon {
+  font-size: 34px;
+  color: var(--zcAccInk);
+  opacity: 0.6;
+}
+.zbBack {
+  justify-content: center;
+}
+/* the row's play button reads before it is pointed at */
+.zbItem .zbPlay {
+  opacity: 0.7;
 }

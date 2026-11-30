@@ -27,7 +27,7 @@ import {
   pagePitch
 } from './zc-panels.js';
 import { pageComp, pageKeys, pageKit, pageMfx } from './zc-pages-fx.js';
-import { headerBar } from './zc-actions.js';
+import { headerBar, partMenuBtn } from './zc-actions.js';
 import { linkedKeys, partialBar } from './zc-partbar.js';
 
 export const ZE = {
@@ -145,6 +145,17 @@ export function zeBrew(vals, tag = null) {
   remember();
   return keys;
 }
+/**
+ * Put another version of the sound in place without an undo step (A/B compare): only the values that
+ * differ change and are sent.
+ */
+export function zeSwap(snd) {
+  const keys = Object.keys(snd.v).filter(k => snd.v[k] !== ZE.snd.v[k]);
+  for (const k of keys) setVal(ZE.snd, k, snd.v[k], null);
+  if (sending() && keys.length) sendSound(ZE.snd, zeBase(), new Set(keys));
+  remember();
+  zeRender();
+}
 /** Undo (or redo) the last change. */
 export function zeUndo(redo) {
   const from = redo ? ZE.redo : ZE.undo,
@@ -254,6 +265,8 @@ export function zeLoad(snd, why) {
     );
   }
   remember();
+  /* a sound just loaded counts as unchanged */
+  ZE.savedAt = ZE.undo.length;
   zeRender();
   if (why) toast(why + (live ? ' and sent to the ' + DEVS[DEV].name : ''));
   return done;
@@ -347,7 +360,16 @@ export async function zenOpen(t, k, host) {
   if (!TABS[ZE.kind].some(x => x[0] === ZE.tab)) ZE.tab = 'common';
   const mem = clipMemory(ZE.kind, t, k);
   ZE.snd = mem || newSound(ZE.kind);
+  /* nothing known about the clip: Roland's INIT TONE, which plays partial 1 (the table's start values
+     switch every partial off, so Send all would silence the clip) */
+  if (!mem && ZE.kind === 'tone') {
+    ZE.snd.v['PMT.PMT1_PTL_SW'] = 1;
+    /* and a saw on it, so the first note is heard (the table's start is a PCM wave set to Off) */
+    ZE.snd.v['SPTL0.OSC_TYPE'] = 1;
+    ZE.snd.v['SPTL0.VA_FORM'] = 0;
+  }
   if (!mem) ZE.snd.known.clear();
+  ZE.savedAt = 0;
   ZE.undo = [];
   ZE.redo = [];
   ZE.pend = {};
@@ -357,6 +379,7 @@ export async function zenOpen(t, k, host) {
     ov = el('div', { id: 'zcOv', class: 'ptOv', role: 'dialog', 'aria-label': 'ZenCore editor' });
     document.body.append(ov);
     addEventListener('keydown', keys, true);
+    addEventListener('keyup', keysUp, true);
   }
   if (host && ov.parentNode !== host) {
     host.append(ov);
@@ -375,7 +398,9 @@ export async function zenOpen(t, k, host) {
 export function zenClose() {
   const o = $('#zcOv');
   if (o) o.remove();
+  holdOff();
   removeEventListener('keydown', keys, true);
+  removeEventListener('keyup', keysUp, true);
   /* release every note the editor started, then Hold, All Notes Off and, when nothing is playing,
      All Sound Off, so no tone or tail carries on after closing */
   const ch = (S.tracks[ZE.t] && S.tracks[ZE.t].ch) || ZE.t + 1;
@@ -406,9 +431,48 @@ function keys(e) {
     e.stopPropagation();
     zeUndo(e.shiftKey);
   } else if (e.key === 'Escape') {
+    if ($('.zcPickPop')) return;
     e.stopPropagation();
     zenClose();
-  } else if (!typing && !e.ctrlKey && !e.metaKey) e.stopPropagation();
+  } else if (!typing && !e.ctrlKey && !e.metaKey) {
+    e.stopPropagation();
+    if (e.repeat) return;
+    /* the computer keyboard plays the sound: A W S E D F T G Y H U J K, Z and X move the octave */
+    const k = e.key.toLowerCase(),
+      semi = QWERTY.indexOf(k);
+    if (semi >= 0 && !e.altKey && ZE.kind === 'tone') {
+      const n = 12 * (5 + KEYOCT.oct) + semi;
+      if (PLAYING.has(k)) return;
+      PLAYING.set(k, audition(n, true));
+      $('.zcKbK[data-n="' + n + '"]')?.classList.add('lit');
+      e.preventDefault();
+    } else if ((k === 'z' || k === 'x') && ZE.kind === 'tone') {
+      KEYOCT.oct = Math.max(-3, Math.min(3, KEYOCT.oct + (k === 'x' ? 1 : -1)));
+      redrawKeys();
+    } else if (/^[1-4]$/.test(k) && ZE.kind === 'tone' && PART_TABS.includes(ZE.tab)) {
+      /* 1-4 pick the partial */
+      ZE.part = +k - 1;
+      zeRender();
+    } else if (k === '[' || k === ']') {
+      /* [ and ] go to the page before or after */
+      const tabs = TABS[ZE.kind],
+        i = tabs.findIndex(x => x[0] === ZE.tab);
+      ZE.tab = tabs[(i + (k === ']' ? 1 : tabs.length - 1)) % tabs.length][0];
+      zeRender();
+    }
+  }
+}
+/* the computer keyboard as a piano: notes held by key, and its octave */
+const QWERTY = ['a', 'w', 's', 'e', 'd', 'f', 't', 'g', 'y', 'h', 'u', 'j', 'k'];
+const PLAYING = new Map(),
+  KEYOCT = { oct: -1 };
+function keysUp(e) {
+  const k = e.key.toLowerCase(),
+    up = PLAYING.get(k);
+  if (!up) return;
+  up();
+  PLAYING.delete(k);
+  document.querySelectorAll('.zcKbK.lit').forEach(x => x.classList.remove('lit'));
 }
 
 /* ---- the screen ---- */
@@ -437,6 +501,11 @@ function ctx() {
     mfxType,
     pickKey: i => {
       ZE.key = i;
+      zeRender();
+    },
+    /* go to a page (the kit's pads open the key on Keys) */
+    goTab: id => {
+      ZE.tab = id;
       zeRender();
     },
     audition
@@ -474,30 +543,87 @@ export function audition(n, manual = false) {
   for (const ev of ['pointerup', 'pointercancel', 'blur']) addEventListener(ev, up);
   return up;
 }
-/* two octaves from C3 to play the sound: white keys side by side, black keys on top */
+/* two octaves to play the sound, from the computer keyboard's octave: white keys side by side, black keys on
+   top, C named and the QWERTY letters on the keys they play; − + move the octave, Hold keeps a note on until
+   it is pressed again */
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+const KB = { hold: false, held: new Map() };
+function holdOff() {
+  for (const off of KB.held.values()) off();
+  KB.held.clear();
+  document.querySelectorAll('.zcKbK.held').forEach(x => x.classList.remove('held'));
+}
 function keyboard() {
+  const base = 12 * (5 + KEYOCT.oct);
   const box = el('div', { class: 'zcKb', 'aria-label': 'Play notes' });
   const whites = [];
-  for (let n = 48; n <= 72; n++) if (![1, 3, 6, 8, 10].includes(n % 12)) whites.push(n);
+  for (let n = base; n <= base + 24; n++) if (![1, 3, 6, 8, 10].includes(n % 12)) whites.push(n);
   const w = 100 / whites.length;
-  const key = (n, cls, style) =>
-    el('button', {
-      type: 'button',
-      class: 'zcKbK' + cls,
-      style,
-      title:
-        'Play ' + ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'][n % 12] + (Math.floor(n / 12) - 1),
-      onpointerdown: e => {
-        e.preventDefault();
-        audition(n);
-      }
-    });
+  const key = (n, cls, style) => {
+    const q = QWERTY[n - base];
+    return el(
+      'button',
+      {
+        type: 'button',
+        class: 'zcKbK' + cls + (KB.held.has(n) ? ' held' : ''),
+        style,
+        title: 'Play ' + NOTE_NAMES[n % 12] + (Math.floor(n / 12) - 1) + (q ? ' (key ' + q.toUpperCase() + ')' : ''),
+        'data-n': n,
+        onpointerdown: e => {
+          e.preventDefault();
+          if (!KB.hold) return audition(n);
+          const b = e.currentTarget;
+          if (KB.held.has(n)) {
+            KB.held.get(n)();
+            KB.held.delete(n);
+            b.classList.remove('held');
+          } else {
+            KB.held.set(n, audition(n, true));
+            b.classList.add('held');
+          }
+        }
+      },
+      n % 12 === 0 ? el('b', {}, 'C' + (Math.floor(n / 12) - 1)) : null,
+      q ? el('kbd', {}, q.toUpperCase()) : null
+    );
+  };
   whites.forEach((n, i) => box.append(key(n, '', 'left:' + i * w + '%;width:' + w + '%')));
   whites.forEach((n, i) => {
-    if ([0, 2, 5, 7, 9].includes(n % 12) && n < 72)
+    if ([0, 2, 5, 7, 9].includes(n % 12) && n < base + 24)
       box.append(key(n + 1, ' b', 'left:' + ((i + 1) * w - w * 0.32) + '%;width:' + w * 0.64 + '%'));
   });
-  return box;
+  const oct = d => () => {
+    KEYOCT.oct = Math.max(-3, Math.min(3, KEYOCT.oct + d));
+    redrawKeys();
+  };
+  const tool = (label, fn, title, cls = '') =>
+    el('button', { type: 'button', class: 'zcKbT' + cls, title, onclick: fn }, label);
+  return el(
+    'div',
+    { class: 'zcKbWrap' },
+    el(
+      'div',
+      { class: 'zcKbTools' },
+      tool('−', oct(-1), 'Octave down (Z)'),
+      el('span', { class: 'zcKbOct' }, 'C' + (Math.floor(base / 12) - 1)),
+      tool('+', oct(1), 'Octave up (X)'),
+      tool(
+        'Hold',
+        () => {
+          KB.hold = !KB.hold;
+          if (!KB.hold) holdOff();
+          redrawKeys();
+        },
+        'Hold: a click keeps the note on until you click it again (for chords and slow sounds)',
+        KB.hold ? ' on' : ''
+      )
+    ),
+    box
+  );
+}
+function redrawKeys() {
+  const old = $('#zcOv .zcKbWrap');
+  if (old) old.replaceWith(keyboard());
 }
 /** The status line: connection, reading, what was read. */
 export function status() {
@@ -521,7 +647,24 @@ export function zeRender() {
   const c = ctx(),
     tabs = TABS[ZE.kind],
     cur = tabs.find(x => x[0] === ZE.tab) || tabs[0];
-  const scroll = $('.zcPage', ov) ? $('.zcPage', ov).scrollTop : 0;
+  /* each page keeps its own scroll, and focus stays on the control it was on through a redraw */
+  const old = $('.zcPage', ov);
+  if (old && ZE.lastTab) (ZE.scroll = ZE.scroll || {})[ZE.lastTab] = old.scrollTop;
+  const scroll = (ZE.scroll || {})[cur[0]] || 0;
+  ZE.lastTab = cur[0];
+  const a = document.activeElement,
+    focusK = a && ov.contains(a) && a.closest('[data-k]') ? a.closest('[data-k]').dataset.k : null,
+    focusSel =
+      a && focusK
+        ? a.tagName === 'SELECT'
+          ? 'select'
+          : a.tagName === 'INPUT'
+            ? 'input'
+            : a.tagName === 'BUTTON'
+              ? 'button'
+              : ''
+        : '',
+    focusId = a && ov.contains(a) && !focusK && a.dataset ? a.dataset.fid : null;
   /* the Slime Lab, open over the editor, stays open through a redraw */
   const lab = $('#labOv', ov);
   ov.textContent = '';
@@ -531,13 +674,20 @@ export function zeRender() {
     ...tabs.map(([id, lab]) =>
       el(
         'button',
-        { type: 'button', class: 'zcTab' + (id === cur[0] ? ' on' : ''), onclick: () => ((ZE.tab = id), zeRender()) },
+        {
+          type: 'button',
+          'data-fid': 'tab-' + id,
+          class: 'zcTab' + (id === cur[0] ? ' on' : ''),
+          onclick: () => ((ZE.tab = id), zeRender())
+        },
         lab
       )
     )
   );
   const parts =
-    ZE.kind === 'tone' && PART_TABS.includes(cur[0]) ? partialBar(ZE, zeRender, (k, v) => c.set(k, v, true)) : null;
+    ZE.kind === 'tone' && PART_TABS.includes(cur[0])
+      ? partialBar(ZE, zeRender, (k, v) => c.set(k, v, true), partMenuBtn())
+      : null;
   const page = el('div', { class: 'zcPage' }, cur[2](c));
   ov.append(
     el(
@@ -552,5 +702,10 @@ export function zeRender() {
   );
   page.scrollTop = scroll;
   if (lab) $('.zcBox', ov).append(lab);
+  if (focusK) {
+    const box = ov.querySelector('[data-k="' + focusK + '"]'),
+      f = box && (box.querySelector(focusSel || 'input, select, button') || box);
+    if (f && f.focus) f.focus({ preventScroll: true });
+  } else if (focusId) ov.querySelector('[data-fid="' + focusId + '"]')?.focus({ preventScroll: true });
   status();
 }

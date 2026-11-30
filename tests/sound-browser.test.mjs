@@ -225,3 +225,33 @@ test('the track always comes back after a load, even when the MC-707 does not an
   assert.deepEqual(last, [0xb3, 11, 127]);
   assert.deepEqual(errors, []);
 });
+
+test('Sound browser: the loaded sound beside the list, filters by feel, Sounds like this, Random', async () => {
+  const { page, errors } = await openApp({ viewport: { width: 1440, height: 900 } });
+  const z = 'window.__app.zen';
+  await page.evaluate(`${z}.open(3, 0)`);
+  await page.waitForTimeout(400);
+  await page.evaluate(`${z}.browse()`);
+  await page.locator('#zbOv .zbItem').first().waitFor();
+  assert.equal(await page.locator('#zbOv .zbInfoNone').count(), 1, 'a hint until a sound is loaded');
+  await page.locator('#zbOv .zbItem', { hasText: 'Reese Bass' }).click();
+  await page.locator('#zbOv .zbInfo h3', { hasText: 'Reese Bass' }).waitFor();
+  assert.equal(await page.locator('#zbOv .zbFeelRow').count(), 5, 'five readings');
+  /* Sounds like this: Reese first, then the rest by likeness */
+  await page.locator('#zbOv .zbInfoActs button', { hasText: 'Sounds like' }).click();
+  assert.match(await page.locator('#zbOv .zbItem').first().textContent(), /Reese Bass/);
+  assert.equal(await page.locator('#zbOv .zbLike').count(), 1);
+  /* a feel narrows the list; picking it again widens it */
+  const all = await page.locator('#zbOv .zbItem').count();
+  await page.locator('#zbOv .zbFeelBar .zbChip', { hasText: 'Swell' }).click();
+  const some = await page.locator('#zbOv .zbItem').count();
+  assert.ok(some > 0 && some < all, some + ' of ' + all);
+  await page.locator('#zbOv .zbFeelBar .zbChip', { hasText: 'Swell' }).click();
+  await page.locator('#zbOv .zbLike').click();
+  assert.equal(await page.locator('#zbOv .zbItem').count(), all);
+  /* Random loads another sound */
+  const before = await page.evaluate(`${z}.ZE.snd.v['CMN.NAME']`);
+  await page.locator('#zbOv .zbRandom').click();
+  await page.waitForFunction(n => window.__app.zen.ZE.snd.v['CMN.NAME'] !== n, before, { timeout: 8000 });
+  assert.deepEqual(errors, []);
+});

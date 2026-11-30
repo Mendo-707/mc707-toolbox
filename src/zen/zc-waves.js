@@ -1910,6 +1910,10 @@ export function waveName(gid, n) {
   const b = BANKS[waveBank(gid)];
   return (b && b[n - 1]) || '';
 }
+/** Every built-in wave of a bank's group ID, as names (wave n is at n - 1). */
+export const waveList = gid => (BANKS[waveBank(gid)] || []).slice();
+/** The PCM-Sync waves, as names. */
+export const syncWaveList = () => BANK_SYNC.slice();
 /** A PCM-Sync wave's name, or ''. */
 export const syncWaveName = n => BANK_SYNC[n - 1] || '';
 /** How a wave reads: "A 492 MplLmtr Kick", or "Wave 492" when its name is not known. */
