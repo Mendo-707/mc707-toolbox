@@ -4,6 +4,7 @@ Every release of MC707 / 101 Toolbox (called MC-707 Toolbox before 1.7), newest 
 
 ## New in 2.1
 
+- **2.1.2: Synth Mode in the new look**: its strips and the docked ZenCore editor now share the app's panels, the teal accent and type, and it follows the light theme.
 - **2.1.1: Easier to reach**: the Pattern Builder's start screen asks how to edit the drums (3 tracks, 1 full kit or 3 full kits) and shows an MC-101's own tracks, Live Mode has a Live Settings button at the top, and Fill tones sits next to Edit ZenCore.
 - **2.1.0: Sound design makeover**:
   - **ZenCore editor**: a cleaner one-look design that follows the light theme, searchable pickers that play each PCM wave and drum instrument, **A/B** to compare, **🎲 Randomize** (this page, this partial or the whole tone, by as much as you choose), and sliders that show how far an LFO or envelope swings them. The filter curve has frequency and level marks, the Partials page draws each partial's key and velocity zones to drag, a drum kit's first page shows its pads, and the keyboard has octave buttons, Hold and the computer-keyboard letters on its keys.
