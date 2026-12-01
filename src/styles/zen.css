@@ -1403,9 +1403,10 @@
   }
 }
 
-/* Synth Mode (zc-synth.js, zc-synth-strip.js): eight hardware-style channel strips in the ZenCore
-   editor's black-and-green look. Each strip carries its track colour on a lit top edge and number badge;
-   the sound name sits in an LCD window like the MC-707's own screen. */
+/* Synth Mode (zc-synth.js, zc-synth-strip.js): eight channel strips in the ZenCore editor's look (the
+   app's panels, the teal accent, the light theme), so a strip and the editor docked beside it are one
+   surface. Each strip carries its track colour on its top edge and number badge; the sound name sits in
+   a display window like the MC-707's own screen. */
 body[data-mode='synth'] #menubar [data-m='song'],
 body[data-mode='synth'] #menubar [data-m='live'] {
   display: none !important;
@@ -1432,28 +1433,25 @@ body[data-mode='synth'] #main {
   padding: 18px 22px 28px;
   flex-direction: column;
   gap: 14px;
-  background: radial-gradient(1200px 400px at 20% -10%, #0b2414 0%, transparent 70%), #000;
-  color: #d9ffe3;
-  --zc-acc: #39ff7a;
-  --zc-dim: #6f9c7c;
-  --zc-line: #1f3a27;
-  --zc-well: #050906;
-  --sy-lcd: #021308;
+  --zc-acc: #2ee6c8;
+  --zc-dim: var(--mute);
+  --zc-line: color-mix(in srgb, var(--ink) 11%, transparent);
+  --zc-well: color-mix(in srgb, #000 24%, var(--panel2));
+  --zcInk: var(--ink);
+  --zcCard: color-mix(in srgb, var(--ink) 3%, transparent);
+  --zcOnAcc: #04211c;
+  --zcAccInk: color-mix(in srgb, var(--zc-acc) 75%, var(--ink));
+  --sy-lcd: color-mix(in srgb, #000 30%, var(--panel2));
+  --sy-strip: linear-gradient(180deg, color-mix(in srgb, var(--ink) 4%, var(--panel)), var(--panel));
+  background:
+    radial-gradient(1100px 380px at 10% -12%, color-mix(in srgb, var(--zc-acc) 8%, transparent), transparent 70%),
+    var(--bg);
+  color: var(--zcInk);
   --sy-mute: #ff6a3d;
   --sy-solo: #ffd23f;
 }
 body[data-mode='synth'] #synth {
   display: flex;
-}
-#synth .btn:not(.syDock *) {
-  background: #07100a;
-  color: #c9f7d5;
-  border: 1px solid #23462f;
-  border-radius: 6px;
-}
-#synth .btn:not(.syDock *):hover {
-  border-color: var(--zc-acc);
-  color: #fff;
 }
 #synth .btn:focus-visible,
 #synth select:focus-visible,
@@ -1465,10 +1463,14 @@ body[data-mode='synth'] #synth {
 }
 #synth select:not(.syDock *) {
   background: var(--zc-well);
-  color: #d9ffe3;
+  color: var(--zcInk);
   border: 1px solid var(--zc-line);
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 5px 8px;
+}
+#synth option {
+  background: var(--panel2);
+  color: var(--ink);
 }
 
 /* header: title and the link to the MC-707 */
@@ -1482,9 +1484,9 @@ body[data-mode='synth'] #synth {
 .syTitle h2 {
   margin: 0;
   font-size: 30px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: -0.5px;
-  color: #eafff0;
+  color: var(--zcInk);
 }
 .syTitle p {
   margin: 2px 0 0;
@@ -1510,8 +1512,8 @@ body[data-mode='synth'] #synth {
   box-shadow: 0 0 0 2px #1a0b07;
 }
 .syLink.on {
-  color: #c9f7d5;
-  border-color: #23462f;
+  color: var(--zcInk);
+  border-color: var(--zc-line);
 }
 .syLink.on i {
   background: var(--zc-acc);
@@ -1525,7 +1527,7 @@ body[data-mode='synth'] #synth {
   align-items: center;
   gap: 10px 18px;
   padding: 8px 0 4px;
-  border-bottom: 1px solid #0f2116;
+  border-bottom: 1px solid var(--zc-line);
 }
 .syActs {
   display: flex;
@@ -1544,10 +1546,10 @@ body[data-mode='synth'] #synth {
   white-space: nowrap;
 }
 .syArrow {
-  color: var(--zc-acc);
+  color: var(--zcAccInk);
 }
 .syBusy {
-  color: var(--zc-acc);
+  color: var(--zcAccInk);
   font-size: 13px;
 }
 .syBusy:empty {
@@ -1565,10 +1567,14 @@ body[data-mode='synth'] #synth {
   flex-direction: column;
   gap: 10px;
   padding: 12px 12px 10px;
-  border: 1px solid #142a1b;
-  border-radius: 10px;
-  background: linear-gradient(#08120b, #040805);
-  box-shadow: inset 0 3px 0 var(--tc);
+  border: 1px solid var(--zc-line);
+  border-radius: 14px;
+  background:
+    radial-gradient(420px 120px at 0% 0%, color-mix(in srgb, var(--tc) 10%, transparent), transparent 70%),
+    var(--sy-strip);
+  box-shadow:
+    inset 0 3px 0 var(--tc),
+    0 10px 26px #0005;
 }
 .syStrip.target {
   border-color: var(--zc-acc);
@@ -1605,7 +1611,7 @@ body[data-mode='synth'] #synth {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #12301c;
+  background: var(--zc-line);
   transition: background 0.25s;
 }
 .syAct.on {
@@ -1618,9 +1624,9 @@ body[data-mode='synth'] #synth {
   width: 26px;
   height: 24px;
   border-radius: 5px;
-  border: 1px solid #23462f;
-  background: #07100a;
-  color: #7fae8c;
+  border: 1px solid var(--zc-line);
+  background: var(--zc-well);
+  color: var(--zc-dim);
   font: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -1645,11 +1651,11 @@ body[data-mode='synth'] #synth {
   flex-direction: column;
   gap: 6px;
   padding: 10px 10px 8px;
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--sy-lcd);
   box-shadow:
-    inset 0 0 0 1px #0f3a1c,
-    inset 0 6px 14px #000;
+    inset 0 0 0 1px var(--zc-line),
+    inset 0 4px 12px #0006;
 }
 .syName {
   display: block;
@@ -1659,25 +1665,19 @@ body[data-mode='synth'] #synth {
   border: 0;
   padding: 0;
   cursor: default;
-  font:
-    600 19px/1.15 ui-monospace,
-    Consolas,
-    monospace;
-  color: var(--zc-acc);
-  text-shadow: 0 0 8px #39ff7a66;
-  letter-spacing: 0.5px;
+  font: 800 20px/1.15 var(--font);
+  color: var(--zcInk);
+  letter-spacing: 0.1px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .syName.none {
-  color: #2f6b43;
-  text-shadow: none;
+  color: var(--zc-dim);
   font-size: 15px;
 }
 .syStrip.quiet .syName {
-  color: #2f6b43;
-  text-shadow: none;
+  color: var(--zc-dim);
 }
 .syLcdRow {
   display: flex;
@@ -1686,15 +1686,15 @@ body[data-mode='synth'] #synth {
 }
 #synth .sySlot {
   background: transparent;
-  border: 1px solid #0f3a1c;
+  border: 1px solid var(--zc-line);
   padding: 2px 6px;
   font-size: 12px;
-  color: #9fe6b5;
+  color: var(--zcInk);
 }
 .syKbd {
   margin-left: auto;
   font-size: 11px;
-  color: var(--zc-acc);
+  color: var(--zcAccInk);
 }
 
 .syBtns {
@@ -1702,18 +1702,17 @@ body[data-mode='synth'] #synth {
   gap: 6px;
   align-items: center;
 }
-/* Browse: Synth Mode's green, as a tint (a solid neon button on every strip shouted over everything) */
+/* Browse: the accent, as a tint (a solid neon button on every strip shouted over everything) */
 #synth .btn.syBrowse {
   flex: 1;
   background: color-mix(in srgb, var(--zc-acc) 16%, transparent);
   border-color: color-mix(in srgb, var(--zc-acc) 55%, transparent);
-  color: #c9f7d5;
-  font-weight: 600;
+  color: var(--zcAccInk);
+  font-weight: 700;
 }
 #synth .btn.syBrowse:hover {
   background: color-mix(in srgb, var(--zc-acc) 26%, transparent);
-  color: #fff;
-  box-shadow: 0 0 10px #39ff7a40;
+  color: var(--zcInk);
 }
 /* a kit has no Browse: its Edit button takes the room, so every strip's row lines up */
 .syBtns.kit > .btn:first-child {
@@ -1721,7 +1720,7 @@ body[data-mode='synth'] #synth {
 }
 .syPlay {
   width: 34px;
-  color: var(--zc-acc) !important;
+  color: var(--zcAccInk) !important;
 }
 
 /* the mix: painted faders */
@@ -1730,7 +1729,7 @@ body[data-mode='synth'] #synth {
   flex-direction: column;
   gap: 6px;
   padding-top: 8px;
-  border-top: 1px solid #0f2116;
+  border-top: 1px solid var(--zc-line);
 }
 .syRange {
   display: grid;
@@ -1744,7 +1743,7 @@ body[data-mode='synth'] #synth {
   font-weight: 500;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  color: #b9efc9;
+  color: var(--zcInk);
 }
 .syFader {
   -webkit-appearance: none;
@@ -1758,12 +1757,22 @@ body[data-mode='synth'] #synth {
 .syFader::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
-  background: linear-gradient(to right, #12301c 0 var(--lo), var(--tc) var(--lo) var(--hi), #12301c var(--hi) 100%);
+  background: linear-gradient(
+    to right,
+    var(--zc-line) 0 var(--lo),
+    var(--tc) var(--lo) var(--hi),
+    var(--zc-line) var(--hi) 100%
+  );
 }
 .syFader::-moz-range-track {
   height: 4px;
   border-radius: 2px;
-  background: linear-gradient(to right, #12301c 0 var(--lo), var(--tc) var(--lo) var(--hi), #12301c var(--hi) 100%);
+  background: linear-gradient(
+    to right,
+    var(--zc-line) 0 var(--lo),
+    var(--tc) var(--lo) var(--hi),
+    var(--zc-line) var(--hi) 100%
+  );
 }
 .syFader::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -1771,14 +1780,14 @@ body[data-mode='synth'] #synth {
   height: 12px;
   margin-top: -4px;
   border-radius: 50%;
-  background: #eafff0;
+  background: #fff;
   border: 2px solid var(--tc);
 }
 .syFader::-moz-range-thumb {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #eafff0;
+  background: #fff;
   border: 2px solid var(--tc);
 }
 .syStrip.quiet .syFader::-webkit-slider-runnable-track {
@@ -1795,7 +1804,7 @@ body[data-mode='synth'] #synth {
   width: 100%;
   font-size: 12px;
   padding: 4px 6px;
-  color: #9fe6b5;
+  color: var(--zcInk);
 }
 .syQBody {
   display: flex;
@@ -1823,7 +1832,7 @@ body[data-mode='synth'] #synth {
 }
 .syQ:not(.syRange) b {
   font-weight: 500;
-  color: #b9efc9;
+  color: var(--zcInk);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1842,7 +1851,7 @@ body[data-mode='synth'] #synth {
 }
 .syHelp summary {
   cursor: pointer;
-  color: #c9f7d5;
+  color: var(--zcInk);
   width: max-content;
 }
 .syHelp ol {
@@ -1856,8 +1865,9 @@ body[data-mode='synth'] #synth {
 }
 .syHelp li {
   counter-increment: sy;
+  background: var(--zcCard);
   padding: 10px 12px;
-  border: 1px solid #142a1b;
+  border: 1px solid var(--zc-line);
   border-radius: 8px;
   font-size: 13px;
   line-height: 1.45;
@@ -1865,11 +1875,11 @@ body[data-mode='synth'] #synth {
 .syHelp li b {
   display: block;
   margin-bottom: 4px;
-  color: #c9f7d5;
+  color: var(--zcInk);
 }
 .syHelp li b::before {
   content: counter(sy) '  ';
-  color: var(--zc-acc);
+  color: var(--zcAccInk);
 }
 @media (prefers-reduced-motion: reduce) {
   .syAct {
@@ -1881,7 +1891,7 @@ body[data-mode='synth'] #synth {
    stays beside it, and its ZenCore editor is docked in the rest of the screen instead of over it */
 .syExp {
   display: grid;
-  grid-template-columns: 150px 240px minmax(0, 1fr);
+  grid-template-columns: 170px 240px minmax(0, 1fr);
   gap: 12px;
   align-items: start;
 }
@@ -1899,11 +1909,11 @@ body[data-mode='synth'] #synth {
   font: inherit;
   font-size: 12px;
   text-align: left;
-  color: #c9f7d5;
-  background: linear-gradient(#08120b, #040805);
-  border: 1px solid #142a1b;
+  color: var(--zcInk);
+  background: var(--sy-strip);
+  border: 1px solid var(--zc-line);
   border-left: 3px solid var(--tc);
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
 }
 .syMini:hover {
@@ -1925,9 +1935,11 @@ body[data-mode='synth'] #synth {
 .syAll {
   margin-top: 4px;
 }
-.syExpBtn.on {
+#synth .btn.syExpBtn.on {
+  background: color-mix(in srgb, var(--zc-acc) 16%, transparent) !important;
   border-color: var(--zc-acc) !important;
-  color: var(--zc-acc) !important;
+  color: var(--zcAccInk) !important;
+  box-shadow: none !important;
 }
 .syDock {
   min-width: 0;
@@ -1939,6 +1951,13 @@ body[data-mode='synth'] #synth {
   max-height: none;
   margin: 0;
   box-sizing: border-box;
+  border-radius: 14px;
+  box-shadow: 0 10px 26px #0005;
+}
+/* the rail and the strip line up with the editor's top */
+.syExp > .syStrip {
+  position: sticky;
+  top: 0;
 }
 @media (max-width: 1100px) {
   .syExp {
@@ -1951,6 +1970,22 @@ body[data-mode='synth'] #synth {
   .syMini {
     flex: 1 1 120px;
   }
+}
+
+/* Synth Mode in the light theme: white wells, a deeper teal for text */
+:root[data-theme='light'] #synth {
+  --zc-well: #fff;
+  --zcAccInk: #0f8a78;
+  --zcCard: color-mix(in srgb, #fff 55%, transparent);
+  --sy-lcd: color-mix(in srgb, var(--ink) 5%, #fff);
+}
+:root[data-theme='light'] .syStrip {
+  box-shadow:
+    inset 0 3px 0 var(--tc),
+    0 6px 18px #0001;
+}
+:root[data-theme='light'] .zcDock .zcBox {
+  box-shadow: 0 6px 18px #0001;
 }
 
 /* the pickers for waves and drum instruments (zc-picker.js) */
@@ -2381,4 +2416,9 @@ body[data-mode='synth'] #synth {
 /* the row's play button reads before it is pointed at */
 .zbItem .zbPlay {
   opacity: 0.7;
+}
+:root[data-theme='light'] .syLcd {
+  box-shadow:
+    inset 0 0 0 1px var(--zc-line),
+    inset 0 2px 5px #0000000d;
 }
