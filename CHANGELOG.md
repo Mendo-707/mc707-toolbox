@@ -4,6 +4,7 @@ Every release of MC707 / 101 Toolbox (called MC-707 Toolbox before 1.7), newest 
 
 ## New in 2.1
 
+- **2.1.3: Smoother start and MC-107 ready**: a loading box with a progress meter while the app starts, no more page stuck in the top-left corner of the desktop window, Live Mode fits a 1920×1200 screen, and the app recognises the MC-107's new firmware.
 - **2.1.2: Synth Mode in the new look**: its strips and the docked ZenCore editor now share the app's panels, the teal accent and type, and it follows the light theme.
 - **2.1.1: Easier to reach**: the Pattern Builder's start screen asks how to edit the drums (3 tracks, 1 full kit or 3 full kits) and shows an MC-101's own tracks, Live Mode has a Live Settings button at the top, and Fill tones sits next to Edit ZenCore.
 - **2.1.0: Sound design makeover**:
