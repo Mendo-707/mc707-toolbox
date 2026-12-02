@@ -56,8 +56,18 @@ function keepBounds() {
 const keepSoon = () => { clearTimeout(saveT); saveT = setTimeout(keepBounds, 600); };
 
 function createWindow() {
-  const b = lastBounds(),
-    cfg = readCfg(),
+  const b = lastBounds();
+  /* a window that opens maximised is made at the screen's size already, so the page is laid out at the size
+     it is shown at (laid out small, then maximised while hidden, Windows could leave the page drawn small in
+     the top-left corner with the rest of the window empty) */
+  const normal = b.max && Number.isFinite(b.x) ? { x: b.x, y: b.y, width: b.width, height: b.height } : null;
+  if (b.max) {
+    try {
+      const area = (Number.isFinite(b.x) ? screen.getDisplayMatching(b) : screen.getPrimaryDisplay()).workArea;
+      Object.assign(b, { x: area.x, y: area.y, width: area.width, height: area.height });
+    } catch (e) {}
+  }
+  const cfg = readCfg(),
     hex = v => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : null),
     bg = hex(cfg.chrome && cfg.chrome.bg) || '#16171a',
     ink = hex(cfg.chrome && cfg.chrome.ink) || '#ece9e2';
@@ -85,8 +95,33 @@ function createWindow() {
   const showNow = () => {
     if (shown || !win || win.isDestroyed()) return;
     shown = true;
-    if (b.max) win.maximize();
+    /* shown first, then maximised: a visible window passes its new size to the page */
     win.show();
+    if (b.max) {
+      win.maximize();
+      /* un-maximised, it goes back to the size it had before, not the screen's */
+      if (normal) win.once('unmaximize', () => win.setBounds(normal));
+    }
+    setTimeout(fitPage, 300);
+    setTimeout(fitPage, 1500);
+  };
+  /* the page must fill the window: if it was left at another size (the top-left-corner fault), redraw it and
+     nudge the window so the page takes its real size */
+  const fitPage = async () => {
+    if (!win || win.isDestroyed() || win.isMinimized()) return;
+    try {
+      const [pw, ph] = await win.webContents.executeJavaScript('[innerWidth, innerHeight]');
+      const [cw, ch] = win.getContentSize();
+      if (Math.abs(pw - cw) <= 8 && Math.abs(ph - ch) <= 8) return;
+      win.webContents.invalidate();
+      if (win.isMaximized()) {
+        win.unmaximize();
+        win.maximize();
+      } else {
+        win.setContentSize(cw + 1, ch);
+        win.setContentSize(cw, ch);
+      }
+    } catch (e) {}
   };
   ipcMain.removeAllListeners('app-ready');
   ipcMain.once('app-ready', showNow);
