@@ -2069,3 +2069,43 @@ input[type='number'] {
     margin-left: 0;
   }
 }
+
+/* wide screens that aren't tall (1920×1200 and 1920×1080 maximised): Live fits without scrolling. The top
+   row is tighter, the pads a little flatter than square, and the right-hand column scrolls by itself, so it
+   never makes the whole page longer than the pads and lanes */
+@media (min-width: 1500px) and (max-height: 1300px) {
+  #live {
+    gap: 10px;
+  }
+  .lvbox {
+    padding: 8px 14px;
+    gap: 3px;
+  }
+  .lvbox .big {
+    font-size: clamp(22px, 2.4vw, 36px);
+  }
+  .lvPad {
+    aspect-ratio: 1.22;
+  }
+  .lvMain {
+    align-items: stretch;
+  }
+  .lvRight {
+    height: 0;
+    min-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding-right: 2px;
+  }
+}
+/* and 1920×1080: flatter pads still, so it fits there too */
+@media (min-width: 1500px) and (max-height: 1100px) {
+  .lvPad {
+    aspect-ratio: 1.6;
+  }
+  .lvTile {
+    padding: 8px 12px;
+    margin-bottom: 4px;
+  }
+}

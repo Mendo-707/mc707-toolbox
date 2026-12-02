@@ -45,6 +45,28 @@
     <link rel="stylesheet" href="./styles/desktop.css" />
   </head>
   <body data-mode="song">
+    <!-- the loading box: drawn before the app's code runs, so there is something to see while it starts -->
+    <div id="bootBox" role="status" aria-live="polite">
+      <div class="bbCard">
+        <img class="bbIcon" alt="" width="56" height="56" />
+        <b class="bbName">MC707 / 101 Toolbox</b>
+        <span class="bbMsg">Starting up…</span>
+        <div class="bbBar" aria-hidden="true"><i></i></div>
+      </div>
+    </div>
+    <script>
+      /* the box in the theme you chose, with the app's icon, its meter filling over as long as the last start took */
+      (function () {
+        try {
+          var t = localStorage.getItem('mc707-theme');
+          if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+          var ms = +localStorage.getItem('mc707-boot-ms');
+          if (ms > 300 && ms < 30000) document.documentElement.style.setProperty('--bootT', ms + 'ms');
+        } catch (e) {}
+        var ic = document.querySelector('link[rel="icon"]');
+        if (ic) document.querySelector('#bootBox .bbIcon').src = ic.href;
+      })();
+    </script>
     <script src="./error-banner.js"></script>
     <nav id="menubar" role="menubar" aria-label="Main menu"></nav>
     <header id="top">

@@ -89,9 +89,84 @@ html {
 }
 /* until the app has drawn itself (main.js takes the class off), the half-built page stays out of sight; if
    start-up ever fails, it shows anyway after a few seconds */
-html.boot body {
+html.boot body > :not(#bootBox) {
   visibility: hidden;
   animation: bootShow 0s 5s forwards;
+}
+/* the loading box (src/index.html): the app's panel over its background, a meter in its colour. It fills over
+   as long as the last start took (--bootT), to 90%; when the app has drawn itself it fills and fades away. */
+#bootBox {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(700px 420px at 50% 38%, color-mix(in srgb, var(--hot) 10%, transparent), transparent 70%), var(--bg);
+  transition: opacity 0.3s ease 0.15s;
+}
+#bootBox.done {
+  opacity: 0;
+  pointer-events: none;
+}
+.bbCard {
+  width: min(380px, 86vw);
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 28px 30px 26px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ink) 4%, var(--panel)), var(--panel));
+  box-shadow: 0 24px 60px #0007;
+  color: var(--ink);
+  font: 500 14px/1.25 var(--font);
+}
+.bbIcon {
+  width: 56px;
+  height: 56px;
+  image-rendering: pixelated;
+  margin-bottom: 4px;
+}
+.bbName {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.2px;
+}
+.bbMsg {
+  color: var(--mute);
+  font-size: 13px;
+}
+.bbBar {
+  width: 100%;
+  height: 6px;
+  margin-top: 10px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--panel2);
+}
+.bbBar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--hot), color-mix(in srgb, var(--hot) 55%, #ffd166));
+  animation: bootFill var(--bootT, 2500ms) cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+#bootBox.done .bbBar i {
+  width: 100%;
+  animation: none;
+  transition: width 0.15s ease-out;
+}
+@keyframes bootFill {
+  to {
+    width: 90%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bbBar i {
+    animation-duration: 0s;
+  }
 }
 @keyframes bootShow {
   to {
@@ -170,6 +245,14 @@ input[type='range'] {
 .hint {
   color: var(--mute);
   font-size: 12px;
+}
+:root[data-theme='light'] .bbCard {
+  box-shadow: 0 18px 44px #0002;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) .bbCard {
+    box-shadow: 0 18px 44px #0002;
+  }
 }
 </style>
     <style>
@@ -4926,6 +5009,46 @@ input[type='number'] {
   }
   .lvTop .lvSetTop {
     margin-left: 0;
+  }
+}
+
+/* wide screens that aren't tall (1920×1200 and 1920×1080 maximised): Live fits without scrolling. The top
+   row is tighter, the pads a little flatter than square, and the right-hand column scrolls by itself, so it
+   never makes the whole page longer than the pads and lanes */
+@media (min-width: 1500px) and (max-height: 1300px) {
+  #live {
+    gap: 10px;
+  }
+  .lvbox {
+    padding: 8px 14px;
+    gap: 3px;
+  }
+  .lvbox .big {
+    font-size: clamp(22px, 2.4vw, 36px);
+  }
+  .lvPad {
+    aspect-ratio: 1.22;
+  }
+  .lvMain {
+    align-items: stretch;
+  }
+  .lvRight {
+    height: 0;
+    min-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+    padding-right: 2px;
+  }
+}
+/* and 1920×1080: flatter pads still, so it fits there too */
+@media (min-width: 1500px) and (max-height: 1100px) {
+  .lvPad {
+    aspect-ratio: 1.6;
+  }
+  .lvTile {
+    padding: 8px 12px;
+    margin-bottom: 4px;
   }
 }
 </style>
@@ -14688,6 +14811,28 @@ html.os-darwin.native-menu #menubar .mproj {
 </style>
   </head>
   <body data-mode="song">
+    <!-- the loading box: drawn before the app's code runs, so there is something to see while it starts -->
+    <div id="bootBox" role="status" aria-live="polite">
+      <div class="bbCard">
+        <img class="bbIcon" alt="" width="56" height="56" />
+        <b class="bbName">MC707 / 101 Toolbox</b>
+        <span class="bbMsg">Starting up…</span>
+        <div class="bbBar" aria-hidden="true"><i></i></div>
+      </div>
+    </div>
+    <script>
+      /* the box in the theme you chose, with the app's icon, its meter filling over as long as the last start took */
+      (function () {
+        try {
+          var t = localStorage.getItem('mc707-theme');
+          if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+          var ms = +localStorage.getItem('mc707-boot-ms');
+          if (ms > 300 && ms < 30000) document.documentElement.style.setProperty('--bootT', ms + 'ms');
+        } catch (e) {}
+        var ic = document.querySelector('link[rel="icon"]');
+        if (ic) document.querySelector('#bootBox .bbIcon').src = ic.href;
+      })();
+    </script>
     <script>
 // Shows a red bar with Reload / Reset buttons if the app hits an error, instead of failing silently.
 // Loaded as a plain script at the top of <body>, before the app, so it also catches errors while the app starts.
@@ -91793,6 +91938,16 @@ html.os-darwin.native-menu #menubar .mproj {
     requestAnimationFrame(
       () => requestAnimationFrame(() => {
         document.documentElement.classList.remove("boot");
+        const bb = document.getElementById("bootBox");
+        if (bb) {
+          try {
+            localStorage.setItem("mc707-boot-ms", String(Math.round(performance.now())));
+          } catch (e) {
+          }
+          bb.querySelector(".bbMsg").textContent = "Ready";
+          bb.classList.add("done");
+          setTimeout(() => bb.remove(), 600);
+        }
         if (HOST && HOST.appReady) HOST.appReady();
         autoConnectAtLaunch();
       })

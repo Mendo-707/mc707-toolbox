@@ -89,8 +89,8 @@ function createWindow() {
     ...chrome,
     webPreferences: { contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') }
   });
-  /* the window appears once the app has built and drawn itself (it says so), or after a few seconds
-     whatever happens: never stays hidden (a page that fails to start, a slow machine) */
+  /* the window appears with the page's first draw (the loading box), or once the app says it is ready, or
+     after a few seconds whatever happens: never stays hidden (a page that fails to start, a slow machine) */
   let shown = false;
   const showNow = () => {
     if (shown || !win || win.isDestroyed()) return;
@@ -125,6 +125,8 @@ function createWindow() {
   };
   ipcMain.removeAllListeners('app-ready');
   ipcMain.once('app-ready', showNow);
+  /* the page's first draw is its loading box: show the window then, rather than once the app is built */
+  win.once('ready-to-show', showNow);
   win.webContents.once('did-fail-load', showNow);
   setTimeout(showNow, 6000);
   for (const ev of ['resize', 'move', 'maximize', 'unmaximize']) win.on(ev, keepSoon);

@@ -462,6 +462,16 @@ PROJ.t = projTitle;
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
       document.documentElement.classList.remove('boot');
+      /* the loading box fills and fades; the next start's meter runs as long as this one took */
+      const bb = document.getElementById('bootBox');
+      if (bb) {
+        try {
+          localStorage.setItem('mc707-boot-ms', String(Math.round(performance.now())));
+        } catch (e) {}
+        bb.querySelector('.bbMsg').textContent = 'Ready';
+        bb.classList.add('done');
+        setTimeout(() => bb.remove(), 600);
+      }
       if (HOST && HOST.appReady) HOST.appReady();
       /* then the MC-707 or MC-101, if it is plugged in (and the app may) */
       autoConnectAtLaunch();
