@@ -147,15 +147,19 @@ test('Kit builder keys: arrows hear, Enter places, pad keys play, a pad drags on
   const notes = async fn => {
     const n0 = await page.evaluate(() => window.__out.length);
     await fn();
-    await page.waitForTimeout(500);
-    return page.evaluate(
-      n =>
-        window.__out
-          .slice(n)
-          .filter(m => (m[0] & 0xf0) === 0x90)
-          .map(m => m[1]),
-      n0
-    );
+    const got = () =>
+      page.evaluate(
+        n =>
+          window.__out
+            .slice(n)
+            .filter(m => (m[0] & 0xf0) === 0x90)
+            .map(m => m[1]),
+        n0
+      );
+    /* the note can take a moment on a busy machine: wait for it (up to 4 seconds), then a little for any more */
+    for (let i = 0; i < 40 && !(await got()).length; i++) await page.waitForTimeout(100);
+    await page.waitForTimeout(300);
+    return got();
   };
   /* arrow keys: each instrument is heard (No. 2, then No. 3: keys 21 and 22 of clip 1) */
   await page.locator('#kbOv .kbList').focus();
