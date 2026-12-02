@@ -15840,10 +15840,10 @@ html.os-darwin.native-menu #menubar .mproj {
     }
   };
   var devNm = () => DEVS[DEV].name;
-  var modelOfName = (n) => /MC-?101/i.test(n || "") ? "101" : /MC-?707/i.test(n || "") ? "707" : null;
-  var isMcName = (n) => /MC-?(707|101)/i.test(n || "");
+  var modelOfName = (n) => /MC-?107/i.test(n || "") ? "107" : /MC-?101/i.test(n || "") ? "101" : /MC-?707/i.test(n || "") ? "707" : null;
+  var isMcName = (n) => /MC-?(707|101|107)/i.test(n || "");
   function mcFind(list4, key = "name") {
-    const mine = devHw() === "101" ? /MC-?101/i : /MC-?707/i;
+    const mine = DEV === "107" ? /MC-?107/i : devHw() === "101" ? /MC-?10[17]/i : /MC-?707/i;
     return list4.find((x) => mine.test(x[key] || "")) || list4.find((x) => isMcName(x[key])) || null;
   }
 
@@ -36289,7 +36289,7 @@ html.os-darwin.native-menu #menubar .mproj {
     ZX.state = s;
     if (ZX.onState) ZX.onState(s);
   };
-  var isMc = (n) => /MC-?707|MC-?101/i.test(n || "");
+  var isMc = (n) => /MC-?(707|101|107)/i.test(n || "");
   async function zxConnect() {
     if (ZX.state === "ready" && ZX.out) return true;
     if (!navigator.requestMIDIAccess) {
@@ -52790,7 +52790,7 @@ html.os-darwin.native-menu #menubar .mproj {
       if (t != null) SYHOOK.activity(t);
     }
   };
-  var thruInputs = () => MIDI.access ? [...MIDI.access.inputs.values()].filter((p) => !/MC-?(707|101)/i.test(p.name)) : [];
+  var thruInputs = () => MIDI.access ? [...MIDI.access.inputs.values()].filter((p) => !/MC-?(707|101|107)/i.test(p.name)) : [];
   function thruSet(id, on3 = true) {
     if (thruIn) thruIn.removeEventListener("midimessage", pass);
     thruIn = null;
@@ -77226,7 +77226,7 @@ html.os-darwin.native-menu #menubar .mproj {
       );
       if (AUDREC.devices.some((d) => d.label)) {
         if (!AUD.stemDev) {
-          const m = AUDREC.devices.find((d) => /MC-?707/i.test(d.label));
+          const m = AUDREC.devices.find((d) => /MC-?(707|107)/i.test(d.label));
           if (m) AUD.stemDev = m.deviceId;
         }
         saveAud();
@@ -77374,7 +77374,7 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   var rtCap = (k2) => "d:" + (rtGet(k2).dev || AUD.stemDev || "");
   var rtMulti = () => new Set(RT_KEYS.map(rtCap)).size > 1;
-  var rtMcDevs = () => AUDREC.devices.filter((d) => /MC-?707|MC-?101/i.test(d.label));
+  var rtMcDevs = () => AUDREC.devices.filter((d) => /MC-?(707|101|107)/i.test(d.label));
   function rtAutoMatch() {
     let n = 0;
     const set2 = (k2, dev) => {
@@ -77644,7 +77644,7 @@ html.os-darwin.native-menu #menubar .mproj {
 
   // src/song/audio-check.js
   function mcDevice() {
-    return AUDREC.devices.find((d) => /MC-?707/i.test(d.label));
+    return AUDREC.devices.find((d) => /MC-?(707|107)/i.test(d.label));
   }
   function applyAudMode(m) {
     AUD.mode = m;
@@ -77655,13 +77655,13 @@ html.os-darwin.native-menu #menubar .mproj {
       AUD.source = "input";
       AUD.stems = AUD.ifStems || "none";
       if (!AUD.mixDev) {
-        const mx = AUDREC.devices.find((d) => /MC-?707|MC-?101/i.test(d.label) && /\bmix\b/i.test(d.label));
+        const mx = AUDREC.devices.find((d) => /MC-?(707|101|107)/i.test(d.label) && /\bmix\b/i.test(d.label));
         if (mx) AUD.mixDev = mx.deviceId;
       }
     } else {
       AUD.source = "input";
       AUD.stems = "channels";
-      const mc = AUDREC.devices.find((d) => /MC-?707|MC-?101/i.test(d.label) && /\bmix\b/i.test(d.label)) || mcDevice();
+      const mc = AUDREC.devices.find((d) => /MC-?(707|101|107)/i.test(d.label) && /\bmix\b/i.test(d.label)) || mcDevice();
       if (mc && !AUD.stemDev) AUD.stemDev = mc.deviceId;
       if (!AUD.route && rtMcDevs().length > 1) rtAutoMatch();
       if (AUD.mixFrom !== "other") AUD.mixDev = AUD.stemDev;
@@ -82422,11 +82422,17 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   function matchDevice(portName) {
     const m = modelOfName(portName);
-    if (!m || m === devHw()) return;
+    if (!m || m === DEV) return;
+    if (DEV === "107" && m !== "107") return;
+    if (m === "101" && devHw() === "101") return;
     setDevice(m);
-    toast(
-      "Found " + (m === "101" ? "an MC-101" : "an MC-707") + " on MIDI, so the app switched to " + (m === "101" ? "MC-101 mode (4 tracks)" : "MC-707 mode (8 tracks)") + ". Settings › Device changes it back."
-    );
+    const NAME = { 101: "an MC-101", 107: "an MC-107", 707: "an MC-707" };
+    const MODE2 = {
+      101: "MC-101 mode (4 tracks)",
+      107: "MC-107 mode (8 tracks, two banks)",
+      707: "MC-707 mode (8 tracks)"
+    };
+    toast("Found " + NAME[m] + " on MIDI, so the app switched to " + MODE2[m] + ". Settings › Device changes it back.");
   }
   function setThreeKits(on3) {
     if (DEV === "101") {

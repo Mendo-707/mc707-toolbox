@@ -110,7 +110,7 @@ const setState = s => {
   ZX.state = s;
   if (ZX.onState) ZX.onState(s);
 };
-const isMc = n => /MC-?707|MC-?101/i.test(n || '');
+const isMc = n => /MC-?(707|101|107)/i.test(n || '');
 /** Ask for SysEx MIDI access (the browser asks once), and find the MC-707's ports. */
 export async function zxConnect() {
   if (ZX.state === 'ready' && ZX.out) return true;

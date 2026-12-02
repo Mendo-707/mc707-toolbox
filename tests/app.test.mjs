@@ -227,6 +227,9 @@ test('MC-107 mode: 8 tracks on channels 1-8, an MC-101 on the cable, bank B writ
   /* an MC-101 port does not switch it to MC-101 mode */
   await page.evaluate(() => window.__app.hooks.matchDevice('MC-101'));
   assert.match(await page.textContent('#menubar .mbrand'), /MC-107 mode/);
+  /* nor do its ports named MC-707 (Roland's MC-707 driver, for its 20-channel audio) */
+  await page.evaluate(() => window.__app.hooks.matchDevice('MC-707'));
+  assert.match(await page.textContent('#menubar .mbrand'), /MC-107 mode/);
   const sysex = n => page.evaluate(n => window.__out.slice(n).filter(b => b[0] === 0xf0 && b[7] === 0x12), n);
   const idle = () =>
     page.waitForFunction(() => !/Reading/.test(document.querySelector('#zcStat').textContent), null, {
@@ -836,4 +839,16 @@ test('Live Mode: no Scatter any more; a pad saved as a Scatter pad goes back to 
   assert.ok(!r.pad5.startsWith('sc:'), 'the pad has an action of its own again (' + r.pad5 + ')');
   assert.equal(r.words, false, 'Scatter is not mentioned anywhere');
   assert.deepEqual(errors, []);
+});
+
+test('MC-107 firmware that names itself MC-107 on USB: the app switches to MC-107 mode', async () => {
+  const { page, errors } = await openApp({ storage: { ...SAVED, 'mc-device': '707' } });
+  await page.evaluate(() => window.__app.hooks.matchDevice('MC-107'));
+  assert.match(await page.textContent('#menubar .mbrand'), /MC-107 mode/);
+  /* and an MC-101 in MC-707 mode still switches to MC-101 mode */
+  const b = await openApp({ storage: { ...SAVED, 'mc-device': '707' } });
+  await b.page.evaluate(() => window.__app.hooks.matchDevice('MC-101'));
+  assert.match(await b.page.textContent('#menubar .mbrand'), /MC-101 mode/);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(b.errors, []);
 });

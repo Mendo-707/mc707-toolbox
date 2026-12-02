@@ -109,7 +109,7 @@ export async function capListDevices(ask) {
     );
     if (AUDREC.devices.some(d => d.label)) {
       if (!AUD.stemDev) {
-        const m = AUDREC.devices.find(d => /MC-?707/i.test(d.label));
+        const m = AUDREC.devices.find(d => /MC-?(707|107)/i.test(d.label));
         if (m) AUD.stemDev = m.deviceId;
       }
       saveAud();
@@ -262,7 +262,7 @@ export function rtSet(k, v) {
 }
 export const rtCap = k => 'd:' + (rtGet(k).dev || AUD.stemDev || '');
 export const rtMulti = () => new Set(RT_KEYS.map(rtCap)).size > 1;
-export const rtMcDevs = () => AUDREC.devices.filter(d => /MC-?707|MC-?101/i.test(d.label));
+export const rtMcDevs = () => AUDREC.devices.filter(d => /MC-?(707|101|107)/i.test(d.label));
 export function rtAutoMatch() {
   let n = 0;
   const set = (k, dev) => {

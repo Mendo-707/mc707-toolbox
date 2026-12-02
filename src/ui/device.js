@@ -72,16 +72,19 @@ async function offer107() {
  */
 export function matchDevice(portName) {
   const m = modelOfName(portName);
-  /* (an MC-107 is an MC-101 on the cable: it stays an MC-107) */
-  if (!m || m === devHw()) return;
+  if (!m || m === DEV) return;
+  /* an MC-107 on older firmware says MC-101, and with Roland's MC-707 driver (for its 20-channel audio) its
+     ports can say MC-707: in MC-107 mode those stay MC-107 */
+  if (DEV === '107' && m !== '107') return;
+  if (m === '101' && devHw() === '101') return;
   setDevice(m);
-  toast(
-    'Found ' +
-      (m === '101' ? 'an MC-101' : 'an MC-707') +
-      ' on MIDI, so the app switched to ' +
-      (m === '101' ? 'MC-101 mode (4 tracks)' : 'MC-707 mode (8 tracks)') +
-      '. Settings › Device changes it back.'
-  );
+  const NAME = { 101: 'an MC-101', 107: 'an MC-107', 707: 'an MC-707' };
+  const MODE = {
+    101: 'MC-101 mode (4 tracks)',
+    107: 'MC-107 mode (8 tracks, two banks)',
+    707: 'MC-707 mode (8 tracks)'
+  };
+  toast('Found ' + NAME[m] + ' on MIDI, so the app switched to ' + MODE[m] + '. Settings › Device changes it back.');
 }
 /** Three full kits on Drums 1-3 (MC-707): Live's composed sets move the main kit between them. */
 export function setThreeKits(on) {

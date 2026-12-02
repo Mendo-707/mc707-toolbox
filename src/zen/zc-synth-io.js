@@ -264,7 +264,7 @@ const pass = e => {
 };
 /** The inputs that can be passed through (not the MC-707 itself). */
 export const thruInputs = () =>
-  MIDI.access ? [...MIDI.access.inputs.values()].filter(p => !/MC-?(707|101)/i.test(p.name)) : [];
+  MIDI.access ? [...MIDI.access.inputs.values()].filter(p => !/MC-?(707|101|107)/i.test(p.name)) : [];
 /** Pass notes from input id (or none) while Synth mode is open. */
 export function thruSet(id, on = true) {
   if (thruIn) thruIn.removeEventListener('midimessage', pass);

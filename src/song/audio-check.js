@@ -32,7 +32,7 @@ import { hooks } from '../core/hooks.js';
    1-2 MIX, 3-4 TRACK 1 … 17-18 TRACK 8, 19-20 EXT IN (Roland support article 360038852492). */
 
 function mcDevice() {
-  return AUDREC.devices.find(d => /MC-?707/i.test(d.label));
+  return AUDREC.devices.find(d => /MC-?(707|107)/i.test(d.label));
 }
 export function applyAudMode(m) {
   AUD.mode = m;
@@ -43,13 +43,13 @@ export function applyAudMode(m) {
     AUD.source = 'input';
     AUD.stems = AUD.ifStems || 'none';
     if (!AUD.mixDev) {
-      const mx = AUDREC.devices.find(d => /MC-?707|MC-?101/i.test(d.label) && /\bmix\b/i.test(d.label));
+      const mx = AUDREC.devices.find(d => /MC-?(707|101|107)/i.test(d.label) && /\bmix\b/i.test(d.label));
       if (mx) AUD.mixDev = mx.deviceId;
     }
   } else {
     AUD.source = 'input';
     AUD.stems = 'channels';
-    const mc = AUDREC.devices.find(d => /MC-?707|MC-?101/i.test(d.label) && /\bmix\b/i.test(d.label)) || mcDevice();
+    const mc = AUDREC.devices.find(d => /MC-?(707|101|107)/i.test(d.label) && /\bmix\b/i.test(d.label)) || mcDevice();
     if (mc && !AUD.stemDev) AUD.stemDev = mc.deviceId;
     if (!AUD.route && rtMcDevs().length > 1) rtAutoMatch();
     if (AUD.mixFrom !== 'other') AUD.mixDev = AUD.stemDev;

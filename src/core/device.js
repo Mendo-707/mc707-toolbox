@@ -1,5 +1,5 @@
 // Which device the app drives: the MC-707 (8 tracks), the MC-101 (4 tracks) or the MC-107 (an MC-101 with
-// the 8-track firmware mod, github.com/edco/mc-101-re: tracks 5-8 are a second bank on the same four SEL
+// the 8-track firmware mod, github.com/edco/mc-107: tracks 5-8 are a second bank on the same four SEL
 // buttons and faders), the track colours, and helpers that say whether a track is in use.
 //
 // Owns: DEV (the device).
@@ -73,14 +73,16 @@ export const threeKits = () => {
 };
 /** 'MC-707', 'MC-101' or 'MC-107'. */
 export const devNm = () => DEVS[DEV].name;
-/** '101' or '707' for an MC-101 or MC-707 port or device name, otherwise null. */
-export const modelOfName = n => (/MC-?101/i.test(n || '') ? '101' : /MC-?707/i.test(n || '') ? '707' : null);
-/** True for a MIDI port or audio device name of an MC-707 or MC-101. */
-export const isMcName = n => /MC-?(707|101)/i.test(n || '');
+/** '107', '101' or '707' for an MC-107, MC-101 or MC-707 port or device name, otherwise null. (The MC-107
+ * firmware names itself MC-107 on USB from its November 2026 release; earlier it said MC-101.) */
+export const modelOfName = n =>
+  /MC-?107/i.test(n || '') ? '107' : /MC-?101/i.test(n || '') ? '101' : /MC-?707/i.test(n || '') ? '707' : null;
+/** True for a MIDI port or audio device name of an MC-707, MC-101 or MC-107. */
+export const isMcName = n => /MC-?(707|101|107)/i.test(n || '');
 /** The MC port or device in a list: the chosen device's model first, then the other one.
  * @param {Array<object>} list  ports or audio devices
  * @param {string} [key] the field holding the name ('name' for MIDI ports, 'label' for audio devices) */
 export function mcFind(list, key = 'name') {
-  const mine = devHw() === '101' ? /MC-?101/i : /MC-?707/i;
+  const mine = DEV === '107' ? /MC-?107/i : devHw() === '101' ? /MC-?10[17]/i : /MC-?707/i;
   return list.find(x => mine.test(x[key] || '')) || list.find(x => isMcName(x[key])) || null;
 }
