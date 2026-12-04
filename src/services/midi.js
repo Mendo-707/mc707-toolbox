@@ -11,21 +11,31 @@ import { hooks } from '../core/hooks.js';
 
 /* ---------- MIDI ---------- */
 export const MIDI = { access: null, out: null };
-/* when each note was sent (performance.now ms, the times it plays), so a note echoed back by the MC-707 is
-   not taken for a player. Every time from the last second is kept, not just the latest: notes are planned
-   0.2 s ahead, so a repeated note's next hit is often already sent when the echo of this one comes back */
+/* every note-on the app sent in the last 2 seconds, so a note the MC-707 echoes back is not taken for you
+   playing. An echo can come back any time from the moment the note is handed to the port (a system that
+   sends at once, ignoring the planned time 0.2 s ahead) to a while after it plays (the MIDI offset, USB
+   latency), so it is matched by key and velocity over that whole span, and each sent note answers one echo */
 const SENTAT = new Map();
-/** True if the app itself sent this note (channel 1-16) to play within `ms` milliseconds of now. */
-export function sentRecently(ch, note, ms = 80) {
-  const ts = SENTAT.get(((ch - 1) << 7) | note),
-    now = performance.now();
-  return !!ts && ts.some(at => Math.abs(now - at) < ms);
-}
-function sentAt(k, at) {
+/**
+ * True if this incoming note (channel 1-16) is an echo of one the app sent: the same key and velocity, sent
+ * already and due to play no more than 0.6 s ago, or the same key due within 0.12 s of now. The match is used up.
+ */
+export function sentRecently(ch, note, v) {
+  const ts = SENTAT.get(((ch - 1) << 7) | note);
+  if (!ts) return false;
   const now = performance.now(),
-    ts = (SENTAT.get(k) || []).filter(x => x > now - 1000);
-  ts.push(at);
-  SENTAT.set(k, ts.length > 32 ? ts.slice(-32) : ts);
+    i = ts.findIndex(
+      e => (v == null || e.v === v ? now >= e.sent - 20 && now <= e.at + 600 : false) || Math.abs(now - e.at) < 120
+    );
+  if (i < 0) return false;
+  ts.splice(i, 1);
+  return true;
+}
+function sentAt(k, at, v) {
+  const now = performance.now(),
+    ts = (SENTAT.get(k) || []).filter(e => e.at > now - 2000);
+  ts.push({ at, sent: now, v });
+  SENTAT.set(k, ts.length > 48 ? ts.slice(-48) : ts);
 }
 /**
  * Send a MIDI message to the chosen output at an AudioContext time (seconds).
@@ -78,7 +88,7 @@ export function sendMidi(bytes, at) {
     }
     if (bytes.length > 2 && st === 0x90 && bytes[2] > 0) {
       NOTEHIST.add(((bytes[0] & 15) << 7) | bytes[1]);
-      sentAt(((bytes[0] & 15) << 7) | bytes[1], Math.max(ms, performance.now()));
+      sentAt(((bytes[0] & 15) << 7) | bytes[1], Math.max(ms, performance.now()), bytes[2]);
       const a = MIDI_ACT[bytes[0] & 15],
         t = Math.max(ms, performance.now());
       if (t >= a.at + 40 || bytes[2] > a.v) ((a.at = t), (a.v = bytes[2]));

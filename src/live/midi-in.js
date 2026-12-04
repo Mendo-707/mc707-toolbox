@@ -262,7 +262,7 @@ export function liveMidi(ev) {
 /* Any other note from the MC-707 is you playing a track yourself (Raven mode takes it over for a while). */
 function lvPlayedHere(ch, n, on, v) {
   if (!LV.perfOn || !ch) return;
-  if (on && sentRecently(ch, n)) return;
+  if (on && sentRecently(ch, n, v)) return;
   const t = S.tracks.findIndex(tr => tr.ch === ch);
   if (t < 0) return;
   lvUserNote(t, on, ch + ':' + n);

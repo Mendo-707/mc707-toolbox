@@ -24472,14 +24472,20 @@ html.os-darwin.native-menu #menubar .mproj {
   // src/services/midi.js
   var MIDI = { access: null, out: null };
   var SENTAT = /* @__PURE__ */ new Map();
-  function sentRecently(ch2, note2, ms = 80) {
-    const ts = SENTAT.get(ch2 - 1 << 7 | note2), now2 = performance.now();
-    return !!ts && ts.some((at2) => Math.abs(now2 - at2) < ms);
+  function sentRecently(ch2, note2, v) {
+    const ts = SENTAT.get(ch2 - 1 << 7 | note2);
+    if (!ts) return false;
+    const now2 = performance.now(), i = ts.findIndex(
+      (e) => (v == null || e.v === v ? now2 >= e.sent - 20 && now2 <= e.at + 600 : false) || Math.abs(now2 - e.at) < 120
+    );
+    if (i < 0) return false;
+    ts.splice(i, 1);
+    return true;
   }
-  function sentAt(k2, at2) {
-    const now2 = performance.now(), ts = (SENTAT.get(k2) || []).filter((x) => x > now2 - 1e3);
-    ts.push(at2);
-    SENTAT.set(k2, ts.length > 32 ? ts.slice(-32) : ts);
+  function sentAt(k2, at2, v) {
+    const now2 = performance.now(), ts = (SENTAT.get(k2) || []).filter((e) => e.at > now2 - 2e3);
+    ts.push({ at: at2, sent: now2, v });
+    SENTAT.set(k2, ts.length > 48 ? ts.slice(-48) : ts);
   }
   var MIDI_ACT = Array.from({ length: 16 }, () => ({ at: -1e9, v: 0 }));
   function midiAct(ch2) {
@@ -24512,7 +24518,7 @@ html.os-darwin.native-menu #menubar .mproj {
       }
       if (bytes.length > 2 && st === 144 && bytes[2] > 0) {
         NOTEHIST.add((bytes[0] & 15) << 7 | bytes[1]);
-        sentAt((bytes[0] & 15) << 7 | bytes[1], Math.max(ms, performance.now()));
+        sentAt((bytes[0] & 15) << 7 | bytes[1], Math.max(ms, performance.now()), bytes[2]);
         const a = MIDI_ACT[bytes[0] & 15], t = Math.max(ms, performance.now());
         if (t >= a.at + 40 || bytes[2] > a.v) a.at = t, a.v = bytes[2];
       }
@@ -70372,7 +70378,7 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   function lvPlayedHere(ch2, n, on3, v) {
     if (!LV.perfOn || !ch2) return;
-    if (on3 && sentRecently(ch2, n)) return;
+    if (on3 && sentRecently(ch2, n, v)) return;
     const t = S.tracks.findIndex((tr) => tr.ch === ch2);
     if (t < 0) return;
     lvUserNote(t, on3, ch2 + ":" + n);

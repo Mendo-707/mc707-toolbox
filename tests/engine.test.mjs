@@ -437,6 +437,12 @@ test('Raven mode: the app’s own notes echoed back, or a key that never lets go
     a.sendMidi([0x90 | (ch - 1), note, 100], now + 0.15);
     window.__inject([0x90 | (ch - 1), note, 100]);
     window.__inject([0x80 | (ch - 1), note, 0]);
+    /* a system that sends at once (the echo comes before the planned time), and an echo that comes late */
+    a.sendMidi([0x90 | (ch - 1), note + 2, 97], now + 0.18);
+    window.__inject([0x90 | (ch - 1), note + 2, 97]);
+    a.sendMidi([0x90 | (ch - 1), note + 3, 99], now);
+    await new Promise(r => setTimeout(r, 350));
+    window.__inject([0x90 | (ch - 1), note + 3, 99]);
     const echoTaken = a.lvUserOwns(t);
     /* you play a key, its note-on comes twice and its note-off once: the track is still handed back */
     window.__inject([0x90 | (ch - 1), note + 1, 100]);
