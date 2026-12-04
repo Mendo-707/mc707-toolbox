@@ -24473,8 +24473,13 @@ html.os-darwin.native-menu #menubar .mproj {
   var MIDI = { access: null, out: null };
   var SENTAT = /* @__PURE__ */ new Map();
   function sentRecently(ch2, note2, ms = 80) {
-    const at2 = SENTAT.get(ch2 - 1 << 7 | note2);
-    return at2 != null && Math.abs(performance.now() - at2) < ms;
+    const ts = SENTAT.get(ch2 - 1 << 7 | note2), now2 = performance.now();
+    return !!ts && ts.some((at2) => Math.abs(now2 - at2) < ms);
+  }
+  function sentAt(k2, at2) {
+    const now2 = performance.now(), ts = (SENTAT.get(k2) || []).filter((x) => x > now2 - 1e3);
+    ts.push(at2);
+    SENTAT.set(k2, ts.length > 32 ? ts.slice(-32) : ts);
   }
   var MIDI_ACT = Array.from({ length: 16 }, () => ({ at: -1e9, v: 0 }));
   function midiAct(ch2) {
@@ -24507,7 +24512,7 @@ html.os-darwin.native-menu #menubar .mproj {
       }
       if (bytes.length > 2 && st === 144 && bytes[2] > 0) {
         NOTEHIST.add((bytes[0] & 15) << 7 | bytes[1]);
-        SENTAT.set((bytes[0] & 15) << 7 | bytes[1], Math.max(ms, performance.now()));
+        sentAt((bytes[0] & 15) << 7 | bytes[1], Math.max(ms, performance.now()));
         const a = MIDI_ACT[bytes[0] & 15], t = Math.max(ms, performance.now());
         if (t >= a.at + 40 || bytes[2] > a.v) a.at = t, a.v = bytes[2];
       }
@@ -69291,7 +69296,7 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   var riffBusy = () => RIFF2.state !== "off" || RIFF2.cued.length > 0 || varying();
   function handBack(t) {
-    if (t >= 0 && LV.userPlay && LV.userPlay[t] && !LV.userPlay[t].held) delete LV.userPlay[t];
+    if (t >= 0 && LV.userPlay && LV.userPlay[t] && !LV.userPlay[t].held.size) delete LV.userPlay[t];
     LV.ver++;
   }
   function riffDone(tick2, bars3) {
@@ -70370,7 +70375,7 @@ html.os-darwin.native-menu #menubar .mproj {
     if (on3 && sentRecently(ch2, n)) return;
     const t = S.tracks.findIndex((tr) => tr.ch === ch2);
     if (t < 0) return;
-    lvUserNote(t, on3);
+    lvUserNote(t, on3, ch2 + ":" + n);
     riffKey(t, n, v, on3);
   }
   function lvFollowOctave(n) {
@@ -73305,17 +73310,22 @@ html.os-darwin.native-menu #menubar .mproj {
   function lvUserOwns(t) {
     const u = LV.userPlay && LV.userPlay[t];
     if (!u) return false;
-    if (LV.perfOn && TR.playing && TR.mode === "live" && (u.held > 0 || TR.tick - u.last < TAKE_TICKS)) return true;
+    if (LV.perfOn && TR.playing && TR.mode === "live" && (u.held.size > 0 || TR.tick - u.last < TAKE_TICKS)) {
+      if (u.held.size && TR.tick - u.last > TAKE_TICKS * 4) u.held.clear();
+      return true;
+    }
     delete LV.userPlay[t];
     LV.ver++;
     if (LV.perfOn && TR.playing) toast("Back to the app: " + S.tracks[t].name);
     return false;
   }
-  function lvUserNote(t, on3) {
+  function lvUserNote(t, on3, n) {
     if (t < 0 || t > 7 || !LV.perfOn || !lvOn()) return;
-    const all = LV.userPlay || (LV.userPlay = {}), fresh4 = !all[t], u = all[t] || (all[t] = { held: 0, last: TR.tick });
+    if (!on3 && !(LV.userPlay && LV.userPlay[t])) return;
+    const all = LV.userPlay || (LV.userPlay = {}), fresh4 = !all[t], u = all[t] || (all[t] = { held: /* @__PURE__ */ new Set(), last: TR.tick });
     u.last = TR.tick;
-    u.held = Math.max(0, u.held + (on3 ? 1 : -1));
+    if (on3) u.held.add(n);
+    else u.held.delete(n);
     if (!fresh4) return;
     const nt = AU.ctx ? AU.ctx.currentTime : 0, ccs = /* @__PURE__ */ new Set([11]);
     LV.autos.forEach((a) => a.tracks.includes(t) && ccs.add(a.cc));
@@ -74081,7 +74091,8 @@ html.os-darwin.native-menu #menubar .mproj {
       const was = CTL.held[n];
       if (was) sendMidi([128 | was.ch - 1, was.nn, 0], now2);
       CTL.held[n] = { nn, t, ch: tr.ch };
-      lvUserNote(t, true);
+      if (was) lvUserNote(was.t, false, "k" + n);
+      lvUserNote(t, true, "k" + n);
       if (MIDI.out) sendMidi([144 | tr.ch - 1, nn, v], now2);
       riffNote(nn, v, true);
       if (typeof vizNote === "function" && TR.mode === "live") vizNote(t, nn, v, now2, 0.25);
@@ -74091,7 +74102,7 @@ html.os-darwin.native-menu #menubar .mproj {
       const h = CTL.held[n];
       if (!h) return;
       delete CTL.held[n];
-      lvUserNote(h.t, false);
+      lvUserNote(h.t, false, "k" + n);
       if (MIDI.out) sendMidi([128 | h.ch - 1, h.nn, 0], now2);
       riffNote(h.nn, 0, false);
     }
@@ -74101,6 +74112,7 @@ html.os-darwin.native-menu #menubar .mproj {
     for (const n in CTL.held) {
       const h = CTL.held[n];
       if (MIDI.out) sendMidi([128 | h.ch - 1, h.nn, 0], now2);
+      lvUserNote(h.t, false, "k" + n);
     }
     CTL.held = {};
     CTL.trHeld = [];

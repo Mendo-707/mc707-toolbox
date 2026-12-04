@@ -61,20 +61,27 @@ export const TAKE_TICKS = 128;
 export function lvUserOwns(t) {
   const u = LV.userPlay && LV.userPlay[t];
   if (!u) return false;
-  if (LV.perfOn && TR.playing && TR.mode === 'live' && (u.held > 0 || TR.tick - u.last < TAKE_TICKS)) return true;
+  if (LV.perfOn && TR.playing && TR.mode === 'live' && (u.held.size > 0 || TR.tick - u.last < TAKE_TICKS)) {
+    /* a key whose release never came (a lost note-off) holds the track for at most 16 bars */
+    if (u.held.size && TR.tick - u.last > TAKE_TICKS * 4) u.held.clear();
+    return true;
+  }
   delete LV.userPlay[t];
   LV.ver++;
   if (LV.perfOn && TR.playing) toast('Back to the app: ' + S.tracks[t].name);
   return false;
 }
 /** You played (on) or released (off) a note on track t. The first one takes the track over. */
-export function lvUserNote(t, on) {
+export function lvUserNote(t, on, n) {
   if (t < 0 || t > 7 || !LV.perfOn || !lvOn()) return;
+  if (!on && !(LV.userPlay && LV.userPlay[t])) return;
   const all = LV.userPlay || (LV.userPlay = {}),
     fresh = !all[t],
-    u = all[t] || (all[t] = { held: 0, last: TR.tick });
+    u = all[t] || (all[t] = { held: new Set(), last: TR.tick });
   u.last = TR.tick;
-  u.held = Math.max(0, u.held + (on ? 1 : -1));
+  /* the keys held down, by note: a note-on twice or a note-off that never came cannot keep the track */
+  if (on) u.held.add(n);
+  else u.held.delete(n);
   if (!fresh) return;
   /* every effect the app has moving on this track goes back to rest, so you play it clean */
   const nt = AU.ctx ? AU.ctx.currentTime : 0,

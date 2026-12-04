@@ -265,7 +265,7 @@ function lvPlayedHere(ch, n, on, v) {
   if (on && sentRecently(ch, n)) return;
   const t = S.tracks.findIndex(tr => tr.ch === ch);
   if (t < 0) return;
-  lvUserNote(t, on);
+  lvUserNote(t, on, ch + ':' + n);
   riffKey(t, n, v, on);
 }
 /* The MC-707's Oct buttons shift every pad by 12. Follow them so the pads keep working. */

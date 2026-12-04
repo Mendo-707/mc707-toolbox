@@ -11,12 +11,21 @@ import { hooks } from '../core/hooks.js';
 
 /* ---------- MIDI ---------- */
 export const MIDI = { access: null, out: null };
-/* when each note was last sent (performance.now ms), so a note echoed back by the MC-707 is not taken for a player */
+/* when each note was sent (performance.now ms, the times it plays), so a note echoed back by the MC-707 is
+   not taken for a player. Every time from the last second is kept, not just the latest: notes are planned
+   0.2 s ahead, so a repeated note's next hit is often already sent when the echo of this one comes back */
 const SENTAT = new Map();
-/** True if the app itself sent this note (channel 1-16) within the last `ms` milliseconds. */
+/** True if the app itself sent this note (channel 1-16) to play within `ms` milliseconds of now. */
 export function sentRecently(ch, note, ms = 80) {
-  const at = SENTAT.get(((ch - 1) << 7) | note);
-  return at != null && Math.abs(performance.now() - at) < ms;
+  const ts = SENTAT.get(((ch - 1) << 7) | note),
+    now = performance.now();
+  return !!ts && ts.some(at => Math.abs(now - at) < ms);
+}
+function sentAt(k, at) {
+  const now = performance.now(),
+    ts = (SENTAT.get(k) || []).filter(x => x > now - 1000);
+  ts.push(at);
+  SENTAT.set(k, ts.length > 32 ? ts.slice(-32) : ts);
 }
 /**
  * Send a MIDI message to the chosen output at an AudioContext time (seconds).
@@ -69,7 +78,7 @@ export function sendMidi(bytes, at) {
     }
     if (bytes.length > 2 && st === 0x90 && bytes[2] > 0) {
       NOTEHIST.add(((bytes[0] & 15) << 7) | bytes[1]);
-      SENTAT.set(((bytes[0] & 15) << 7) | bytes[1], Math.max(ms, performance.now()));
+      sentAt(((bytes[0] & 15) << 7) | bytes[1], Math.max(ms, performance.now()));
       const a = MIDI_ACT[bytes[0] & 15],
         t = Math.max(ms, performance.now());
       if (t >= a.at + 40 || bytes[2] > a.v) ((a.at = t), (a.v = bytes[2]));

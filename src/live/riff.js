@@ -315,7 +315,7 @@ export const riffBusy = () => RIFF.state !== 'off' || RIFF.cued.length > 0 || va
 
 /* the track was yours while you played: its own part back now (unless a key is still down) */
 function handBack(t) {
-  if (t >= 0 && LV.userPlay && LV.userPlay[t] && !LV.userPlay[t].held) delete LV.userPlay[t];
+  if (t >= 0 && LV.userPlay && LV.userPlay[t] && !LV.userPlay[t].held.size) delete LV.userPlay[t];
   LV.ver++;
 }
 function riffDone(tick, bars) {

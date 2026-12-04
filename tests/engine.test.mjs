@@ -401,6 +401,59 @@ test('Raven mode: a track you play is left alone (no pattern, no effects) until 
   assert.deepEqual(errors, []);
 });
 
+test('Raven mode: the app’s own notes echoed back, or a key that never lets go, do not keep a track silent', async () => {
+  const { page, errors } = await openApp();
+  await page.click('#menubar .mtab[data-mode=live]');
+  const r = await page.evaluate(async () => {
+    const a = window.__app,
+      LV = a.LV,
+      S = a.S;
+    a.ensureAudio();
+    await a.connectMidi();
+    Object.assign(LV, { style: 'liquid', seed: 5, custom: false, auto: true, vary: 60, buildFx: true, perfOn: true });
+    a.liveBuild();
+    a.liveStart(0);
+    a.TICKER.stop();
+    const t = 6,
+      ch = S.tracks[t].ch;
+    let note = 100;
+    while (
+      LV.padNotes.includes(note) ||
+      (note >= LV.keyBase && note < LV.keyBase + 12) ||
+      (note >= LV.muteBase && note < LV.muteBase + 12)
+    )
+      note++;
+    const step = n => {
+      const end = a.TR.tick + n;
+      while (a.TR.playing && !a.TR.ending && a.TR.tick < end) {
+        a.processTick(a.TR.tick, a.TR.nextTime);
+        a.advance();
+      }
+    };
+    step(32);
+    /* a repeated lead note: the next hit is already planned (0.15 s ahead) when the echo of this one comes back */
+    const now = a.AU.ctx.currentTime;
+    a.sendMidi([0x90 | (ch - 1), note, 100], now);
+    a.sendMidi([0x90 | (ch - 1), note, 100], now + 0.15);
+    window.__inject([0x90 | (ch - 1), note, 100]);
+    window.__inject([0x80 | (ch - 1), note, 0]);
+    const echoTaken = a.lvUserOwns(t);
+    /* you play a key, its note-on comes twice and its note-off once: the track is still handed back */
+    window.__inject([0x90 | (ch - 1), note + 1, 100]);
+    window.__inject([0x90 | (ch - 1), note + 1, 100]);
+    window.__inject([0x80 | (ch - 1), note + 1, 0]);
+    const owned = a.lvUserOwns(t);
+    step(32 * 5);
+    const back = !a.lvUserOwns(t);
+    a.stopAll();
+    return { echoTaken, owned, back };
+  });
+  assert.equal(r.echoTaken, false, 'an echo of the app’s own note is not you playing');
+  assert.ok(r.owned, 'a key you play takes the track');
+  assert.ok(r.back, 'and it comes back 4 bars after you let go, even with a doubled note-on');
+  assert.deepEqual(errors, []);
+});
+
 test('on stage: a freeze does not burst, a broken tick does not stop the music, a pulled cable comes back in time', async () => {
   const { page, errors } = await openApp();
   await page.click('#menubar .mtab[data-mode=live]');

@@ -214,7 +214,8 @@ function ctlSolo(n, v, on) {
     const was = CTL.held[n];
     if (was) sendMidi([0x80 | (was.ch - 1), was.nn, 0], now);
     CTL.held[n] = { nn, t, ch: tr.ch };
-    lvUserNote(t, true);
+    if (was) lvUserNote(was.t, false, 'k' + n);
+    lvUserNote(t, true, 'k' + n);
     if (MIDI.out) sendMidi([0x90 | (tr.ch - 1), nn, v], now);
     riffNote(nn, v, true);
     if (typeof vizNote === 'function' && TR.mode === 'live') vizNote(t, nn, v, now, 0.25);
@@ -224,7 +225,7 @@ function ctlSolo(n, v, on) {
     const h = CTL.held[n];
     if (!h) return;
     delete CTL.held[n];
-    lvUserNote(h.t, false);
+    lvUserNote(h.t, false, 'k' + n);
     if (MIDI.out) sendMidi([0x80 | (h.ch - 1), h.nn, 0], now);
     riffNote(h.nn, 0, false);
   }
@@ -234,6 +235,7 @@ export function ctlAllOff() {
   for (const n in CTL.held) {
     const h = CTL.held[n];
     if (MIDI.out) sendMidi([0x80 | (h.ch - 1), h.nn, 0], now);
+    lvUserNote(h.t, false, 'k' + n);
   }
   CTL.held = {};
   CTL.trHeld = [];
