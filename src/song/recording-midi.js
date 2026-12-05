@@ -6,7 +6,7 @@ import { clamp, el, toast } from '../core/dom.js';
 import { ED, S, curClip, pushUndo } from '../core/state.js';
 import { scheduleUI } from './arrangement.js';
 import { patOf, touch } from '../core/song-model.js';
-import { drawEditor } from './editor.js';
+import { drawEditor, layoutEditor } from './editor.js';
 import { AU, ensureAudio } from '../services/synth.js';
 import { MIDI } from '../services/midi.js';
 import { REC, TR, emitNote, startPat, stopPlay, tickDur } from '../services/transport.js';
@@ -62,7 +62,7 @@ function recNoteOn(key, nn, vel, at) {
       v: clamp(vel, 1, 127)
     });
     touch(p);
-    drawEditor();
+    redraw(nn);
     return;
   }
   const raw = recStepNow(at),
@@ -77,13 +77,20 @@ function recNoteOff(key, at) {
   if (!p) return;
   const N = p.bars * 16,
     drum = p.type === 'drum';
-  let len = drum ? 1 : Math.max(REC.quant, (recStepNow(at) - h.raw + N) % N);
+  /* wrapped round the loop that plays: the preview loop's bars when one is set, else the whole pattern */
+  const L = ED.aud ? (ED.aud[1] - ED.aud[0]) * 16 : N;
+  let len = drum ? 1 : Math.max(REC.quant, (recStepNow(at) - h.raw + L) % L);
   len = Math.min(len, N - h.s);
   if (len <= 0) len = REC.quant;
   p.notes = p.notes.filter(n => !(n.n === h.nn && Math.abs(n.s - h.s) < 0.01));
   p.notes.push({ s: h.s, l: len, n: h.nn, v: clamp(h.vel, 1, 127) });
   touch(p);
-  drawEditor();
+  redraw(h.nn);
+}
+/* a pitch the editor has no row for (Steps mode shows only some): its rows are laid out again */
+function redraw(nn) {
+  if (ED.geom && ED.geom.idx && !ED.geom.idx.has(nn)) layoutEditor();
+  else drawEditor();
 }
 export function recMidi(ev) {
   const d = ev.data;
@@ -170,6 +177,7 @@ function recStart() {
   REC.on = true;
   REC.pat = p;
   REC.ti = c.t;
+  REC.clip = c.id || null;
   REC.held = {};
   REC.cur = 0;
   REC.lastT = 0;

@@ -3,6 +3,7 @@
 //
 // Owns: AUTOLAST (last CC values sent).
 // Reads: S, MIDI, AU.
+import { devOn } from '../core/device.js';
 import { clamp } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { AU, ensureAudio } from './synth.js';
@@ -52,9 +53,11 @@ export function autoCC(ti, c, tick, time) {
 }
 /** The tempo at a bar, following markers with their own tempo. */
 export function tempoAtBar(bar) {
-  let b = S.bpm;
+  /* the tempo marker latest in the song at or before the bar (whatever order the list is in) */
+  let b = S.bpm,
+    at = -1;
   for (const m of S.markers) {
-    if (m.bpm && m.bar <= bar + 1e-9) b = m.bpm;
+    if (m.bpm && m.bar <= bar + 1e-9 && m.bar >= at) ((b = m.bpm), (at = m.bar));
   }
   return b;
 }
@@ -71,6 +74,6 @@ export function sendCC(ti, n, v) {
 export function sendTrackCCs() {
   if (!MIDI.out || S.sendCC === false || !AU.ctx) return;
   S.tracks.forEach((t, i) => {
-    if (t.cc) for (const n in t.cc) sendMidi([0xb0 | (t.ch - 1), +n, t.cc[n]], AU.ctx.currentTime + 0.02);
+    if (t.cc && devOn(i)) for (const n in t.cc) sendMidi([0xb0 | (t.ch - 1), +n, t.cc[n]], AU.ctx.currentTime + 0.02);
   });
 }

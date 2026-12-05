@@ -19,7 +19,7 @@ import { LV, mkEnv } from './state.js';
 import { lvNow } from './themes.js';
 import { lvUserOwns } from './moves.js';
 import { lvEmute, lvTarget } from './engine.js';
-import { lvEffMute, lvOn, lvSortCues } from './cues.js';
+import { lvEffMute, lvOn, lvSortCues, lvUncueMutes } from './cues.js';
 import { MIX_CC, MIX_KNOBS, lvMixNow, lvMixReset, lvMixSendAll, lvMixSet } from './mix.js';
 
 const ID = 'live-mixer';
@@ -34,7 +34,7 @@ function muteNow(tracks, on) {
     tracks.forEach(t => (LV.mute[t] = on));
     LV.tg = Array.from({ length: 8 }, (_, t) => mkEnv(lvTarget(t), lvTarget(t), 0, 0));
   } else {
-    LV.cues = LV.cues.filter(c => !(c.type === 'mute' && c.tracks.some(t => tracks.includes(t))));
+    lvUncueMutes(tracks);
     LV.cues.push({ type: 'mute', tracks, on, tick: Math.ceil((TR.tick + 1) / 8) * 8 });
     lvSortCues();
   }

@@ -2,6 +2,7 @@
 // (renderAll).
 //
 // Reads: S, UI, ED, TR, MIDI, AUDREC, STAGE, CM, bw.
+import { firstTrackOf } from '../core/tracks.js';
 import { sceneKeyDown } from '../scene/screen.js';
 import { songMixerOpen } from '../song/song-mixer.js';
 import { hooks } from '../core/hooks.js';
@@ -13,6 +14,7 @@ import {
   UI,
   curClip,
   newState,
+  projDetach,
   pushUndo,
   redo,
   replaceState,
@@ -232,7 +234,7 @@ export function initControls() {
     const o = MIDI.access ? MIDI.access.outputs.get(e.target.value) : null;
     MIDI.out = o || null;
     /* your own choice holds over auto-connect for the rest of the session */
-    MIDI.picked = !!o;
+    MIDI.picked = o ? true : 'none';
     S.midiOut = o ? o.id : '';
     scheduleSave();
     $('#midiStat').textContent = o ? 'Sending to ' + o.name + '.' : 'No output selected.';
@@ -256,7 +258,9 @@ export function initControls() {
       toast('No MIDI output selected');
       return;
     }
-    audition(3, 60, 100);
+    /* on the first tone track the device has (a drum track would play a drum, or nothing) */
+    const t = firstTrackOf('tone');
+    audition(t >= 0 ? t : firstTrackOf('drum'), 60, 100);
   });
   $('#bDmapReset').addEventListener('click', () => {
     S.drumMap = LANES.map(l => l[1]);
@@ -290,6 +294,7 @@ export function initControls() {
     S.midiOut = m;
     UI.sel = null;
     afterReplaceKeepUndo();
+    projDetach();
     closePops();
   });
   $('#bClips').addEventListener('click', () => clipMapOpen());
@@ -301,6 +306,7 @@ export function initControls() {
     S.midiOut = m;
     UI.sel = null;
     afterReplaceKeepUndo();
+    projDetach();
     closePops();
   });
   $('#fImport').addEventListener('click', () => $('#fileIn').click());
@@ -359,8 +365,9 @@ export function afterReplaceKeepUndo() {
 }
 function onKey(e) {
   /* a window over the app (start screen, Track setup, a builder): its keys, not the song's */
-  if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key !== 'Escape' && e.key !== 'F11' && document.querySelector('.ptOv'))
-    return;
+  /* (Ctrl+Z, Ctrl+D and the rest too: the song behind is not changed from under a dialog; the About box
+     counts as one) */
+  if (e.key !== 'Escape' && e.key !== 'F11' && document.querySelector('.ptOv, .abOv')) return;
   if (e.key === 'F11') {
     if (canFull()) {
       e.preventDefault();
@@ -368,12 +375,14 @@ function onKey(e) {
     }
     return;
   }
-  if (e.key === 'Escape' && FULLHOST && STAGE.full && !CM) {
-    toggleFull();
-    return;
-  }
   if (e.key === 'Escape' && CM) {
     closeMenu();
+    return;
+  }
+  /* Escape closes an open dialog first; it leaves full screen only when nothing is open */
+  const dlgOpen = ['#mctl', '#audio', '#xpose', '#setup', '#wiz'].some(id => $(id) && !$(id).hidden);
+  if (e.key === 'Escape' && FULLHOST && STAGE.full && !dlgOpen && !document.querySelector('.ptOv, .abOv')) {
+    toggleFull();
     return;
   }
   if (!$('#mctl').hidden) {

@@ -70,7 +70,7 @@ export function liveRenderLanes(b0, force) {
                       }
                       ensureAudio();
                       CLIPPIN[i] = k;
-                      sendClip(i, k, AU.ctx.currentTime);
+                      sendClip(i, k, AU.ctx ? AU.ctx.currentTime : 0);
                       if (!MIDI.out) toast('Connect the ' + devNm() + ' to switch its clips');
                     },
                     'Back to automatic'

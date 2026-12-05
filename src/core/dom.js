@@ -22,7 +22,7 @@ export const el = (tag, props = {}, ...kids) => {
     else if (v === true) e.setAttribute(k, '');
     else if (v !== false && v != null) e.setAttribute(k, v);
   }
-  for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(c));
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
   return e;
 };
 /** Show a short message at the bottom of the window. @param {string} msg */
@@ -35,6 +35,7 @@ export function toast(msg) {
 }
 /** "2:45" for a number of bars at a tempo. @param {number} bars @param {number} bpm @returns {string} */
 export const fmtDur = (bars, bpm) => {
-  const sec = (bars * 4 * 60) / bpm;
-  return Math.floor(sec / 60) + ':' + String(Math.round(sec % 60)).padStart(2, '0');
+  /* rounded to the second first, so 59.6 s reads 1:00, not 0:60 */
+  const sec = Math.round((bars * 4 * 60) / bpm);
+  return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
 };

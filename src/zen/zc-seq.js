@@ -445,12 +445,14 @@ export function encodeAt(p, type, size) {
     }
     /* the pitch already at that spot in its nearest step: the neighbouring step can hold the note too,
        within the start's range (half a step early to nearly a step late) */
-    const busy = i => slots[i] && slots[i].some(z => z.note === note && z.head);
+    const busy = i => slots[i] && slots[i].some(z => z.note === note && z.head),
+      /* (a step holding this pitch at all, a held note's tail included: a step has each pitch once) */
+      has = i => slots[i] && slots[i].some(z => z.note === note);
     if (busy(at) && !slots[at].some(z => z.note === note && z.start === start)) {
       const y = slots[at].find(z => z.note === note && z.head);
-      if (start < 0 && at > 0 && start + 100 <= 99 && !busy(at - 1)) (at--, (start += 100));
-      else if (start > 0 && at + 1 < steps && start - 100 >= -50 && !busy(at + 1)) (at++, (start -= 100));
-      else if (y.start < 0 && y.end < 100 && at > 0 && !busy(at - 1) && slots[at - 1].length < 16) {
+      if (start < 0 && at > 0 && start + 100 <= 99 && !has(at - 1)) (at--, (start += 100));
+      else if (start > 0 && at + 1 < steps && start - 100 >= -50 && !has(at + 1)) (at++, (start -= 100));
+      else if (y.start < 0 && y.end < 100 && at > 0 && !has(at - 1) && slots[at - 1].length < 16) {
         /* the note already there sits half a step early and is short: it moves to the step before, late by
            as much, which leaves this step to the new note */
         slots[at].splice(slots[at].indexOf(y), 1);
@@ -464,10 +466,19 @@ export function encodeAt(p, type, size) {
     let left = Math.max(1, Math.round(((x.l || 0.8) / k) * 100)),
       first = true,
       prev = null;
+    /* early and over before its step starts: it is a late note in the step before (an end is never below 0) */
+    if (start < 0 && start + left < 0 && at > 0 && !has(at - 1) && slots[at - 1].length < 16) (at--, (start += 100));
     while (left > 0 && at < steps) {
       const room = 100 - start,
         tie = left > room;
-      const c = { note, vel, start, end: tie ? 100 : Math.min(99, start + left), sub: first ? x.sub || 0 : 0, id: nid };
+      const c = {
+        note,
+        vel,
+        start,
+        end: tie ? 100 : Math.max(0, Math.min(99, start + left)),
+        sub: first ? x.sub || 0 : 0,
+        id: nid
+      };
       const s = slots[at];
       let y = s.find(z => z.note === note);
       if (y && first) {

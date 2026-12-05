@@ -11,6 +11,7 @@ import { saveFile } from '../song/export.js';
 import { askDlg } from './dialogs.js';
 
 /* ---------- projects, folders and exit ---------- */
+PROJ.title = () => projTitle();
 export function projTitle() {
   const n = PROJ.name || 'Untitled';
   document.title = n + (PROJ.dirty ? ' •' : '') + ' – MC707 / 101 Toolbox';

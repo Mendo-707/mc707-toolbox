@@ -36,7 +36,7 @@ export const laneName = n => {
   const x = (LANES[n] || ['?'])[0];
   return NICE[x] || x;
 };
-const sorted = ns => ns.sort((a, b) => a.s - b.s || a.n - b.n);
+const sorted = ns => ns.map(n => ({ ...n })).sort((a, b) => a.s - b.s || a.n - b.n);
 
 /* a lane's tools: new notes for the lane */
 function laneOp(op, ns, lane, bars) {
@@ -90,7 +90,8 @@ export function drumGrid(opts) {
     }),
     ph = el('i', { class: 'pbPh' }),
     wrap = el('div', { class: 'pbCvWrap' }, el('div', { class: 'pbCvIn' }, cv, ph));
-  let notes = opts.notes;
+  /* a copy: edits change it in place, and only onEdit hands them back (so undo keeps the notes before) */
+  let notes = (opts.notes || []).map(n => ({ ...n }));
   const lanes = () => [...new Set(opts.lanes.concat(notes.map(n => n.n)))];
   const vl = () =>
     opts.vLane != null && lanes().includes(opts.vLane)
@@ -98,7 +99,7 @@ export function drumGrid(opts) {
       : (lanes().find(l => notes.some(n => n.n === l)) ?? lanes()[0]);
   let geo = null;
   const draw = ns => {
-    if (ns) notes = ns;
+    if (ns) notes = ns.map(n => ({ ...n }));
     const L = lanes(),
       R = Math.round(Math.max(16, Math.min(30, (opts.row && opts.row()) || ROW))),
       from = (opts.from || 0) * 16,
@@ -241,10 +242,12 @@ export function drumGrid(opts) {
     const up = () => {
       cv.removeEventListener('pointermove', move);
       cv.removeEventListener('pointerup', up);
+      cv.removeEventListener('pointercancel', up);
       opts.onEdit(sorted(notes));
     };
     cv.addEventListener('pointermove', move);
     cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', up);
   });
   function setVel(step, v) {
     const V = vl(),
@@ -259,7 +262,7 @@ export function drumGrid(opts) {
     const op = o => () => {
       notes = laneOp(o, notes, lane, opts.bars);
       draw();
-      opts.onEdit(notes);
+      opts.onEdit(notes.map(n => ({ ...n })));
     };
     const lk = (opts.locked || []).includes(lane);
     popover(

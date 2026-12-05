@@ -11,7 +11,7 @@ import { MIDI } from '../services/midi.js';
 import { ZX, slotAddr, trackSetAddr, zxConnect, zxRead, zxWrite } from './zc-sysex.js';
 import { newSound, readSound, sendSound, soundFrom, soundJSON } from './zc-tone.js';
 import { rememberClip } from './zc-library.js';
-import { zeQuietly } from './zc-editor.js';
+import { capFor, reselect, zeQuietly } from './zc-editor.js';
 import { diffOf } from './zc-sounds.js';
 
 const KEY = 'mc707-synth',
@@ -147,7 +147,12 @@ export async function readTrackSound(t) {
 /** Put a sound on track t's current slot (quietly). */
 export async function sendTrackSound(t, snd) {
   if (!(await zxConnect()) || snd.kind !== kindOf(t)) return false;
-  await zeQuietly(() => sendSound(snd, slotOf(t)), t);
+  await zeQuietly(
+    () => sendSound(snd, slotOf(t)),
+    t,
+    () => reselect(t, SY.slot[t]),
+    capFor(snd)
+  );
   rememberClip(snd, t, SY.slot[t]);
   SY.names[t] = (snd.v[snd.kind === 'kit' ? 'KCMN.NAME' : 'CMN.NAME'] || '').trim();
   synthSave();
@@ -199,7 +204,12 @@ export async function setupSend(o, progress) {
     if (!snd || snd.kind !== kindOf(t)) continue;
     const k = Number.isInteger(e.slot) && e.slot >= 0 && e.slot <= 16 ? e.slot : 0;
     await setSlot(t, k);
-    await zeQuietly(() => sendSound(snd, slotAddr(snd.kind, t, k)), t);
+    await zeQuietly(
+      () => sendSound(snd, slotAddr(snd.kind, t, k)),
+      t,
+      () => reselect(t, k),
+      capFor(snd)
+    );
     rememberClip(snd, t, k);
     SY.names[t] = (e.sound.name || '').trim();
     n++;

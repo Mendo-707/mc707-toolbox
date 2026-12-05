@@ -182,6 +182,7 @@ export function padsSection(b) {
   const opts = [];
   for (let i = 0; i < 8; i++) opts.push(['s' + i, 'Scene ' + (i + 1) + (LV.scenes[i] ? ': ' + LV.scenes[i].name : '')]);
   [
+    'brk',
     'sw:drums',
     'sw:perc',
     'sw:bass',

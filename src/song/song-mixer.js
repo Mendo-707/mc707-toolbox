@@ -74,6 +74,7 @@ function stripFor(t) {
     },
     onchange: () => done(),
     onpointerup: () => done(),
+    onpointercancel: () => done(),
     ondblclick: e => {
       e.target.value = 100;
       e.target.dispatchEvent(new Event('input'));
@@ -122,10 +123,18 @@ function stripFor(t) {
       mute: () => change(() => (S.tracks[t].mute = !S.tracks[t].mute)),
       solo: () => change(() => (S.tracks[t].solo = !S.tracks[t].solo)),
       menu: e =>
-        showMenu(e.clientX, e.clientY, [
-          { label: 'Solo Only This Track', action: () => change(() => S.tracks.forEach((x, i) => (x.solo = i === t))) },
-          { label: 'Reset This Track’s Mix', action: () => change(() => resetTrack(t)) }
-        ])
+        showMenu(
+          e.clientX,
+          e.clientY,
+          [
+            {
+              label: 'Solo Only This Track',
+              action: () => change(() => S.tracks.forEach((x, i) => (x.solo = i === t)))
+            },
+            { label: 'Reset This Track’s Mix', action: () => change(() => resetTrack(t)) }
+          ],
+          (e.target && e.target.ownerDocument) || document
+        )
     }
   );
 }

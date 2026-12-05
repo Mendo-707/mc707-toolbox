@@ -7,7 +7,8 @@
 import { $, el, toast } from '../core/dom.js';
 import { NOTE_NAMES } from '../core/theory.js';
 import { FAC } from '../library/factory.js';
-import { DEV, DEVS, TRACK_COLORS, devNum } from '../core/device.js';
+import { DEV, DEVS, TRACK_COLORS, devNum, devOn } from '../core/device.js';
+import { firstTrackOf } from '../core/tracks.js';
 import { S, UI, curClip } from '../core/state.js';
 import { hideGhost, placeSrc, renderArr, setDrag } from './arrangement.js';
 import { metaOf } from '../library/index.js';
@@ -550,8 +551,8 @@ function drawThumb(cv, m, col) {
 }
 function trackFor(type) {
   const c = curClip();
-  if (c && S.tracks[c.t].type === type) return c.t;
-  return type === 'drum' ? 0 : 3;
+  if (c && S.tracks[c.t].type === type && devOn(c.t)) return c.t;
+  return firstTrackOf(type);
 }
 /* tone patterns preview on the track that suits them (bass on Bass, a lead on Lead …) unless you pick another tone track */
 const PRVMAP = (() => {
@@ -599,23 +600,23 @@ export function previewTrackFor(m, quiet) {
   const pt = UI.prevTrack;
   if (pt >= 0) {
     if (S.tracks[pt].type === m.type) return pt;
-    const alt = m.type === 'tone' ? prvTone(m) : trackFor(m.type);
+    const alt = m.type === 'tone' ? prvTone(m) : Math.max(0, trackFor(m.type));
     if (!quiet)
       toast(
         'Track ' +
-          (pt + 1) +
+          devNum(pt) +
           ' is a ' +
           (S.tracks[pt].type === 'drum' ? 'drum' : 'tone') +
           ' track, so this ' +
           (m.type === 'drum' ? 'drum' : 'tone') +
           ' pattern plays on track ' +
-          (alt + 1) +
+          devNum(alt) +
           ' instead'
       );
     return alt;
   }
   if (m.type === 'tone') return prvTone(m);
-  return trackFor(m.type);
+  return Math.max(0, trackFor(m.type));
 }
 export function auditionLib(m, forceTrack) {
   if (TR.playing && TR.mode === 'pat' && TR.pat === m && forceTrack == null) {
@@ -628,6 +629,7 @@ export function quickAdd(src) {
   const m = metaOf(src);
   if (!m) return;
   const t = trackFor(m.type);
+  if (t < 0) return void toast('No ' + (m.type === 'drum' ? 'drum' : 'tone') + ' track to put it on (Track Setup)');
   const bar = Math.floor(S.cursor);
   placeSrc(src, t, bar);
 }

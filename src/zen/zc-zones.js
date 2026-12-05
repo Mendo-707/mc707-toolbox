@@ -98,8 +98,10 @@ export function zonesBox(ctx) {
       Math.max(0, Math.min(max, Math.floor(((((ev.clientX - box.left) / box.width) * W - L) / (W - L)) * (max + 1))));
     const lo = ctx.get(K(i, id + 'RANGE_LO')),
       up = ctx.get(K(i, id + 'RANGE_UP'));
+    /* velocity ranges start at 1 (keys at 0) */
+    const min = id === 'V' ? 1 : 0;
     const val = ev => {
-      const n = at(ev);
+      const n = Math.max(min, at(ev));
       if (!fade) return edge === 'LO' ? Math.min(n, up) : Math.max(n, lo);
       return edge === 'LO' ? Math.max(0, lo - n) : Math.max(0, n - up);
     };
@@ -110,10 +112,12 @@ export function zonesBox(ctx) {
     const end = ev => {
       removeEventListener('pointermove', mv);
       removeEventListener('pointerup', end);
+      removeEventListener('pointercancel', end);
       ctx.set(key, val(ev), true);
     };
     addEventListener('pointermove', mv);
     addEventListener('pointerup', end);
+    addEventListener('pointercancel', end);
   };
   draw();
   ctx.watch(k => /^PMT\.PMT\d_(PTL_SW|[KV](RANGE|FADE))/.test(k) && draw());

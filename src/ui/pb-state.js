@@ -96,11 +96,13 @@ const sigOf = t =>
 /* ---------- history ---------- */
 const H = {};
 const hist = t => (H[t] = H[t] || { back: [], fwd: [] });
+/* a copy (the roll and grid change notes in place), and for a full kit the kit, hats and perc knobs it is made from */
+const setsOf = t => (/^full/.test(t) ? { kit: PB.set.kit, hats: PB.set.hats, perc: PB.set.perc } : { [t]: PB.set[t] });
 const snap = t => ({
-  notes: PB.pats[t],
+  notes: PB.pats[t] ? PB.pats[t].map(n => ({ ...n })) : PB.pats[t],
   seed: PB.seed[t],
   edited: !!PB.edited[t],
-  set: JSON.stringify(PB.set[t] || {})
+  set: JSON.stringify(setsOf(t))
 });
 /** Remember a kind's pattern before it changes (a run of knob moves is one step). */
 export function remember(t, merge) {
@@ -123,7 +125,8 @@ export function undo(t, back = true) {
   PB.pats[t] = x.notes;
   PB.seed[t] = x.seed;
   PB.edited[t] = x.edited;
-  PB.set[t] = JSON.parse(x.set);
+  const sets = JSON.parse(x.set);
+  for (const k of Object.keys(setsOf(t))) PB.set[k] = sets[k] || {};
   PB.sig[t] = sigOf(t);
   return true;
 }

@@ -5,6 +5,7 @@
 // Owns: LV.fadeEnds (pending ends of fade-outs), LV.low (tracks whose level is turned down).
 // Reads: LV, S.
 import { S } from '../core/state.js';
+import { devOn } from '../core/device.js';
 import { sendMidi } from '../services/midi.js';
 import { LV } from './state.js';
 import { lvMove, lvRestCC, lvSendCC, lvUserOwns } from './moves.js';
@@ -68,7 +69,8 @@ export function lvFadeTick(tick, nt) {
   LV.fadeEnds = LV.fadeEnds.filter(e => {
     if (!e.off && tick >= e.at) {
       e.off = true;
-      if (on() && !S.tracks[e.t].mute && !lvUserOwns(e.t)) sendMidi([0xb0 | (S.tracks[e.t].ch - 1), 123, 0], nt);
+      if (on() && devOn(e.t) && !S.tracks[e.t].mute && !lvUserOwns(e.t))
+        sendMidi([0xb0 | (S.tracks[e.t].ch - 1), 123, 0], nt);
     }
     if (tick >= e.back) {
       lvLevelBack(e.t, nt);
@@ -82,7 +84,7 @@ export function lvFadesReset(nt) {
   const l = LV.low || {};
   LV.fadeEnds = [];
   for (const t in l) {
-    if (on()) sendMidi([0xb0 | (S.tracks[t].ch - 1), EXPR, lvRestCC(+t, EXPR)], nt);
+    if (on() && devOn(+t)) sendMidi([0xb0 | (S.tracks[t].ch - 1), EXPR, lvRestCC(+t, EXPR)], nt);
     delete l[t];
   }
 }

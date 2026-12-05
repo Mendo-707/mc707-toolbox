@@ -72,11 +72,15 @@ export async function grabStart() {
     grabStop();
     return;
   }
+  /* (a second press while the audio input is still opening does not arm a second grab) */
+  if (GRAB.opening) return;
   if (AUDREC.on || AUDREC.busy) {
     toast('Audio recording is running. Stop it first.');
     return;
   }
   ensureAudio();
+  /* a track the device does not have (a source picked in MC-707 mode, now on the MC-101): the Mix */
+  if (!grabKeys().includes(GRAB.src)) GRAB.src = 'mix';
   const ctx = AU.ctx,
     sr = ctx.sampleRate,
     k = GRAB.src,
@@ -91,12 +95,17 @@ export async function grabStart() {
     return;
   }
   try {
+    GRAB.opening = true;
     if (def.cap !== 'pv' && !AUDREC.caps[def.cap]) await capOpen(def.cap);
   } catch (e) {
     toast((e && e.message) || 'Could not open the audio input');
     openAudio();
     return;
+  } finally {
+    GRAB.opening = false;
   }
+  if (GRAB.on) return;
+  const song = S;
   const bars = GRAB.bars;
   let startTime,
     fromBar,
@@ -136,21 +145,28 @@ export async function grabStart() {
       ours = 'song';
     }
   }
-  if (grabPv() && TR.mode === 'live' && def.track != null) {
-    GRAB.pv = { was: S.tracks.map(t => t.solo) };
+  /* one track grabbed from the built-in sounds while the song or Live plays: only that track is heard */
+  if (grabPv() && (TR.mode === 'live' || TR.mode === 'song') && def.track != null && !saved) {
+    GRAB.pv = { was: S.tracks.map(t => ({ solo: t.solo, mute: t.mute })), preview: S.preview };
+    if (TR.mode === 'song') S.preview = true;
     S.tracks.forEach((t, i) => {
       t.solo = i === def.track;
+      if (i === def.track) t.mute = false;
     });
   }
   grabArm(def, k, startTime, Math.round(grabSecs(fromBar, bars) * sr), { bars, fromBar, label: grabName(k) }, () => {
-    if (GRAB.pv) {
-      GRAB.pv.was.forEach((s, i) => {
-        S.tracks[i].solo = s;
+    /* (not into another song opened meanwhile) */
+    if (GRAB.pv && S === song) {
+      GRAB.pv.was.forEach((f, i) => {
+        S.tracks[i].solo = f.solo;
+        S.tracks[i].mute = f.mute;
       });
-      GRAB.pv = null;
+      S.preview = GRAB.pv.preview;
+      syncControls();
     }
+    GRAB.pv = null;
     if (ours === 'song' && TR.playing && TR.mode === 'song') stopPlay();
-    if (saved) {
+    if (saved && S === song) {
       S.loop = saved.loop;
       S.preview = saved.preview;
       S.metro = saved.metro;
@@ -220,12 +236,16 @@ export function grabArm(def, k, startTime, need, info, after) {
   };
   grabUI();
   GRAB.timer = setInterval(grabUI, 120);
+  /* Stop, or another song or mode starting, ends the grab with what it has */
+  GRAB.unStop = onStopAll(() => grabStop());
 }
 function grabFinish(cancel) {
   if (!GRAB.on) return;
   const sk = GRAB.sink;
   GRAB.on = false;
   clearInterval(GRAB.timer);
+  if (GRAB.unStop) GRAB.unStop();
+  GRAB.unStop = null;
   GRAB.cleanup && GRAB.cleanup();
   GRAB.cleanup = null;
   if (!cancel && sk.got() > 0) {
@@ -349,6 +369,8 @@ export function grabRenderPop() {
   const p = $('#grabPop');
   if (!p) return;
   p.textContent = '';
+  /* a track the device does not have (picked in MC-707 mode, now on the MC-101): the Mix */
+  if (!grabKeys().includes(GRAB.src)) GRAB.src = 'mix';
   const pv = grabPv(),
     mc = audMode() === 'mc707';
   const src = el(

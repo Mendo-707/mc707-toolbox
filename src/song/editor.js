@@ -8,6 +8,7 @@ import { TRACK_COLORS } from '../core/device.js';
 import { ED, S, UI, edClip, pushUndo } from '../core/state.js';
 import { curPat, patOf, touch } from '../core/song-model.js';
 import { REC, audition } from '../services/transport.js';
+import { hooks } from '../core/hooks.js';
 import { barRange, renderEdHead } from './editor-head.js';
 import { lockPitch } from './editor-tools.js';
 import { drawShape } from './shape-editor.js';
@@ -62,6 +63,9 @@ function edRows(p) {
 export function renderEditor() {
   if (UI.view && !patOf(UI.view)) UI.view = null;
   const c = edClip();
+  /* a recording whose pattern is not in the editor any more (clip deselected, deleted, cleared, another song)
+     stops, so the keys stop writing into it */
+  if (REC.on && (!c || ((c.id || null) !== REC.clip && patOf(c) !== REC.pat)) && hooks.recStop) hooks.recStop();
   $('#edBody').style.display = c ? '' : 'none';
   $('#edEmpty').hidden = !!c;
   /* nothing to edit: the editor is a thin strip, and the arrangement has the room */
@@ -241,6 +245,8 @@ export function setBars(b) {
     });
   }
   p.bars = b;
+  /* a preview loop past the new end goes (back to the whole pattern) */
+  if (ED.aud && ED.aud[1] > b) ED.aud = null;
   touch(p);
   renderEditor();
 }
@@ -720,6 +726,9 @@ export function initEditor() {
     if (vdown) setVel(e);
   });
   vc.addEventListener('pointerup', () => {
+    vdown = false;
+  });
+  vc.addEventListener('pointercancel', () => {
     vdown = false;
   });
   $('#edScroll').addEventListener('scroll', () => {

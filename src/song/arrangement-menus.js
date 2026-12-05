@@ -8,7 +8,7 @@ import { devNm, devOn } from '../core/device.js';
 import { ED, S, UI, pushUndo, scheduleSave } from '../core/state.js';
 import { placeSrc, renderArr, selectClip } from './arrangement.js';
 import { facById } from '../library/index.js';
-import { MAXBARS, patOf, qBar, songEnd } from '../core/song-model.js';
+import { MAXBARS, cloneClip, patOf, qBar, songEnd } from '../core/song-model.js';
 import { renderEditor } from './editor.js';
 import { ensureAudio } from '../services/synth.js';
 import { audition, startPat } from '../services/transport.js';
@@ -65,7 +65,7 @@ import { hooks } from '../core/hooks.js';
 export function clipMenuItems(c) {
   const p = patOf(c);
   const isTone = p.type === 'tone';
-  const others = S.tracks.map((x, i) => i).filter(i => S.tracks[i].type === p.type && i !== c.t);
+  const others = S.tracks.map((x, i) => i).filter(i => S.tracks[i].type === p.type && i !== c.t && devOn(i));
   const shared = S.clips.filter(x => x.pat === c.pat).length > 1;
   const cur = Math.floor(posBarNow());
   return [
@@ -255,14 +255,14 @@ export function clipMenuItems(c) {
     {
       label: 'Copy Clip',
       action: () => {
-        setClipboard({ ...c });
+        setClipboard(cloneClip(c));
         toast('Clip copied. Right-click a lane to paste.');
       }
     },
     {
       label: 'Cut Clip',
       action: () => {
-        setClipboard({ ...c });
+        setClipboard(cloneClip(c));
         deleteClipById(c.id);
       }
     },
@@ -537,7 +537,7 @@ export function libMenuItems(it) {
   const src = { kind: it.kind, id: it.id };
   const fk = it.kind + ':' + it.id;
   const faved = FAVS.has(fk);
-  const tracks = S.tracks.map((x, i) => i).filter(i => S.tracks[i].type === m.type);
+  const tracks = S.tracks.map((x, i) => i).filter(i => S.tracks[i].type === m.type && devOn(i));
   const styles = itemStyles(it);
   const k = keyLabel(m);
   return [

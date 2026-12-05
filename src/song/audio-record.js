@@ -41,7 +41,10 @@ function mkSink(def, sr) {
     l: def.l,
     r: def.r,
     enc,
-    skip: Math.max(0, Math.round((PRE + (AUD.trimMs + (def.cap === 'stem' ? AUD.stemTrimMs : 0)) / 1000) * sr)),
+    skip: Math.max(
+      0,
+      Math.round((PRE + (AUD.trimMs + (def.track != null && def.cap !== 'pv' ? AUD.stemTrimMs : 0)) / 1000) * sr)
+    ),
     feed(L, R, n) {
       let a = 0;
       if (sk.skip > 0) {
@@ -71,7 +74,7 @@ export function audioJobs() {
     const N = chN(k);
     return { l: Math.min(p * 2, N - 1), r: Math.min(p * 2 + 1, N - 1) };
   };
-  const withClips = S.tracks.map((t, i) => i).filter(i => S.clips.some(c => c.t === i));
+  const withClips = S.tracks.map((t, i) => i).filter(i => devOn(i) && S.clips.some(c => c.t === i));
   const mixDef = () => {
     if (pv) return { name: 'Mix', key: 'mix', cap: 'pv', l: 0, r: 1 };
     if (audMode() === 'mc707' && AUD.mixFrom !== 'other') {

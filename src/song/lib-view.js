@@ -4,6 +4,8 @@
 // Owns: UI.view (opened and closed here; core/song-model.js keeps the edited copy on the first edit).
 // Reads: S, UI, ED.
 import { $$, toast } from '../core/dom.js';
+import { devOn } from '../core/device.js';
+import { firstTrackOf } from '../core/tracks.js';
 import { ED, S, UI, addPattern, pushUndo, scheduleSave } from '../core/state.js';
 import { instFactory, metaOf } from '../library/index.js';
 import { userSave } from '../library/user-lib.js';
@@ -82,7 +84,8 @@ export function placeView() {
   if (!v) return;
   const p = patOf(v);
   let t = v.t;
-  if (!S.tracks[t] || S.tracks[t].type !== p.type) t = p.type === 'drum' ? 0 : 3;
+  if (!S.tracks[t] || S.tracks[t].type !== p.type || !devOn(t)) t = firstTrackOf(p.type);
+  if (t < 0) return void toast('No ' + (p.type === 'drum' ? 'drum' : 'tone') + ' track to put it on (Track Setup)');
   pushUndo();
   const src = !v.pat && metaOf({ kind: v.kind, id: v.srcId });
   const pid =

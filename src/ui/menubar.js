@@ -20,7 +20,7 @@ import { liveGenrePick } from '../live/genre-picker.js';
 import { grabOpen } from './grabber.js';
 import { liveCapture } from './live-capture.js';
 import { setMode } from './mode.js';
-import { showMenu } from './menu.js';
+import { closeMenu, showMenu } from './menu.js';
 import { aboutOpen } from './about.js';
 import { LINKS, openLink } from '../core/version.js';
 import { synthAct, synthViewOpen, synthViewSet } from '../zen/zc-synth.js';
@@ -311,13 +311,15 @@ function initMenubar() {
   ];
   let openB = null,
     byMouse = false;
-  const closeAll = () => {
+  const closeAll = keepMenu => {
     nav.querySelectorAll('.mdrop').forEach(d => (d.hidden = true));
     nav.querySelectorAll('.mb').forEach(b => {
       b.classList.remove('open');
       b.setAttribute('aria-expanded', 'false');
     });
     openB = null;
+    /* a submenu open beside the menu goes with it (not when it is the submenu being clicked) */
+    if (keepMenu !== true) closeMenu();
   };
   const show = (b, d) => {
     closeAll();
@@ -455,8 +457,9 @@ function initMenubar() {
   let connWas = null;
   const connDraw = () => {
     const name = MIDI.out ? MIDI.out.name : '';
-    if (name === connWas) return;
-    connWas = name;
+    /* (a change of device mode changes the words too) */
+    if (name + '|' + DEV === connWas) return;
+    connWas = name + '|' + DEV;
     conn.classList.toggle('on', !!name);
     conn.textContent = name ? '● ' + (isMcName(name) ? DEVS[DEV].name : name) + ' connected' : '⚠ Not connected';
     conn.title = name
@@ -471,7 +474,7 @@ function initMenubar() {
   document.addEventListener(
     'pointerdown',
     e => {
-      if (openB && !e.target.closest('#menubar')) closeAll();
+      if (openB && !e.target.closest('#menubar')) closeAll(!!e.target.closest('.cmenu'));
     },
     true
   );

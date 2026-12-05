@@ -122,5 +122,8 @@ export function templatesEmptyOpen() {
   );
   ov.addEventListener('keydown', e => e.key === 'Escape' && close());
   ov.addEventListener('pointerdown', e => e.target === ov && close());
+  ov.tabIndex = -1;
   document.body.append(ov);
+  /* focus inside it, so Escape reaches it */
+  ov.focus({ preventScroll: true });
 }

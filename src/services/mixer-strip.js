@@ -274,7 +274,13 @@ export function masterStrip(s, o) {
       value: v ?? 64,
       class: 'mxKnob',
       'aria-label': label,
-      oninput: e => ((out.textContent = e.target.value), o.set(what, +e.target.value))
+      oninput: e => {
+        out.textContent = e.target.value;
+        /* the fill follows the slider as it moves, and a level set is no longer shown as unset */
+        e.target.style.setProperty('--hi', (+e.target.value / 127) * 100 + '%');
+        e.target.closest('.mxRow')?.classList.remove('unset');
+        o.set(what, +e.target.value);
+      }
     });
     inp.style.setProperty('--lo', '0%');
     inp.style.setProperty('--hi', ((v ?? 64) / 127) * 100 + '%');

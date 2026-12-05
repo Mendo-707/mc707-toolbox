@@ -23,7 +23,7 @@ import { ENTRY_TICKS, LV, LV_PRI, SWG, envAt, lvBT, lvRand, lvStyle, mkEnv } fro
 import { hopTo } from './kit-hop.js';
 import { lvFadeIn, lvFadeOut, lvFadeTick, lvFadesReset, lvLevelBack } from './fades.js';
 import { lvIsFlash, lvTracksFor } from './themes.js';
-import { lvAutoTick, lvBuildMoves, lvMove, lvRestCC, lvSceneFx, lvSlam, lvUserOwns } from './moves.js';
+import { lvAutoTick, lvBuildMoves, lvMove, lvRestCC, lvSceneFx, lvSendCC, lvSlam, lvUserOwns } from './moves.js';
 import { LV_GATE, lvAutoFlash, lvBreakStart, lvRollTick } from './breaks.js';
 import { lvChordNow, lvLockNote } from './chord-lock.js';
 import { riffBusy, riffQuiet, riffStopped, riffTick } from './riff.js';
@@ -380,9 +380,8 @@ function lvRiseReset(tick) {
   const r = LV.rise;
   if (!r) return;
   LV.rise = null;
-  lvTracksFor(r.target).forEach(t =>
-    lvUserOwns(t) ? 0 : sendMidi([0xb0 | (S.tracks[t].ch - 1), r.cc, LV.rest[r.cc - 80]], AU.ctx.currentTime)
-  );
+  /* through lvSendCC: Send CCs off, a track you play, the device's missing tracks and each track's own rest */
+  if (AU.ctx) lvTracksFor(r.target).forEach(t => lvSendCC(t, r.cc, lvRestCC(t, r.cc), AU.ctx.currentTime));
   LV.knobs[r.cc - 80] = LV.rest[r.cc - 80];
   knobUI(r.cc - 80, LV.rest[r.cc - 80]);
 }
@@ -395,9 +394,7 @@ function lvRiseTick(tick, nt) {
   }
   const u = (tick - r.start) / (r.end - r.start),
     v = Math.round(r.from + (r.to - r.from) * u);
-  lvTracksFor(r.target).forEach(
-    t => lvUserOwns(t) || sendMidi([0xb0 | (S.tracks[t].ch - 1), r.cc, clamp(v, 0, 127)], nt)
-  );
+  lvTracksFor(r.target).forEach(t => lvSendCC(t, r.cc, v, nt));
   knobUI(r.cc - 80, clamp(v, 0, 127));
 }
 function liveFire(c, tick) {
@@ -813,7 +810,7 @@ export function liveTick(tick, nt, td) {
   }
   LV.lastTick = tick;
 }
-export function liveStart(idx) {
+export function liveStart(idx, later = false) {
   if (BUSY.write) return void toast(BUSY.write);
   lvLaterClear();
   if (REC.on) hooks.recStop();
@@ -895,7 +892,8 @@ export function liveStart(idx) {
   /* then Live's own mix (live/mix.js), so its levels, pans and sends win over the song's */
   if (MIDI.out) lvMixSendAll(AU.ctx.currentTime + 0.03);
   TICKER.start();
-  sched();
+  /* later: the caller sets up what plays first (Start Jam's intro), and the ticker plans it in a moment */
+  if (!later) sched();
   LV.ver++;
   hooks.updTransport();
 }
@@ -909,7 +907,7 @@ export function liveCleanup() {
     const nt = AU.ctx.currentTime;
     LV.autos.forEach(a =>
       a.tracks.forEach(t => {
-        if (S.sendCC !== false) sendMidi([0xb0 | (S.tracks[t].ch - 1), a.cc, lvRestCC(t, a.cc)], nt);
+        if (S.sendCC !== false && devOn(t)) sendMidi([0xb0 | (S.tracks[t].ch - 1), a.cc, lvRestCC(t, a.cc)], nt);
       })
     );
     LV.autos = [];

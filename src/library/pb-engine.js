@@ -23,7 +23,7 @@ const GEN = {
   lead: genLead,
   pluck: genArp
 };
-const DRUM = { kit: 1, hats: 1, perc: 1 };
+const DRUM = { kit: 1, hats: 1, perc: 1, full1: 1, full2: 1, full3: 1 };
 const sorted = ns => ns.sort((a, b) => a.s - b.s || a.n - b.n);
 /** A kind's settings: the defaults, then the style's, then yours. */
 export const settingsFor = (type, style, mine) => ({
@@ -163,7 +163,9 @@ export function pbTool(id, notes, type, ctx, seed) {
       return sorted(h.concat(h.map(n => ({ ...n, s: n.s + len / 2 }))));
     }
     case 'half':
-      return sorted(ns.filter(n => n.s < len / 2).map(n => ({ ...n, s: n.s * 2, l: drum ? n.l : n.l * 2 })));
+      return sorted(
+        ns.filter(n => n.s < len / 2).map(n => ({ ...n, s: n.s * 2, l: drum ? n.l : Math.min(n.l * 2, len - n.s * 2) }))
+      );
     case 'shift':
       return sorted(ns.map(n => ({ ...n, s: (n.s + 1) % len })));
     case 'thin': {
@@ -188,6 +190,8 @@ export function pbTool(id, notes, type, ctx, seed) {
 function mutateDrums(ns, r, len) {
   const out = ns.filter(n => n.s % 4 === 0 || r() > 0.15);
   const lanes = [...new Set(ns.map(n => n.n))];
+  /* (an empty pattern: no lanes to add hits on) */
+  if (!lanes.length) return out;
   for (let i = 0; i < Math.max(1, ns.length * 0.08); i++) {
     const n = lanes[Math.floor(r() * lanes.length)],
       s = Math.floor(r() * len);

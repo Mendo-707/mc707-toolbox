@@ -86,7 +86,7 @@ function vizDraw(now, dt) {
   /* a modest resolution: it is a backdrop, and every pixel costs time the music needs */
   let dpr = Math.min(1, devicePixelRatio || 1);
   if (W * H * dpr * dpr > 400000) dpr = Math.sqrt(400000 / (W * H));
-  if (VZ.cw !== Math.round(W * dpr) || VZ.ch !== H * dpr) {
+  if (VZ.cw !== Math.round(W * dpr) || VZ.ch !== Math.round(H * dpr)) {
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(H * dpr);
     VZ.cw = cv.width;

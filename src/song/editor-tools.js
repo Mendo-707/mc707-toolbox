@@ -37,7 +37,8 @@ export function euclidRow(p, id, k) {
       if ((i * k) % 16 < k) p.notes.push({ s: b * 16 + i, l: 1, n: id, v: i % 4 === 0 ? 110 : 90 });
 }
 export function lockPitch(id, p) {
-  if (!ED.lock) return id;
+  /* drum lanes are not pitches: never moved */
+  if (!ED.lock || p.type === 'drum') return id;
   const key = p.key || { root: S.key, scale: S.scale };
   const sc = SCALES[key.scale] || SCALES.chromatic;
   const inS = m => sc.includes((((m - key.root) % 12) + 12) % 12);

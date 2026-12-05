@@ -156,7 +156,9 @@ export function sendSound(snd, base, keys) {
     writeRuns(snd, base, keys);
     return Promise.resolve();
   }
-  const later = MFX_PARAMS.filter(has);
+  /* the MC-707 zeroes all 32 effect settings after a type change, so all of them go again, not just the
+     ones that changed (a setting the same in both sounds would otherwise stay at 0) */
+  const later = MFX_PARAMS.filter(k => k in snd.v);
   writeRuns(
     snd,
     base,

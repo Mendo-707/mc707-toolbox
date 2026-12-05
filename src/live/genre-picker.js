@@ -273,7 +273,14 @@ export function liveGenrePick() {
           { class: 'stShow' },
           el('input', {
             type: 'checkbox',
-            checked: true,
+            /* as it is set (opened from the menu, it may be off) */
+            checked: (() => {
+              try {
+                return localStorage.getItem(KEY) !== '0';
+              } catch (er) {
+                return true;
+              }
+            })(),
             onchange: e => {
               try {
                 localStorage.setItem(KEY, e.target.checked ? '1' : '0');

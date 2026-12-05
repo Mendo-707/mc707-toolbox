@@ -8,7 +8,7 @@ import { NOTE_NAMES } from '../core/theory.js';
 import { TRACK_COLORS } from '../core/device.js';
 import { S, UI, curClip, pushUndo, scheduleSave } from '../core/state.js';
 import { renderArr } from './arrangement.js';
-import { loopLen, qBar, songEnd, wrapOff } from '../core/song-model.js';
+import { cloneClip, loopLen, qBar, songEnd, wrapOff } from '../core/song-model.js';
 import { renderEditor } from './editor.js';
 import { applyShape, playFrom, posBarNow, setLoop, shapeSlice } from './clip-ops.js';
 import { sectionEnd } from './markers.js';
@@ -70,12 +70,12 @@ function xpCounts() {
 export function splitAtBar(bar, set) {
   for (const c of S.clips.slice()) {
     if (!set.has(c.t) || !(bar > c.start && bar < c.start + c.len)) continue;
-    const orig = { ...c },
+    const orig = cloneClip(c),
       end = c.start + c.len;
     S.clips.push(
       applyShape(
         {
-          ...c,
+          ...cloneClip(c),
           id: 'c' + S.nextId++,
           start: bar,
           len: qBar(end - bar),
@@ -100,7 +100,9 @@ function mergeClips() {
       (a.tr || 0) !== (b.tr || 0) ||
       (a.vel || 0) !== (b.vel || 0) ||
       !!a.mute !== !!b.mute ||
-      (a.ll || 0) !== (b.ll || 0)
+      (a.ll || 0) !== (b.ll || 0) ||
+      /* a clip with fades, a shape, CC curves or an MC-707 clip launch stays its own clip */
+      [a, b].some(c => c.fi || c.fo || c.fcv || (c.ve && c.ve.length) || c.cc || c.pc != null)
     )
       continue;
     const pb = loopLen(a);

@@ -120,10 +120,19 @@ function commit() {
   const keys = Object.keys(ch).filter(k => ch[k] !== ZE.snd.v[k]);
   if (!keys.length) return;
   ZE.undo.push(Object.fromEntries(keys.map(k => [k, ch[k]])));
-  ZE.undo.length = Math.min(ZE.undo.length, 200);
+  undoCap();
   ZE.redo = [];
   remember();
 }
+/* past 200 steps the oldest goes (not the newest); ZE.drop counts those, so zeUndoPos() keeps counting up */
+function undoCap() {
+  if (ZE.undo.length <= 200) return;
+  const n = ZE.undo.length - 200;
+  ZE.undo.splice(0, n);
+  ZE.drop = (ZE.drop || 0) + n;
+}
+/** Where the undo history is: it goes up one for every edit and down one for every undo, past the 200 kept. */
+export const zeUndoPos = () => (ZE.drop || 0) + ZE.undo.length;
 /** True when changes go to the MC-707 as they are made (Live on and connected). */
 export const zeLive = () => sending();
 /**
@@ -138,7 +147,7 @@ export function zeBrew(vals, tag = null) {
   if (tag && ZE.brewTag === tag && last) for (const k of keys) k in last || (last[k] = ZE.snd.v[k]);
   else ZE.undo.push(Object.fromEntries(keys.map(k => [k, ZE.snd.v[k]])));
   ZE.brewTag = tag;
-  ZE.undo.length = Math.min(ZE.undo.length, 200);
+  undoCap();
   ZE.redo = [];
   for (const k of keys) setVal(ZE.snd, k, vals[k], null);
   if (sending()) sendSound(ZE.snd, zeBase(), new Set(keys));
@@ -169,10 +178,22 @@ export function zeUndo(redo) {
   remember();
   zeRender();
 }
-let memT = 0;
+let memT = 0,
+  memFor = null;
+/* the clip's memory, a moment after the last change: for the sound, track and clip as they were when it changed */
 function remember() {
   clearTimeout(memT);
-  memT = setTimeout(() => ZE.snd && rememberClip(ZE.snd, ZE.t, ZE.k), 800);
+  const snd = ZE.snd,
+    t = ZE.t,
+    k = ZE.k;
+  memFor = () => snd && rememberClip(snd, t, k);
+  memT = setTimeout(() => (memFor && memFor(), (memFor = null)), 800);
+}
+/** A change still waiting to be remembered is remembered now (the editor is moving to another clip). */
+export function zeRememberNow() {
+  clearTimeout(memT);
+  if (memFor) memFor();
+  memFor = null;
 }
 /** Replace the whole sound (a starter, a saved sound, a file) and send it all. */
 /**
@@ -202,6 +223,9 @@ export function zeUnmute(t) {
 /** Send a whole sound to track t with the track muted while it goes in (Synth mode uses it too). */
 /** zeQuietly's cap for a whole sound sent in a batch: wait for all of it (a kit is ~190 writes). */
 export const WHOLE_SOUND = 30000;
+/** The cap for sending a whole sound: a kit's ~190 writes are waited for; a tone is quick, and the track is
+ * not left quiet long when the MC-707 does not answer the checks. */
+export const capFor = snd => (snd && snd.kind === 'kit' ? WHOLE_SOUND : 1500);
 export async function zeQuietly(send, t = ZE.t, after = null, cap = 1500) {
   const ch = chOf(t),
     out = ZX.out || MIDI.out,
@@ -248,6 +272,7 @@ export async function reselect(t, k) {
 export function zeLoad(snd, why) {
   const prev = ZE.snd;
   ZE.undo.push(Object.fromEntries(Object.keys(prev.v).map(k => [k, prev.v[k]])));
+  undoCap();
   ZE.redo = [];
   ZE.snd = snd;
   const live = sending();
@@ -258,15 +283,17 @@ export function zeLoad(snd, why) {
     const base = zeBase(),
       t = ZE.t,
       k = ZE.k;
+    /* a whole sound (a kit is ~190 writes) is waited for in full before the track is heard again */
     done = zeQuietly(
       () => sendSound(snd, base, new Set(Object.keys(snd.v))),
       t,
-      () => reselect(t, k)
+      () => reselect(t, k),
+      capFor(snd)
     );
   }
   remember();
   /* a sound just loaded counts as unchanged */
-  ZE.savedAt = ZE.undo.length;
+  ZE.savedAt = zeUndoPos();
   zeRender();
   if (why) toast(why + (live ? ' and sent to the ' + DEVS[DEV].name : ''));
   return done;
@@ -342,7 +369,12 @@ export async function zeSendAll() {
   if (!(await zxConnect())) return status();
   const snd = ZE.snd,
     base = zeBase();
-  zeQuietly(() => sendSound(snd, base));
+  zeQuietly(
+    () => sendSound(snd, base),
+    ZE.t,
+    () => reselect(ZE.t, ZE.k),
+    capFor(snd)
+  );
   toast('Sent the whole ' + (ZE.kind === 'kit' ? 'kit' : 'tone') + ' to track ' + devNum(ZE.t) + ', ' + targetName());
 }
 export const targetName = (k = ZE.k) => (k === 16 ? 'track sound' : 'clip ' + (k + 1));
@@ -354,6 +386,8 @@ export const targetName = (k = ZE.k) => (k === 16 ? 'track sound' : 'clip ' + (k
  * it stays there until closed, even when opened again without one (its own Track menu).
  */
 export async function zenOpen(t, k, host) {
+  /* the last clip's waiting change goes to that clip before this one opens */
+  zeRememberNow();
   ZE.t = t;
   ZE.k = k;
   ZE.kind = S.tracks[t].type === 'drum' ? 'kit' : 'tone';
@@ -370,6 +404,7 @@ export async function zenOpen(t, k, host) {
   }
   if (!mem) ZE.snd.known.clear();
   ZE.savedAt = 0;
+  ZE.drop = 0;
   ZE.undo = [];
   ZE.redo = [];
   ZE.pend = {};
@@ -398,6 +433,9 @@ export async function zenOpen(t, k, host) {
 export function zenClose() {
   const o = $('#zcOv');
   if (o) o.remove();
+  /* the Slime Lab over it closes with it (its timers and notes stop) */
+  if (ZE.labClose) ZE.labClose(true);
+  qwertyOff();
   holdOff();
   removeEventListener('keydown', keys, true);
   removeEventListener('keyup', keysUp, true);
@@ -466,6 +504,16 @@ function keys(e) {
 const QWERTY = ['a', 'w', 's', 'e', 'd', 'f', 't', 'g', 'y', 'h', 'u', 'j', 'k'];
 const PLAYING = new Map(),
   KEYOCT = { oct: -1 };
+/* every computer-keyboard note let go (the editor closing, or the window losing focus with a key down) */
+function qwertyOff() {
+  for (const up of PLAYING.values())
+    try {
+      up();
+    } catch (e) {}
+  PLAYING.clear();
+  document.querySelectorAll('.zcKbK.lit').forEach(x => x.classList.remove('lit'));
+}
+addEventListener('blur', qwertyOff);
 function keysUp(e) {
   const k = e.key.toLowerCase(),
     up = PLAYING.get(k);

@@ -31,6 +31,7 @@ import {
   make,
   makeScreen,
   patternOf,
+  remember,
   trackFor,
   undo
 } from './pb-state.js';
@@ -68,7 +69,8 @@ function parts() {
   if (PB.withChords && PB.type !== 'chords') out.push(p('chords', make('chords')));
   return out;
 }
-const opts = () => ({ bpm: PB.ctx.bpm, swing: PB.ctx.swing });
+/* the Swing knob is 0 (straight) to 75; playback's swing is 50 (straight) to 75 (full shuffle) */
+const opts = () => ({ bpm: PB.ctx.bpm, swing: 50 + (Math.max(0, Math.min(75, +PB.ctx.swing || 0)) / 75) * 25 });
 function play() {
   const ps = parts();
   if (!ps.length) return;
@@ -169,7 +171,7 @@ function openEditor() {
 }
 function newIdea() {
   const ts = [current()];
-  ts.forEach(t => make(t, true));
+  ts.forEach(t => (remember(t), make(t, true)));
   keep();
   render();
   replay();

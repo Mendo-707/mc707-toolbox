@@ -15,7 +15,7 @@
 // Reads and changes: ZE.snd (through zeBrew and the editor's ctx). Owns: LAB (the lab's state),
 // localStorage 'mc707-lab' (blends made, Show me how, the side and page shown).
 import { $, el, toast } from '../core/dom.js';
-import { ZE, audition, zeBrew, zeCtx, zeLive, zeLoad, zeRender, zeUndo } from './zc-editor.js';
+import { ZE, audition, zeBrew, zeCtx, zeLive, zeLoad, zeRender, zeUndo, zeUndoPos } from './zc-editor.js';
 import { MFX_PARAMS, paramOf } from './zc-tone.js';
 import { tone } from './zc-starters.js';
 import { BLENDS } from './zc-lab-blends.js';
@@ -246,6 +246,8 @@ function focusKnob(id, hover) {
 /* ---- the screen ---- */
 /** Open the Slime Lab over the ZenCore editor (tones only). */
 export function labOpen() {
+  /* (the editor closes the Lab with itself) */
+  ZE.labClose = labClose;
   const box = $('#zcOv .zcBox');
   if (!ZE.snd || ZE.kind !== 'tone' || !box) return toast('The Slime Lab works on tones: pick a tone track');
   labClose(true);
@@ -295,7 +297,7 @@ export function labOpen() {
   LAB.focus = null;
   LAB.guide = null;
   LAB.target = null;
-  LAB.start = ZE.undo.length;
+  LAB.start = zeUndoPos();
   LAB.snap0 = { ...ZE.snd.v };
   varsForget();
   shelfReset();
@@ -610,7 +612,8 @@ function drawFine() {
       go: id => ((LAB.page = id), save(), drawFine()),
       redraw: () => drawFine(),
       editor: tab => ((ZE.tab = tab), labClose()),
-      morph: () => morphBox(VCTX)
+      /* the Morph box redraws the Fine-tune page it sits on (Keep as A / B turn its buttons on) */
+      morph: () => morphBox({ ...VCTX, redraw: () => (drawVars(), drawFine()) })
     })
   );
   const pg = box.querySelector('.lfPage');
@@ -735,7 +738,7 @@ function undo() {
   later(() => {
     if (!ZE.undo.length) return toast('Nothing to undo');
     zeUndo();
-    const x = LAB.log.length && LAB.log[LAB.log.length - 1].n === ZE.undo.length + 1 ? LAB.log.pop() : null;
+    const x = LAB.log.length && LAB.log[LAB.log.length - 1].n === zeUndoPos() + 1 ? LAB.log.pop() : null;
     if (x && LAB.guide) {
       if (x.slate) LAB.guide = null;
       else LAB.guide.i = LAB.guide.done = Math.max(0, LAB.guide.done - 1);
@@ -755,7 +758,7 @@ function redo() {
 }
 function startOver() {
   later(() => {
-    const n = ZE.undo.length - LAB.start;
+    const n = zeUndoPos() - LAB.start;
     if (n <= 0) return toast('Nothing changed yet');
     for (let i = 0; i < n; i++) zeUndo();
     LAB.log = [];
@@ -798,7 +801,7 @@ function newTone(why = true, name = 'INIT TONE') {
   return later(async () => {
     if (!$('#labOv')) return;
     await zeLoad(tone(name, () => {}));
-    LAB.log.push({ n: ZE.undo.length, slate: true, ch: [] });
+    LAB.log.push({ n: zeUndoPos(), slate: true, ch: [] });
     LAB.last = null;
     varsForget();
     setBack();
@@ -865,7 +868,7 @@ function blendStep(r, i) {
     /* the settings after the move, so a new layer's partial counts as on */
     go(dialVals(st.dial));
     LAB.target = null;
-    LAB.log.push({ n: ZE.undo.length, guide: true, ch, title: st.title });
+    LAB.log.push({ n: zeUndoPos(), guide: true, ch, title: st.title });
     g.done = i + 1;
     if (g.done >= r.steps.length) made(r);
     setBack();
@@ -1067,6 +1070,11 @@ export function labClose(quiet) {
   removeEventListener('keydown', onKey, true);
   removeEventListener('keyup', onKeyUp, true);
   if (!ov) return;
+  /* the riff, the preview's note-off and a knob drag's timer stop with it */
+  for (const t of riffT) clearTimeout(t);
+  riffT = [];
+  clearTimeout(prevT);
+  clearTimeout(dragT);
   if (CMP.on) compare(false);
   noteOff();
   LAB.latch = false;

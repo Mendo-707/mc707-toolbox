@@ -101,7 +101,24 @@ export function addPattern(type, name, bars, notes, extra = {}) {
 /* ---------- undo / persistence ---------- */
 const UNDO = [],
   REDO = [];
-const snapState = () => JSON.stringify(S);
+/* an undo step is the song and the project file it belongs to, so undoing past File › Open does not leave
+   Save pointing at the other file */
+const snapState = () => ({ s: JSON.stringify(S), n: PROJ.name, p: PROJ.path });
+function backTo(st) {
+  S = JSON.parse(st.s);
+  if (st.p !== PROJ.path || st.n !== PROJ.name) {
+    PROJ.name = st.n;
+    PROJ.path = st.p;
+    if (PROJ.title) PROJ.title();
+  }
+}
+/** The song in the app is not the open project file any more (a new, demo or saved-slot song): Save asks
+ * where to save it instead of writing over that file. */
+export function projDetach() {
+  PROJ.name = '';
+  PROJ.path = '';
+  if (PROJ.title) PROJ.title();
+}
 /** Save an undo step. Call BEFORE changing the song. */
 export function pushUndo() {
   UNDO.push(snapState());
@@ -118,14 +135,14 @@ export function updUndo() {
 export function undo() {
   if (!UNDO.length) return;
   REDO.push(snapState());
-  S = JSON.parse(UNDO.pop());
+  backTo(UNDO.pop());
   afterReplace();
 }
 /** Redo the last undone change. */
 export function redo() {
   if (!REDO.length) return;
   UNDO.push(snapState());
-  S = JSON.parse(REDO.pop());
+  backTo(REDO.pop());
   afterReplace();
 }
 function afterReplace() {
@@ -143,7 +160,7 @@ export const HOST = window.toolbox || null;
 export const BUSY = { write: '' };
 /** What the desktop app is called here: 'Windows app', 'Mac app' or 'Linux app' (null in a browser). */
 export const APP_NAME = HOST ? { darwin: 'Mac app', linux: 'Linux app' }[HOST.platform] || 'Windows app' : null;
-export const PROJ = { name: '', path: '', dirty: false, t: null };
+export const PROJ = { name: '', path: '', dirty: false, t: null, title: null };
 let saveT = 0;
 /** hold: no backup files written (as the app starts with no song it could load, until the latest backup has
  * been offered back, so the demo song does not take its place). */
@@ -254,7 +271,7 @@ export function fixState(s) {
   if (!SCALES[s.scale]) s.scale = 'minor';
   s.midiOffset = num(s.midiOffset, -200, 200, 0);
   s.transpose = Math.round(num(s.transpose, -24, 24, 0));
-  s.snap = [1, 0.5, 0.25, 0.0625].includes(+s.snap) ? +s.snap : 1;
+  s.snap = [1, 0.5, 0.25, 0.0625, 0.03125, 0.015625, 0.00390625].includes(+s.snap) ? +s.snap : 1;
   s.ctrlCh = Math.round(num(s.ctrlCh, 1, 16, 16));
   s.sendCC = s.sendCC !== false;
   s.metro = !!s.metro;
@@ -271,7 +288,8 @@ export function fixState(s) {
       if (m.scene != null && m.scene !== '' && Number.isInteger(+m.scene) && +m.scene >= 0 && +m.scene <= 127)
         o.scene = +m.scene;
       return o;
-    });
+    })
+    .sort((a, b) => a.bar - b.bar);
   s.clipMarks = (Array.isArray(s.clipMarks) ? s.clipMarks : [])
     .filter(
       m =>
@@ -360,7 +378,7 @@ export function fixState(s) {
         Number.isFinite(+c.start) &&
         Number.isFinite(+c.len) &&
         c.start >= 0 &&
-        c.len >= 0.0625
+        c.len >= 0.015625 - 1e-9
     )
     .map(c => {
       let id = typeof c.id === 'string' && !seen.has(c.id) ? c.id : 'c' + maxId++;
@@ -370,15 +388,15 @@ export function fixState(s) {
       const o = {
         id,
         t: c.t,
-        start: Math.round(+c.start * 16) / 16,
-        len: Math.max(0.0625, Math.round(+c.len * 16) / 16),
+        start: qb(+c.start),
+        len: Math.max(0.015625, qb(+c.len)),
         off: 0,
         pat: c.pat
       };
-      if (Number.isFinite(+c.ll) && +c.ll > 0) o.ll = Math.min(8, Math.max(0.0625, Math.round(+c.ll * 16) / 16));
+      if (Number.isFinite(+c.ll) && +c.ll > 0) o.ll = Math.min(8, Math.max(0.015625, qb(+c.ll)));
       {
         const L = o.ll || pats[c.pat].bars;
-        o.off = Math.round(((((+c.off || 0) % L) + L) % L) * 16) / 16;
+        o.off = qb((((+c.off || 0) % L) + L) % L);
       }
       if (c.mute) o.mute = true;
       if (Number.isFinite(+c.tr) && +c.tr) o.tr = Math.max(-48, Math.min(48, Math.round(+c.tr)));
@@ -394,6 +412,8 @@ export function fixState(s) {
   return s;
 }
 
+/* clips start, end and loop to 1/256 bar (Song Mode's Free snap) */
+const qb = v => Math.round(v * 256) / 256;
 function cleanPts(a, maxY) {
   if (!Array.isArray(a)) return null;
   const o = a

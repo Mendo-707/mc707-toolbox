@@ -11,6 +11,7 @@ import { chordName, symShow } from '../library/pb-theory.js';
 import { PB, kickPat, colorOf, tcStyle, ctxOf, keep, make, remember, trackFor } from './pb-state.js';
 import { toneRoll } from './pb-roll.js';
 import { S } from '../core/state.js';
+import { devNum } from '../core/device.js';
 
 /** Write the band for the part now in the builder. */
 export function bandMake() {
@@ -86,7 +87,7 @@ export function bandView(go, displays) {
         'header',
         {},
         el('i', { class: 'pbMark', 'aria-hidden': 'true' }, ty[5]),
-        el('div', {}, el('b', {}, ty[1]), el('small', {}, 'Track ' + (tr + 1) + ' · ' + S.tracks[tr].name)),
+        el('div', {}, el('b', {}, ty[1]), el('small', {}, 'Track ' + devNum(tr) + ' · ' + S.tracks[tr].name)),
         src
           ? el('span', { class: 'pbTag' }, 'Your Part')
           : el(

@@ -15,7 +15,7 @@ import { STYLES, trackLabel } from '../library/styles.js';
 import { WIZ } from './wizard-ui.js';
 import { defaultWiz, wizPlan } from './wizard-styles.js';
 import { hooks } from '../core/hooks.js';
-import { buildTrack, kitTrack } from '../core/tracks.js';
+import { buildTrack, kitTrack, slotOf } from '../core/tracks.js';
 
 /* What plays on a track at a bar of a wizard section: fills on Drums 1, builds and impacts on Drums 3. */
 export function wizCellAt(sec, t, rel) {
@@ -82,7 +82,7 @@ export function wizApply() {
   if (w.mode === 'replace' && w.opts.names)
     S.tracks.forEach((t, i) => {
       t.name = trackLabel(st, i);
-      t.vol = LEVELS[i];
+      t.vol = LEVELS[slotOf(i)];
       t.mute = false;
       t.solo = false;
     });
@@ -96,13 +96,17 @@ export function wizApply() {
     bT = buildTrack();
   plan.sections.forEach(sec => {
     S.markers.push({ bar: base + sec.start, name: sec.name.slice(0, 20) });
-    if (DEV === '101' && (sec.build || sec.impact)) {
+    /* one track for the kit and the build (the MC-101, or no percussion track): the kit's fills stay on it */
+    const shared = kT >= 0 && (DEV === '101' || bT === kT);
+    if (shared && (sec.build || sec.impact)) {
       /* MC-101: one drum track, so the build takes over the kit for its last bars */
       const c = sec.cells[kT],
-        end = sec.build ? sec.build.bar : sec.bars;
+        end = sec.build ? sec.build.bar : sec.bars,
+        imp = DEV !== '101' && sec.impact ? 1 : 0;
+      if (imp) add(kT, sec.start, 1, sec.impact);
       if (c && c.id) {
-        let pos = 0;
-        for (const fl of sec.fills.filter(x => x.bar < end)) {
+        let pos = imp;
+        for (const fl of sec.fills.filter(x => x.bar < end && x.bar >= imp)) {
           if (fl.bar > pos) add(kT, sec.start + pos, fl.bar - pos, c.id);
           add(kT, sec.start + fl.bar, 1, fl.id);
           pos = fl.bar + 1;
@@ -110,7 +114,7 @@ export function wizApply() {
         if (pos < end) add(kT, sec.start + pos, end - pos, c.id);
       }
       if (sec.build) add(kT, sec.start + sec.build.bar, sec.build.len, sec.build.id);
-    } else if (bT >= 0 && (sec.build || sec.impact)) {
+    } else if (bT >= 0 && !shared && (sec.build || sec.impact)) {
       const c = sec.cells[bT],
         a = sec.impact ? 1 : 0,
         b = sec.build ? sec.build.bar : sec.bars;
@@ -121,8 +125,8 @@ export function wizApply() {
     for (const t in sec.cells) {
       const c = sec.cells[t];
       if (!c.id) continue;
-      if (+t === bT && DEV !== '101' && (sec.build || sec.impact)) continue;
-      if (+t === kT && DEV === '101' && (sec.build || sec.impact)) continue;
+      if (+t === bT && !shared && (sec.build || sec.impact)) continue;
+      if (+t === kT && shared && (sec.build || sec.impact)) continue;
       if (+t === kT && sec.fills.length) {
         let pos = 0;
         for (const fl of sec.fills) {

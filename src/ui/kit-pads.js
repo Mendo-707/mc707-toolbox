@@ -185,7 +185,8 @@ export function kitPadPanel(o) {
             title: 'Pads in the same group cut each other off (an open hat stopped by the closed hat)',
             onchange: e => o.change({ choke: +e.target.value })
           },
-          ...Array.from({ length: 9 }, (_, g) =>
+          /* the MC-707's 31 groups (the first eight are the usual ones) */
+          ...Array.from({ length: 32 }, (_, g) =>
             el('option', { value: g, selected: (p.choke || 0) === g }, g ? 'Group ' + g : 'Off')
           )
         )

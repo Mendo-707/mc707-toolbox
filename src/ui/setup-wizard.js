@@ -5,7 +5,7 @@
 import { kitMidiIn } from './kit-builder.js';
 import { $, el, toast } from '../core/dom.js';
 import { LANES, noteName } from '../core/theory.js';
-import { TRACK_COLORS, isMcName, mcFind } from '../core/device.js';
+import { DEV, DEVS, TRACK_COLORS, devNum, devOn, isMcName, mcFind } from '../core/device.js';
 import { S, pushUndo, scheduleSave } from '../core/state.js';
 import { AU, ensureAudio } from '../services/synth.js';
 import { MIDI, connectMidi, refreshOuts, sendMidi } from '../services/midi.js';
@@ -18,6 +18,7 @@ import { templateBuilderOpen } from './template-builder.js';
 
 /* ---------- MC-707 setup wizard ---------- */
 export const SU = {
+  timers: [],
   step: 1,
   scan: {},
   ck: {},
@@ -42,7 +43,8 @@ export function setMidiIn(id) {
   if (MIDI.inp) MIDI.inp.onmidimessage = null;
   const i = MIDI.access ? MIDI.access.inputs.get(id) : null;
   MIDI.inp = i || null;
-  S.midiIn = i ? i.id : '';
+  /* a remembered port not listed (yet) stays remembered; only choosing No input forgets it */
+  if (i || !id) S.midiIn = i ? i.id : '';
   if (i) i.onmidimessage = onMidiIn;
   scheduleSave();
 }
@@ -167,6 +169,9 @@ export function openSetup() {
 export function closeSetup() {
   $('#setup').hidden = true;
   SU.learn = null;
+  SU.timers.forEach(clearTimeout);
+  SU.timers = [];
+  SU.hi = -1;
 }
 const ckLine = (state, title, detail) =>
   el(
@@ -257,7 +262,7 @@ function renderSetup(keep) {
         onchange: e => {
           S.midiOut = e.target.value;
           /* your own choice holds over auto-connect for the rest of the session */
-          MIDI.picked = !!e.target.value;
+          MIDI.picked = e.target.value ? true : 'none';
           refreshOuts();
           renderSetup(true);
         }
@@ -296,20 +301,26 @@ function renderSetup(keep) {
           class: 'btn on',
           disabled: !MIDI.out,
           onclick: () => {
-            S.tracks.forEach((t, i) =>
+            /* the tracks the device has, in turn; closing Quick Setup stops it */
+            SU.timers.forEach(clearTimeout);
+            const ts = DEVS[DEV].tracks;
+            SU.timers = ts.map((t, n) =>
               setTimeout(() => {
-                SU.hi = i;
+                if ($('#setup').hidden) return;
+                SU.hi = t;
                 renderSetup(true);
-                testNote(i);
-              }, i * 1100)
+                testNote(t);
+              }, n * 1100)
             );
-            setTimeout(() => {
-              SU.hi = -1;
-              renderSetup(true);
-            }, 8 * 1100);
+            SU.timers.push(
+              setTimeout(() => {
+                SU.hi = -1;
+                if (!$('#setup').hidden) renderSetup(true);
+              }, ts.length * 1100)
+            );
           }
         },
-        'Play tracks 1 → 8'
+        'Play tracks 1 → ' + DEVS[DEV].tracks.length
       ),
       el(
         'button',
@@ -331,8 +342,10 @@ function renderSetup(keep) {
   );
   const tbl = el('div', { class: 'sut' });
   S.tracks.forEach((t, i) => {
+    /* (the MC-101's four tracks only) */
+    if (!devOn(i)) return;
     const chs = el('select', {
-      'aria-label': 'Channel for track ' + (i + 1),
+      'aria-label': 'Channel for track ' + devNum(i),
       onchange: e => {
         pushUndo();
         t.ch = +e.target.value;
@@ -345,7 +358,7 @@ function renderSetup(keep) {
       el(
         'div',
         { class: 'sur' + (SU.hi === i ? ' hi' : ''), style: '--c:' + TRACK_COLORS[i] },
-        el('span', { class: 'tn' }, i + 1 + '. ' + t.name + (t.type === 'drum' ? ' (drums)' : '')),
+        el('span', { class: 'tn' }, devNum(i) + '. ' + t.name + (t.type === 'drum' ? ' (drums)' : '')),
         chs,
         el(
           'button',

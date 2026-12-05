@@ -23,8 +23,13 @@ const saveDone = () => {
     localStorage.setItem(DONE, JSON.stringify([...done]));
   } catch (e) {}
 };
-/* a step: its text and, for some, where Show me points ({mode, sel} or {mode, text}: a button's words) */
-const stepOf = x => (Array.isArray(x) ? { text: x[0], show: x[1] } : { text: x, show: null });
+/* a step: text, or [text, show], or [text, more text…, show] (the paragraphs shown one under another) */
+const stepOf = x => {
+  if (!Array.isArray(x)) return { text: x, show: null };
+  const last = x[x.length - 1],
+    show = typeof last === 'string' ? null : last;
+  return { text: (show ? x.slice(0, -1) : x).join('\n\n'), show };
+};
 const stepKeys = c => [...c[3].map((_, i) => c[0] + ':d' + i), ...c[4].map((_, i) => c[0] + ':a' + i)];
 
 /* Show me: to the step's mode, then a ring round the thing it talks about, and a way back */
@@ -55,7 +60,7 @@ function showMe(spec, back) {
           type: 'button',
           class: 'btn on tutBack',
           style: `left:${Math.min(innerWidth - 220, Math.max(8, r.left))}px;top:${r.bottom + 14 > innerHeight - 50 ? r.top - 48 : r.bottom + 14}px`,
-          onclick: () => (spot.remove(), back())
+          onclick: () => (away(), back())
         },
         '‹ Back to the tutorial'
       )
@@ -63,12 +68,13 @@ function showMe(spec, back) {
     document.body.append(spot);
     /* the ring goes with the next click anywhere else, or after a while */
     const away = e => {
-      if (e.target.closest && e.target.closest('.tutBack')) return;
+      if (e && e.target.closest && e.target.closest('.tutBack')) return;
       spot.remove();
       removeEventListener('pointerdown', away, true);
     };
     setTimeout(() => addEventListener('pointerdown', away, true), 50);
-    setTimeout(() => spot.remove(), 9000);
+    /* (gone by itself, or by Back: the listener goes too) */
+    setTimeout(() => away(), 9000);
   }, 250);
 }
 /* a chapter: [id, title, what it is for, [on the device], [in the app], [[button, action]]] */
@@ -326,7 +332,7 @@ export function tutorialOpen(at, page = 0) {
                 draw(true);
               }
             }),
-            el('span', {}, st.text)
+            el('span', { style: 'white-space:pre-line' }, st.text)
           ),
           st.show
             ? el(

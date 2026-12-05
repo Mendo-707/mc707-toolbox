@@ -5,9 +5,10 @@
 // Reads: S, UI, ED, TR, AU, bw.
 // Calls up the layers through hooks (core/hooks.js).
 import { $, clamp, toast } from '../core/dom.js';
+import { typeTracksText } from '../core/tracks.js';
 import { ED, S, UI, addPattern, pushUndo, scheduleSave } from '../core/state.js';
 import { HEAD, bw, renderArr, selectClip } from './arrangement.js';
-import { carve, ensureBars, loopLen, patOf, placeClip, qBar, wrapOff } from '../core/song-model.js';
+import { carve, cloneClip, ensureBars, loopLen, patOf, placeClip, qBar, wrapOff } from '../core/song-model.js';
 import { renderEditor } from './editor.js';
 import { AU } from '../services/synth.js';
 import { TR, startSong, stopAll } from '../services/transport.js';
@@ -111,12 +112,12 @@ export function applyShape(piece, o) {
 }
 export function splitClip(c, bar) {
   pushUndo();
-  const orig = { ...c },
+  const orig = cloneClip(c),
     end = c.start + c.len;
   S.clips.push(
     applyShape(
       {
-        ...c,
+        ...cloneClip(c),
         id: 'c' + S.nextId++,
         start: bar,
         len: qBar(end - bar),
@@ -132,6 +133,8 @@ export function splitClip(c, bar) {
 }
 /* One repeat of a looped clip: the bars [a,b) around a song bar. */
 export function clipBlock(c, bar) {
+  /* inside the clip (a click on a narrow clip's drawn edge can land just past its end) */
+  bar = Math.max(c.start, Math.min(bar, c.start + c.len - 1e-6));
   const L = loopLen(c),
     pos = bar - c.start + c.off,
     r = Math.floor(pos / L + 1e-9);
@@ -155,11 +158,11 @@ export function editBlock(c, bar) {
   }
   pushUndo();
   let target = c;
-  const orig = { ...c };
+  const orig = cloneClip(c);
   if (b < end - 1e-6) {
     S.clips.push(
       applyShape(
-        { ...c, id: 'c' + S.nextId++, start: b, len: qBar(end - b), off: wrapOff(c.off + (b - c.start), L) },
+        { ...cloneClip(c), id: 'c' + S.nextId++, start: b, len: qBar(end - b), off: wrapOff(c.off + (b - c.start), L) },
         shapeSlice(orig, b, end)
       )
     );
@@ -167,7 +170,7 @@ export function editBlock(c, bar) {
   }
   if (a > c.start + 1e-6) {
     const m = applyShape(
-      { ...c, id: 'c' + S.nextId++, start: a, len: qBar(b - a), off: wrapOff(c.off + (a - c.start), L) },
+      { ...cloneClip(c), id: 'c' + S.nextId++, start: a, len: qBar(b - a), off: wrapOff(c.off + (a - c.start), L) },
       shapeSlice(orig, a, b)
     );
     c.len = qBar(a - c.start);
@@ -276,6 +279,8 @@ export function glueClips(run) {
     .map(id => S.patterns[id])
     .find(p => p && p.bars === bars && glueSig(p.notes) === sig);
   const names = [...new Set(run.map(c => glueBase(patOf(c).name)))];
+  /* the undo step before the new pattern is added, so Undo takes that away too */
+  pushUndo();
   const pid = match
     ? match.id
     : addPattern(
@@ -285,7 +290,6 @@ export function glueClips(run) {
         body.map(n => ({ ...n })),
         { key: p0.key ? { ...p0.key } : null, role: p0.role, genre: p0.genre }
       );
-  pushUndo();
   const ccs = run.filter(c => c.cc && c.cc.pts && c.cc.pts.length),
     cn = ccs.length ? ccs[0].cc.n : null;
   const nc = { id: 'c' + S.nextId++, t, start: s0, len: total, off: 0, pat: pid };
@@ -319,7 +323,7 @@ export function glueClips(run) {
 export function copyClipTo(c, t) {
   pushUndo();
   carve(t, c.start, c.start + c.len);
-  const n = { ...c, id: 'c' + S.nextId++, t };
+  const n = { ...cloneClip(c), id: 'c' + S.nextId++, t };
   S.clips.push(n);
   selectClip(n.id);
   renderArr();
@@ -361,12 +365,12 @@ export function pasteClip(t, bar) {
     return;
   }
   if (S.tracks[t].type !== p.type) {
-    toast(p.type === 'drum' ? 'Drum clips go on tracks 1–3' : 'Tone clips go on tracks 4–8');
+    toast((p.type === 'drum' ? 'Drum' : 'Tone') + ' clips go on ' + typeTracksText(p.type));
     return;
   }
   pushUndo();
   carve(t, bar, bar + CLIPB.len);
-  const n = { ...CLIPB, id: 'c' + S.nextId++, t, start: bar };
+  const n = { ...cloneClip(CLIPB), id: 'c' + S.nextId++, t, start: bar };
   S.clips.push(n);
   ensureBars(bar + n.len);
   selectClip(n.id);

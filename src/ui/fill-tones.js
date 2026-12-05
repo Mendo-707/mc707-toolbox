@@ -413,7 +413,9 @@ export async function fillTonesOpen() {
       )
     );
   };
-  const chooseLib = (t, k) =>
+  /* the list goes back to the clip's sound at once (a cancelled pick leaves it there, not on Any sound…) */
+  const chooseLib = (t, k) => (
+    draw(),
     pickTone(
       t,
       'Track ' + devNum(t) + ' clip ' + (k + 1),
@@ -422,7 +424,8 @@ export async function fillTonesOpen() {
         draw();
       },
       plan[t][k].item ? itemName(plan[t][k].item) : ''
-    );
+    )
+  );
   /* whether clip k of track t holds notes on the MC-707: a quick look at each step's first slot (a step
      fills its slots from the first) */
   const holdsNotes = async (t, k) => {
@@ -529,8 +532,8 @@ function poolsOpen(gid, after) {
   );
   const close = () => (ov.remove(), after && after());
   /* a track of the right kind, for the library picker */
-  const trackFor = r =>
-    DEVS[DEV].tracks.find(t => (S.tracks[t].type === 'drum') === (r === 'drums')) ?? DEVS[DEV].tracks[0];
+  /* (none of that kind: null, so the picker is not opened on a track of the other kind) */
+  const trackFor = r => DEVS[DEV].tracks.find(t => (S.tracks[t].type === 'drum') === (r === 'drums')) ?? null;
   const draw = () => {
     const list = poolOf(gid, role),
       edited = !!(pools()[gid] && pools()[gid][role]);
@@ -626,12 +629,14 @@ function poolsOpen(gid, after) {
             type: 'button',
             class: 'btn sm',
             onclick: () =>
-              pickTone(trackFor(role), 'Add to the ' + ctInfo(role)[1] + ' pool', tone => {
-                if (!tone) return;
-                const it = { name: tone.name, kind: tone.kind, d: tone.d };
-                if (!list.some(x => itemKey(x) === itemKey(it))) setPool(gid, role, [...list, it]);
-                draw();
-              })
+              trackFor(role) == null
+                ? toast('No ' + (role === 'drums' ? 'drum' : 'tone') + ' track to pick a sound for (Track Setup)')
+                : pickTone(trackFor(role), 'Add to the ' + ctInfo(role)[1] + ' pool', tone => {
+                    if (!tone) return;
+                    const it = { name: tone.name, kind: tone.kind, d: tone.d };
+                    if (!list.some(x => itemKey(x) === itemKey(it))) setPool(gid, role, [...list, it]);
+                    draw();
+                  })
           },
           '+ Add a sound…'
         ),

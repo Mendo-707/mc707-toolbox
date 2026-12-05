@@ -427,9 +427,11 @@ export function wizAdvice(w, plan, st) {
         NK(st.keys[0][0], st.scale) +
         '.'
     );
-  if (!w.layers[3]) a.push('The bass layer is off. The song will feel light without it.');
-  if (!w.layers[1] && !w.layers[0]) a.push('Both drum layers are off.');
-  if (!w.layers[1]) a.push('The hats layer is off, so the groove may sound thin.');
+  /* by role (the tracks may be set up another way) */
+  const on = slot => trackOf(slot) < 0 || w.layers[trackOf(slot)] !== false;
+  if (!on(3)) a.push('The bass layer is off. The song will feel light without it.');
+  if (!on(1) && !on(0)) a.push('Both drum layers are off.');
+  if (!on(1)) a.push('The hats layer is off, so the groove may sound thin.');
   if (!w.fills) a.push('Fills are off. Fills at the end of phrases help the listener hear the structure.');
   if (plan.sections.length > 1 && plan.sections.every(s => s.kind === plan.sections[0].kind))
     a.push('Every section is the same type, so the song will not change much. Mix in different section types.');

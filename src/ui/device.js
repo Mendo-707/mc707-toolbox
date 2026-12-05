@@ -2,11 +2,11 @@
 //
 // Reads: S, LV, DEV.
 import { $, toast } from '../core/dom.js';
-import { DEV, DEVS, assignDevice, devHw, modelOfName } from '../core/device.js';
+import { DEV, DEVS, assignDevice, devHw, devOn, modelOfName } from '../core/device.js';
 import { roleOf } from '../core/tracks.js';
 import { askDlg } from './dialogs.js';
 import { MC107_ROLES, orderFor, reorderTracks } from './track-setup.js';
-import { S, pushUndo, scheduleSave } from '../core/state.js';
+import { S, scheduleSave } from '../core/state.js';
 import { stopAll } from '../services/transport.js';
 import { renderAll } from './controls.js';
 import { LV } from '../live/state.js';
@@ -16,13 +16,19 @@ import { liveRender } from '../live/panels.js';
 
 export function applyDevice() {
   document.body.dataset.dev = DEV;
+  /* a track this device does not have, on the channel of one it has, moves to its own channel */
+  const used = new Set(S.tracks.filter((t, i) => devOn(i)).map(t => t.ch));
+  S.tracks.forEach((t, i) => {
+    if (!devOn(i) && used.has(t.ch) && DEVS[DEV].ch[i]) t.ch = DEVS[DEV].ch[i];
+  });
   const b = $('#menubar .mbrand');
   if (b) b.textContent = DEV === '707' ? 'MC707 / 101 Toolbox' : 'MC707 / 101 Toolbox · ' + DEVS[DEV].name + ' mode';
 }
 export function setDevice(d) {
   if (d === DEV) return;
   stopAll();
-  pushUndo();
+  /* (no undo step: the device is a setting, not part of the song; undo would put the channels back and leave
+     the device as it is) */
   assignDevice(d);
   try {
     localStorage.setItem('mc-device', d);

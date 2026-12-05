@@ -9,6 +9,7 @@ import { el, toast } from '../core/dom.js';
 import { BACKUP, HOST, scheduleSave } from '../core/state.js';
 import { projLoadText } from './projects.js';
 import { askDlg } from './dialogs.js';
+import { startOpen } from './start-screen.js';
 
 const when = at =>
   new Date(at).toLocaleString(undefined, {
@@ -24,11 +25,14 @@ export const backupsOn = () => !!(HOST && HOST.backupList);
 async function restore(b) {
   try {
     const text = await HOST.backupRead(b.name);
-    if (projLoadText(text, 'Recovered song', ''))
+    if (projLoadText(text, 'Recovered song', '')) {
       toast('Brought back the song from ' + when(b.at) + '. Undo takes it back.');
+      return true;
+    }
   } catch (e) {
     toast('Could not read that backup');
   }
+  return false;
 }
 
 /** File › Recover a backup: the backups, newest first; pick one to bring it back. */
@@ -87,7 +91,12 @@ export async function backupsOffer() {
     ok: 'Bring it back',
     cancel: 'Start fresh'
   });
-  if (ok) await restore(b);
+  if (ok && (await restore(b)) && document.getElementById('startOv')) {
+    /* the start screen was opened with no song to go back to: now there is one, so it offers it (and Blank
+       Song is not the button a key press would take) */
+    document.getElementById('startOv').remove();
+    startOpen(true);
+  }
   backupsResume();
 }
 /* backing up again, from the song open now */

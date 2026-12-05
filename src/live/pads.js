@@ -5,8 +5,10 @@ import { $, toast } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { MIDI } from '../services/midi.js';
 import { LV, MUG } from './state.js';
+import { lvRestCC, lvSendCC } from './moves.js';
+import { AU } from '../services/synth.js';
 import { tracksFor } from '../core/tracks.js';
-import { lvIsFlash, lvSend, lvTracksFor } from './themes.js';
+import { lvIsFlash, lvTracksFor } from './themes.js';
 import { liveBreak } from './breaks.js';
 import {
   liveAuto,
@@ -26,7 +28,9 @@ import {
 /* ---- hardware sends: the knobs ---- */
 export function sendKnob(i, val) {
   LV.knobs[i] = val;
-  lvTracksFor(LV.ktarget).forEach(t => lvSend([0xb0 | (S.tracks[t].ch - 1), 80 + i, val]));
+  /* like every Live CC: not with Send CCs off, not to a track you are playing or the device lacks */
+  const now = AU.ctx ? AU.ctx.currentTime : 0;
+  lvTracksFor(LV.ktarget).forEach(t => lvSendCC(t, 80 + i, val, now));
   knobUI(i, val);
 }
 /**
@@ -48,7 +52,13 @@ export function knobUI(i, val) {
   if (t) t.textContent = away ? val + (val > r ? ' ▲' : ' ▼') : 'rest ' + r;
 }
 export function knobsRest() {
-  for (let i = 0; i < 4; i++) sendKnob(i, LV.rest[i]);
+  /* each track to its own rest (its mixer settings can differ from the knob's) */
+  const now = AU.ctx ? AU.ctx.currentTime : 0;
+  for (let i = 0; i < 4; i++) {
+    LV.knobs[i] = LV.rest[i];
+    lvTracksFor(LV.ktarget).forEach(t => lvSendCC(t, 80 + i, lvRestCC(t, 80 + i), now));
+    knobUI(i, LV.rest[i]);
+  }
 }
 /* ---- pads ---- */
 export function livePadDown(i) {

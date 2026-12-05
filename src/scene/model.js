@@ -159,9 +159,16 @@ export function clearClip(t, k) {
 export function pasteClip(t, k, c) {
   const p = c && S.patterns[c.pat];
   if (!p || p.type !== S.tracks[t].type) return false;
-  edit(q => (q.clips[t][k] = { ...c }));
+  const { toneData, ...cl } = c;
+  edit(q => {
+    q.clips[t][k] = { ...cl };
+    /* the tone comes with the copy: its source may have been cleared (and its tone let go) since */
+    if (cl.tone && toneData && !q.tones[cl.tone]) q.tones[cl.tone] = JSON.parse(JSON.stringify(toneData));
+  });
   return true;
 }
+/** A clip to keep on the clipboard: with its tone, so it pastes whole even once the source is gone. */
+export const copyOf = c => ({ ...c, toneData: toneOf(c) ? JSON.parse(JSON.stringify(toneOf(c))) : null });
 /** Move or swap clip a and clip b of track t, and the scenes with them. */
 export function swapClips(t, a, b) {
   if (a === b) return;

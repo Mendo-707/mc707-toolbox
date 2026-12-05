@@ -7,10 +7,14 @@ import { S } from '../core/state.js';
 import { facById } from '../library/index.js';
 import { lvProg } from '../library/pools.js';
 import { LV } from './state.js';
-import { tracksFor } from '../core/tracks.js';
+import { tracksFor, tracksOf } from '../core/tracks.js';
 
-/* which tone tracks to ask first: chords, then bass, pad, pluck, lead */
-const ORDER = [4, 3, 5, 7, 6];
+/* which tone tracks to ask first: chords, then bass, pad, pluck, lead (by role, wherever they are), then
+   any other tone track */
+const ORDER = () => {
+  const o = [4, 3, 5, 7, 6].flatMap(tracksOf).filter(t => S.tracks[t] && S.tracks[t].type === 'tone');
+  return [...o, ...[0, 1, 2, 3, 4, 5, 6, 7].filter(t => !o.includes(t) && S.tracks[t] && S.tracks[t].type === 'tone')];
+};
 const live = t => LV.voices[t].filter(v => v.env.v1 > 0).pop() || null;
 
 /**
@@ -18,14 +22,14 @@ const live = t => LV.voices[t].filter(v => v.env.v1 > 0).pop() || null;
  * track `skip`), or else from the scene's own parts. Null when neither follows one.
  */
 export function lvCurProg(skip) {
-  for (const t of ORDER) {
+  for (const t of ORDER()) {
     if (t === skip) continue;
     const v = live(t),
       p = v && lvProg(v.f);
     if (p) return { prog: p, bars: v.f.bars };
   }
   const sc = LV.scenes[LV.cur];
-  for (const t of ORDER) {
+  for (const t of ORDER()) {
     const c = sc && sc.cells[t],
       f = c && facById(c.id),
       p = f && lvProg(f);
@@ -59,7 +63,7 @@ export function lvFitIds(t, ids, skipId, free) {
 export function lvAnchorStart(t, f, tick) {
   const p = lvProg(f);
   if (!p || S.tracks[t].type !== 'tone') return tick;
-  for (let u = 3; u < 8; u++) {
+  for (let u = 0; u < 8; u++) {
     if (u === t || S.tracks[u].type !== 'tone') continue;
     const v = live(u);
     if (v && v.start <= tick && lvProg(v.f) === p && v.f.bars === f.bars) return v.start;

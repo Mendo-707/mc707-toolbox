@@ -5,7 +5,7 @@
 import { $, toast } from '../core/dom.js';
 import { S, pushUndo, scheduleSave } from '../core/state.js';
 import { renderArr } from './arrangement.js';
-import { carve, ensureBars, loopLen, qBar, songEnd, wrapOff } from '../core/song-model.js';
+import { carve, cloneClip, ensureBars, loopLen, qBar, songEnd, wrapOff } from '../core/song-model.js';
 import { renderEditor } from './editor.js';
 import { cmMarks } from '../services/clip-switch.js';
 import { showMenu } from '../ui/menu.js';
@@ -22,7 +22,7 @@ function piecesIn(a, b) {
       e0 = Math.min(c.start + c.len, b);
     if (e0 - s0 < 1e-9) continue;
     const pc = {
-      ...c,
+      ...cloneClip(c),
       id: undefined,
       start: qBar(s0 - a),
       len: qBar(e0 - s0),
@@ -53,13 +53,22 @@ function shiftAfter(at, d) {
   });
 }
 function placeRange(r, at) {
-  r.pieces.forEach(p => S.clips.push({ ...p, id: 'c' + S.nextId++, start: qBar(at + p.start) }));
+  /* a clip whose pattern is not in this song (copied from another), or of the other kind for its track now,
+     stays out */
+  r.pieces.forEach(p => {
+    const pat = S.patterns[p.pat];
+    if (!pat || !S.tracks[p.t] || pat.type !== S.tracks[p.t].type) return;
+    S.clips.push({ ...cloneClip(p), id: 'c' + S.nextId++, start: qBar(at + p.start) });
+  });
+  /* markers sit on whole bars (a range can start part way into one) */
   r.marks.forEach(m => {
-    if (!S.markers.some(x => x.bar === at + m.bar)) S.markers.push({ ...m, bar: at + m.bar });
+    const bar = Math.round(at + m.bar);
+    if (!S.markers.some(x => x.bar === bar)) S.markers.push({ ...m, bar });
   });
   (r.cm || []).forEach(m => {
-    const ms = cmMarks();
-    if (!ms.some(x => x.t === m.t && x.bar === at + m.bar)) ms.push({ ...m, bar: at + m.bar });
+    const ms = cmMarks(),
+      bar = Math.round(at + m.bar);
+    if (!ms.some(x => x.t === m.t && x.bar === bar)) ms.push({ ...m, bar });
   });
   cmMarks().sort((a, b) => a.bar - b.bar || a.t - b.t);
   S.markers.sort((a, b) => a.bar - b.bar);
@@ -152,7 +161,12 @@ export function rangeMenuItems(at) {
 export function initStructure() {
   $('#bStruct').addEventListener('click', e => {
     e.stopPropagation();
-    const r = e.currentTarget.getBoundingClientRect();
+    /* the button hidden (from the menu bar): under the Song menu instead of the window's corner */
+    let r = e.currentTarget.getBoundingClientRect();
+    if (!r.width) {
+      const m = document.querySelector('#menubar .mb.open') || document.querySelector('#menubar');
+      r = m ? m.getBoundingClientRect() : { left: 40, bottom: 40 };
+    }
     showMenu(r.left, r.bottom + 4, [
       { label: 'Drag on the ruler to choose a range, then use these.', disabled: true },
       '-',

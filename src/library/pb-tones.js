@@ -117,6 +117,9 @@ export function genBass(o, c, r) {
 
 /* the numerals with the voicing's extensions */
 function voiced(sym, v) {
+  /* a secondary chord (V7/iv): the voicing goes on the chord, the /iv stays as it is */
+  const sl = sym.indexOf('/');
+  if (sl > 0) return voiced(sym.slice(0, sl), v) + sym.slice(sl);
   const plain = sym.replace(/(maj7|m7|7|9|add9|6|sus2|sus4|5)$/, '');
   if (v === 'triad' || v === 'open') return plain;
   if (v === 'seventh') return /7|9/.test(sym) ? sym : plain.replace(/°$/, '°') + '7';

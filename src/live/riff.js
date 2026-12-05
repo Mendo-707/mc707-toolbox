@@ -362,7 +362,9 @@ function riffDone(tick, bars) {
   /* (LoopCompose, recording, puts the take on its track itself) */
   const lc = RIFF.lc;
   RIFF.lc = false;
-  if (RIFF.auto && !lc) put(t, f.id, tick);
+  /* from its start: a bar still to come (■ Stop part way through one) waits as a cue, so the take does not
+     play its end until then */
+  if (RIFF.auto && !lc) riffPin(t, f.id, tick);
   took(f, tick);
   changed();
 }
@@ -389,8 +391,12 @@ function put(t, id, tick) {
   }
   LV.ver++;
 }
-/** A take on its track now, pinned (LoopCompose), or (id null) the set's own part back. */
-export const riffPin = (t, id, tick) => put(t, id, tick);
+/** A take on its track now, pinned (LoopCompose), or (id null) the set's own part back. A tick still to come
+ * waits as a cue (the take starts from its beginning there, not from its end now). */
+export const riffPin = (t, id, tick) =>
+  id && tick > TR.tick && lvOn()
+    ? (RIFF.cued = RIFF.cued.filter(c => c.t !== t).concat({ t, id, tick }))
+    : put(t, id, tick);
 const nextBar = () => Math.ceil((TR.tick + 2) / 32) * 32;
 /** The take playing on track t now, if one is. */
 export const riffPlaying = t => {
@@ -417,11 +423,18 @@ export function riffKeep(id) {
     sc = LV.scenes[LV.cur];
   if (!f || !sc) return;
   const kept = sc.cells[f.track] && sc.cells[f.track].id === id;
+  /* the scene's own part, kept with the scene while a take stands in for it, so ★ off brings it back */
+  const was = sc.was || (sc.was = {});
   if (kept) {
-    const back = RIFF.was[f.track];
-    if (back) sc.cells[f.track] = { id: back, pool: f.pool };
+    const back = was[f.track];
+    if (back) sc.cells[f.track] = back;
     else delete sc.cells[f.track];
-  } else sc.cells[f.track] = { id, pool: f.pool };
+    delete was[f.track];
+    if (!Object.keys(was).length) delete sc.was;
+  } else {
+    if (!(f.track in was)) was[f.track] = sc.cells[f.track] ? { ...sc.cells[f.track] } : null;
+    sc.cells[f.track] = { id, pool: f.pool };
+  }
   lvSaveScenes();
   toast(kept ? 'The scene plays its own part again' : `This scene keeps ${f.name} on ${S.tracks[f.track].name}`);
   changed();
@@ -445,8 +458,10 @@ export const riffKept = id => {
 };
 /** ✕: delete a take (not one a scene keeps). */
 export function riffDelete(id) {
-  if (usedIds().has(id)) return void toast('A scene keeps this take: un-keep it (★) first');
   const f = FACMAP.get(id);
+  /* a pinned (playing) take: ■ Back first; one a scene keeps: un-keep it first */
+  if (f && LV.pin && LV.pin[f.track] === id) return void toast('This take is pinned and playing: press ■ Back first');
+  if (usedIds().has(id)) return void toast('A scene keeps this take: un-keep it (★) first');
   if (f && riffPlaying(f.track) === id) riffBack(f.track);
   RIFF.cued = RIFF.cued.filter(c => c.id !== id);
   kept = kept.filter(g => g.id !== id);

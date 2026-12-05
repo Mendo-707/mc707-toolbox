@@ -2,6 +2,8 @@
 // MC-707.
 //
 // Owns: AU (the audio context).
+import { slotOf } from '../core/tracks.js';
+
 /* ---------- audio preview synth ---------- */
 export const AU = {};
 /** Create the AudioContext (AU.ctx) if needed. Browsers only allow this after a click or key. */
@@ -135,7 +137,8 @@ const TONE_P = {
 };
 /** Play a preview note on tone track ti. t = AU.ctx time, dur in seconds, vel 1-127. */
 export function voice(ti, pitch, t, dur, vel) {
-  const p = TONE_P[ti] || TONE_P[6];
+  /* by the track's role (a bass on any track sounds like a bass), not its number */
+  const p = TONE_P[slotOf(ti)] || TONE_P[6];
   const f = 440 * Math.pow(2, (pitch - 69) / 12);
   const a = vel / 127;
   const end = t + Math.max(dur, 0.06);

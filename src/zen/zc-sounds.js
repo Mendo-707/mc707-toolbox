@@ -379,13 +379,21 @@ export async function libraryImport(text) {
       tags: Array.isArray(e.tags) ? e.tags : [],
       src: e.src,
       at: e.at,
-      folder: typeof e.folder === 'string' ? e.folder : ''
+      folder: typeof e.folder === 'string' ? e.folder : '',
+      /* your own sounds: the same sound kept under another name or folder is its own entry */
+      mine: !e.src || e.src === 'mine'
     });
+    const n = (o.ratings && o.ratings[e.id]) || ((o.favs || []).includes(e.id) ? 3 : 0);
     if (r) {
       added++;
-      const n = (o.ratings && o.ratings[e.id]) || ((o.favs || []).includes(e.id) ? 3 : 0);
       if (n) setRating(r.id, n);
-    } else same++;
+    } else {
+      same++;
+      /* already here (a starter or factory sound, say): its stars come over if it has none yet */
+      const h = hashOf(s.kind, diffOf(s)),
+        have = ZS.list.find(x => x.h === h);
+      if (n && have && !ratingOf(have.id)) setRating(have.id, n);
+    }
   }
   saveFavs();
   return { added, same };

@@ -299,6 +299,8 @@ function buildComposed(st) {
         turn: k
       })
     );
+  /* (saved with the scenes you change, so they find their parts again after a new key or mood) */
+  LV.cmpTag = tag;
   /* the sets before the last one are gone from the library (the last one may still be blending out) */
   CMP.tags = [...(CMP.tags || []).filter(x => x !== tag).slice(-1), tag];
   for (const id of [...FACMAP.keys()])

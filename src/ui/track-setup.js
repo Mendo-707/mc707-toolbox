@@ -16,6 +16,7 @@ import { renderAll } from './controls.js';
 import { stopAll } from '../services/transport.js';
 import { liveBuild } from '../live/set-builder.js';
 import { liveRender } from '../live/panels.js';
+import { lvClearCustom } from '../live/scene-editor.js';
 
 const DEF_NAMES = ['Drums 1', 'Drums 2', 'Drums 3', 'Bass', 'Chords', 'Pad', 'Lead', 'Pluck'];
 const SHORT = {
@@ -102,6 +103,8 @@ export async function applyRoles(roles) {
     m.types = m.types.map(ty => (drum ? (ty === 'fx' ? ty : 'drums') : ty === 'drums' ? kind : ty));
     if (roles[t] !== old[t] && m.n === 1) m.types[0] = drum ? 'drums' : kind;
   });
+  /* Live's own scenes were made for the old tracks (drum lanes on a tone track would play nothing) */
+  lvClearCustom();
   liveBuild();
   renderAll();
   liveRender();
@@ -145,6 +148,7 @@ export function reorderTracks(perm) {
       );
     if (S.scn.done) ['c', 'p'].forEach(w => S.scn.done[w] && (S.scn.done[w] = mv(S.scn.done[w])));
   }
+  lvClearCustom();
   liveBuild();
   renderAll();
   liveRender();
@@ -174,11 +178,14 @@ export function trackSetupOpen() {
       onpointerdown: e => {
         if (e.target.id === 'tsOv') ov.remove();
       },
+      tabindex: -1,
       onkeydown: e => e.key === 'Escape' && ov.remove()
     });
     document.body.append(ov);
   }
   render(ov);
+  /* focus inside it, so Escape reaches it */
+  ov.focus({ preventScroll: true });
 }
 function render(ov) {
   ov.textContent = '';
@@ -186,10 +193,9 @@ function render(ov) {
     shown = DEVS[DEV].tracks,
     nD = shown.filter(t => roleInfo(roles[t], t)[2] === 'drum').length;
   const set = async r => {
-    if (await applyRoles(r)) {
-      toast('Track setup changed');
-      render(ov);
-    }
+    if (await applyRoles(r)) toast('Track setup changed');
+    /* (cancelled: the lists show the roles as they still are) */
+    render(ov);
   };
   const rows = shown.map(t => {
     const sel = el('select', {
@@ -266,7 +272,8 @@ function render(ov) {
       el(
         'div',
         { class: 'tsPresets' },
-        ...PRESETS.map(([lab, r]) =>
+        /* the 8-track layouts move tracks the MC-101 does not have: none there */
+        ...(DEVS[DEV].tracks.length === 8 ? PRESETS : []).map(([lab, r]) =>
           el(
             'button',
             {

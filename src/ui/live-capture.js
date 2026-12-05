@@ -2,6 +2,7 @@
 // changes.
 //
 // Reads: S, LV, TR, bw.
+import { slotOf } from '../core/tracks.js';
 import { $, toast } from '../core/dom.js';
 import { devOn } from '../core/device.js';
 import { S, addPattern, pushUndo, scheduleSave } from '../core/state.js';
@@ -76,7 +77,7 @@ export async function liveCapture() {
     S.scale = st.scale || 'minor';
     S.tracks.forEach((t, i) => {
       t.name = trackLabel(st, i);
-      t.vol = LEVELS[i];
+      t.vol = LEVELS[slotOf(i)];
       t.mute = false;
       t.solo = false;
     });

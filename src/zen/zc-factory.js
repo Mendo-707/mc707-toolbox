@@ -299,7 +299,9 @@ export const KIT_REC = 0xd00,
   KIT_KEYS = 88;
 const KEY0 = 0xa0,
   KEY_SIZE = 20;
+/* 16 printable bytes at o (past the end of the file is not printable) */
 const printable = (b, o) => {
+  if (o < 0 || o + 16 > b.length) return false;
   for (let i = 0; i < 16; i++) if (b[o + i] < 32 || b[o + i] > 126) return false;
   return true;
 };
@@ -395,7 +397,12 @@ export function fwDrumSet(b) {
   const more = [];
   for (let o = init + KIT_REC; o + INST_REC * 2 <= b.length && o < init + KIT_REC + 0x8000; o += 4) {
     if (nameAt(b, o) !== 'Off' || o === at || !printable(b, o + INST_REC)) continue;
-    for (let p = o + INST_REC; printable(b, p) && nameAt(b, p) !== 'INIT INST'; p += INST_REC) more.push(p);
+    for (
+      let p = o + INST_REC;
+      p + INST_REC <= b.length && printable(b, p) && nameAt(b, p) !== 'INIT INST';
+      p += INST_REC
+    )
+      more.push(p);
     break;
   }
   const table = new Uint8Array((count + more.length) * INST_REC);

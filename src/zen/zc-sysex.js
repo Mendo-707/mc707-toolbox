@@ -221,14 +221,24 @@ function onIn(e) {
   /* the tone and kit areas answer with the masked form; the plain form is accepted too. A loose read
      (the clip notes, zc-seq.js, as Ada Locriana's tools read them) takes the first reply whatever its
      address, and keeps the address it came with */
-  const want = replyBytes(w.l + w.buf.length),
-    plain = addrBytes(w.l + w.buf.length);
-  if (!a.every((b, i) => b === want[i]) && !a.every((b, i) => b === plain[i])) {
+  /* (a loose read that took its first reply from another address: the next packets carry on from that one) */
+  const bases = w.fromL ? w.fromL : [w.l],
+    fits = bases.some(L => {
+      const want = replyBytes(L + w.buf.length),
+        plain = addrBytes(L + w.buf.length);
+      return a.every((b, i) => b === want[i]) || a.every((b, i) => b === plain[i]);
+    });
+  if (!fits) {
     if (!(w.loose && !w.buf.length)) {
       w.stray++;
       return;
     }
     w.from = a;
+    /* the address it came from, read both ways (plain 7-bit, or the masked linear form) */
+    w.fromL = [
+      ((a[0] << 21) | (a[1] << 14) | (a[2] << 7) | a[3]) >>> 0,
+      ((a[0] << 24) | (a[1] << 16) | (a[2] << 8) | a[3]) >>> 0
+    ];
   }
   /* a loose read takes a reply shorter than asked for (the clip step settings are 3 bytes; some steps
      answer for half their slots): once the packets stop coming, it is done */

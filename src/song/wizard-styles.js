@@ -3,7 +3,7 @@
 // Reads: WIZ, FAC, DEV.
 import { NOTE_NAMES } from '../core/theory.js';
 import { FAC } from '../library/factory.js';
-import { DEV, oneKit } from '../core/device.js';
+import { DEV, devOn, oneKit } from '../core/device.js';
 import { facById } from '../library/index.js';
 import { SHORT } from './library-panel.js';
 import { hashStr, mulberry } from '../core/random.js';
@@ -11,7 +11,7 @@ import { DNB_KINDS, HH_KINDS, KIND_TIPS, STRUCT, STYLES } from '../library/style
 import { WIZ } from './wizard-ui.js';
 import { lvFlavor, lvPool, lvProg } from '../library/pools.js';
 import { moodFilter } from '../library/mood.js';
-import { kitTrack, poolOf, slotOf, trackOf, tracksFor, tracksOf } from '../core/tracks.js';
+import { buildTrack, kitTrack, poolOf, slotOf, trackOf, tracksFor, tracksOf } from '../core/tracks.js';
 
 export const kindsOf = fam => (fam === 'dnb' || fam === 'edm' ? DNB_KINDS : HH_KINDS);
 STRUCT.edm = STRUCT.dnb;
@@ -921,7 +921,8 @@ export function wizPlan(w) {
       }
       tracksFor([1, 2]).forEach(t => delete cells[t]);
     }
-    if (DEV === '101') tracksFor([5, 7]).forEach(t => delete cells[t]);
+    /* the tracks the MC-101 does not have play nothing (whatever their roles) */
+    if (DEV === '101') [0, 1, 2, 3, 4, 5, 6, 7].filter(t => !devOn(t)).forEach(t => delete cells[t]);
     const c4 = cells[trackOf(4)],
       fch = c4 && c4.id && facById(c4.id),
       prog = lvProg(fch);
@@ -971,7 +972,13 @@ export function wizPlan(w) {
       .sort((a, b) => a - b)
       .forEach(bar => sec.fills.push({ bar, id: picks.fill[fillN++ % picks.fill.length] }));
   });
-  if (w.fills && w.complexity >= 2 && (DEV === '101' || w.layers[2] !== false) && picks.build && picks.build.length) {
+  if (
+    w.fills &&
+    w.complexity >= 2 &&
+    (DEV === '101' || w.layers[buildTrack()] !== false) &&
+    picks.build &&
+    picks.build.length
+  ) {
     let bn = 0;
     sections.forEach((sec, i) => {
       const next = sections[i + 1];

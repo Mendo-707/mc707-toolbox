@@ -7,7 +7,7 @@ import { devNm } from '../core/device.js';
 import { ED, S, pushUndo } from '../core/state.js';
 import { scheduleUI } from './arrangement.js';
 import { curPat, touch } from '../core/song-model.js';
-import { drawEditor } from './editor.js';
+import { renderEditor } from './editor.js';
 import { TR, startPat } from '../services/transport.js';
 import { cmFix } from '../services/clip-switch.js';
 import { cmLabel } from '../clips/clip-map.js';
@@ -84,7 +84,10 @@ export function clipOptionsEl(c, p, isDrum) {
         scheduleUI();
       }
     });
-    for (let v = -12; v <= 12; v++)
+    /* ±12, and the clip's own value when it is further (clips go to ±48) */
+    const vals = [...Array(25)].map((_, i) => i - 12);
+    if (c.tr && !vals.includes(c.tr)) (vals.push(c.tr), vals.sort((x, y) => x - y));
+    for (const v of vals)
       ts.append(el('option', { value: v, selected: (c.tr || 0) === v }, (v > 0 ? '+' : '') + v + ' semitones'));
     panel.append(row('Transpose (this clip only)', ts));
   }
@@ -194,7 +197,8 @@ export function edOp(fn) {
   pushUndo();
   fn(p);
   touch(p);
-  drawEditor();
+  /* the whole editor: a change of length or of the pitches used changes its rows and its header */
+  renderEditor();
 }
 export function fillRow(p, id, every) {
   const N = p.bars * 16;

@@ -91,13 +91,15 @@ export async function refreshClip(t) {
 }
 /* a wait that never holds the mixer for long: the writes go out regardless */
 const flushed = () => Promise.race([zxFlush(), pause(8000)]);
-async function sendMfx(jobs, r) {
+async function sendMfx(jobs, r, check = true) {
   for (const j of jobs) await sendSound(mfxSound(j.kind, r), j.base, HEAD);
   await flushed();
   await pause(MFX_RESET_MS);
   for (const j of jobs) sendSound(mfxSound(j.kind, r), j.base, new Set(MFX_PARAMS));
   await flushed();
-  /* one checked: read back, and the settings sent again if the reset came late */
+  /* one checked: read back, and the settings sent again if the reset came late (not the project area's
+     total effect: small reads there go unanswered, and would only wait) */
+  if (!check) return;
   const j = jobs[jobs.length - 1],
     copy = mfxSound(j.kind, r);
   const back = await Promise.race([readSound(copy, j.base, new Set(MFX_PARAMS)), pause(6000).then(() => null)]);
@@ -163,7 +165,8 @@ export async function readMaster() {
   FXN.master = {
     rev: rev ? { sw: rev[0], type: rev[1], level: rev[2] } : null,
     cho: cho ? { sw: cho[0], type: cho[1], level: cho[2], send: cho[3] } : null,
-    mfx: mfx ? { type: mfx[0], sw: mfx[1], id: mfx[1] ? 't' + mfx[0] : 'off' } : null,
+    /* (type 0 is Thru: off, whatever the switch) */
+    mfx: mfx ? { type: mfx[0], sw: mfx[1], id: mfx[1] && mfx[0] ? 't' + mfx[0] : 'off' } : null,
     comp: comp ? comp[0] : null,
     eq: eq ? eq[0] : null
   };
@@ -203,7 +206,7 @@ export async function setMaster(what, v) {
   } else if (what === 'mfx') {
     const r = resolve(v);
     m.mfx = { type: r.type, sw: r.sw, id: v, label: labelOf(v) };
-    await sendMfx([{ kind: 'tone', base: PRJ.mfx[0] - MFX_AT }], r);
+    await sendMfx([{ kind: 'tone', base: PRJ.mfx[0] - MFX_AT }], r, false);
   }
   await zxFlush();
   return true;

@@ -6,7 +6,7 @@ import { riffKey } from './riff.js';
 import { S } from '../core/state.js';
 import { lvUserNote } from './moves.js';
 import { $, clamp, el, toast } from '../core/dom.js';
-import { DEV, DEVS } from '../core/device.js';
+import { DEV, DEVS, devOn } from '../core/device.js';
 import { MIDI, sentRecently } from '../services/midi.js';
 import { LV, LV_DRUM_NOTES, LV_KBD_OFF, lvKbdNotes, lvLayoutNotes, noteLbl, saveLive } from './state.js';
 import { liveToggle } from './engine.js';
@@ -263,7 +263,7 @@ export function liveMidi(ev) {
 function lvPlayedHere(ch, n, on, v) {
   if (!LV.perfOn || !ch) return;
   if (on && sentRecently(ch, n, v)) return;
-  const t = S.tracks.findIndex(tr => tr.ch === ch);
+  const t = S.tracks.findIndex((tr, i) => tr.ch === ch && devOn(i));
   if (t < 0) return;
   lvUserNote(t, on, ch + ':' + n);
   riffKey(t, n, v, on);

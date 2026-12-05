@@ -95,6 +95,14 @@ export function liveVaryStep(tick, rel) {
     LV.ver++;
   }
 }
+/** Pending mute cues lose these tracks (a newer mute or unmute of them wins); other tracks stay cued. */
+export function lvUncueMutes(tracks) {
+  LV.cues = LV.cues.filter(c => {
+    if (c.type !== 'mute' || !c.tracks.some(t => tracks.includes(t))) return true;
+    c.tracks = c.tracks.filter(t => !tracks.includes(t));
+    return c.tracks.length > 0;
+  });
+}
 export function lvSortCues() {
   LV.cues.sort((a, b) => a.tick - b.tick);
   /* a scene cued is chosen now: one that comes round again plays some parts another way (set-builder.js

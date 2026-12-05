@@ -10,7 +10,7 @@
 import { toast } from '../core/dom.js';
 import { HOST, S, scheduleSave } from '../core/state.js';
 import { mcFind } from '../core/device.js';
-import { MIDI, connectMidi } from '../services/midi.js';
+import { MIDI, connectMidi, refreshOuts } from '../services/midi.js';
 import { zxConnect } from '../zen/zc-sysex.js';
 import { syncControls } from './controls.js';
 import { setMidiIn } from './setup-wizard.js';
@@ -35,7 +35,12 @@ export const autoConnectOn = () => get(KEY) !== '0';
 export function autoConnectSet(on) {
   put(KEY, on ? '1' : '0');
   toast(on ? 'The app connects to the MC-707 by itself' : 'Connect to the MC-707 with the Connect button');
-  if (on) autoConnectAtLaunch(true);
+  if (!on) return;
+  /* turned on: a port you picked this session gives way, and an MC-707 already connected is taken now */
+  MIDI.picked = false;
+  MIDI.inNone = false;
+  if (MIDI.access) refreshOuts();
+  else autoConnectAtLaunch(true);
 }
 /* may MIDI be asked for without a prompt? (always in the desktop apps) */
 async function allowed(sysex) {

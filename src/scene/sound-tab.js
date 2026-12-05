@@ -6,7 +6,7 @@
 // Reads: S, SC, ZE.
 import { el } from '../core/dom.js';
 import { devNum } from '../core/device.js';
-import { ZE, zeLoad, zenClose, zenOpen } from '../zen/zc-editor.js';
+import { ZE, zeLoad, zeUndoPos, zenClose, zenOpen } from '../zen/zc-editor.js';
 import { diffOf } from '../zen/zc-sounds.js';
 import { soundFrom } from '../zen/zc-tone.js';
 import { SC, clipAt, setTone, toneOf } from './model.js';
@@ -35,11 +35,11 @@ function watchClose() {
  * (later), the change waits until the drawing is done.
  */
 export function keepSound(later = false) {
-  if (!open || !ZE.snd || ZE.undo.length <= open.undo) return;
+  if (!open || !ZE.snd || zeUndoPos() <= open.undo) return;
   const v = ZE.snd.v,
     { t, k } = open,
     tone = { name: String(v['CMN.NAME'] || v['KCMN.NAME'] || 'Tone').trim(), kind: ZE.snd.kind, d: diffOf(ZE.snd) };
-  open.undo = ZE.undo.length;
+  open.undo = zeUndoPos();
   if (later) setTimeout(() => setTone(t, k, tone));
   else setTone(t, k, tone);
 }
@@ -63,13 +63,18 @@ export function soundHost(t, k) {
   }
   closeSound(true);
   watchClose();
-  open = { key, t, k, undo: Infinity };
+  const me = (open = { key, t, k, undo: Infinity });
+  /* each step checks the tab is still this clip's: a redraw or another clip in the meantime wins (no editor
+     left in a detached box holding the keys, no tone loaded over the newer clip's) */
+  const still = () => open === me;
   requestAnimationFrame(async () => {
+    if (!still()) return;
     await zenOpen(t, k, host());
+    if (!still()) return;
     const tn = toneOf(clipAt(t, k)),
       snd = tn && soundFrom({ zencore: 1, kind: tn.kind, v: tn.d });
     if (snd) await zeLoad(snd, 'Loaded this clip’s tone');
-    if (open && open.key === key) open.undo = ZE.undo.length;
+    if (still()) open.undo = zeUndoPos();
   });
   return host();
 }

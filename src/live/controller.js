@@ -24,6 +24,7 @@ import {
   lvEffMute,
   lvOn,
   lvSortCues,
+  lvUncueMutes,
   lvVaryLabel
 } from './cues.js';
 import { livePadDown, livePadUp, sendKnob } from './pads.js';
@@ -175,7 +176,7 @@ function ctlMute(tracks, on) {
     LV.ver++;
     return;
   }
-  LV.cues = LV.cues.filter(c => !(c.type === 'mute' && c.tracks.some(t => tracks.includes(t))));
+  lvUncueMutes(tracks);
   LV.cues.push({ type: 'mute', tracks, on, tick: ctlWhen(LV.ctl.muteWhen) });
   lvSortCues();
   LV.ver++;
@@ -198,7 +199,7 @@ function ctlTranspose(k) {
 function ctlSnap(n) {
   const sc = SCALES[LV.mode === 'major' ? 'major' : 'minor'];
   for (let d = 0; d < 3; d++) {
-    if (sc.includes((((n - d - LV.key) % 12) + 12) % 12)) return n - d;
+    if (sc.includes((((n - d - LV.key) % 12) + 12) % 12)) return Math.max(0, n - d);
   }
   return n;
 }
@@ -379,7 +380,8 @@ function onCtlIn(ev) {
     hooks.recMidi(ev);
     return;
   }
-  if (typ === 0xb0 || on || off) {
+  /* learned controls work only in Live Mode (they move Live's knobs, scenes and mutes) */
+  if ((typ === 0xb0 || on || off) && document.body.dataset.mode === 'live') {
     const tg = CTL.idx[(typ === 0xb0 ? 'c' : 'n') + ch + ':' + n];
     if (tg) {
       ctlDo(tg, v, typ === 0xb0 ? v > 0 : on, typ === 0xb0 ? v === 0 : off);

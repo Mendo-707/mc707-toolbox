@@ -28,7 +28,15 @@ const LVSK = 'mc707-live-scenes2';
 export function lvSaveScenes() {
   LV.custom = true;
   try {
-    localStorage.setItem(LVSK, JSON.stringify({ style: LV.style, seed: LV.seed, scenes: LV.scenes }));
+    localStorage.setItem(
+      LVSK,
+      JSON.stringify({
+        style: LV.style,
+        seed: LV.seed,
+        tag: LV.flavor === 'composed' ? LV.cmpTag : undefined,
+        scenes: LV.scenes
+      })
+    );
   } catch (e) {}
   saveLive();
 }
@@ -36,6 +44,13 @@ export function lvLoadScenes() {
   try {
     const o = JSON.parse(localStorage.getItem(LVSK) || 'null');
     if (!o || o.style !== LV.style || o.seed !== LV.seed || !Array.isArray(o.scenes) || !o.scenes.length) return false;
+    /* a composed set's parts are named after its key and mood: scenes saved under another key or mood take
+       the same parts of the set written now */
+    const idOf = id =>
+      o.tag && LV.cmpTag && o.tag !== LV.cmpTag && typeof id === 'string' && id.startsWith(o.tag)
+        ? LV.cmpTag + id.slice(o.tag.length)
+        : id;
+    o.scenes.forEach(s => s && s.cells && Object.values(s.cells).forEach(c => c && (c.id = idOf(c.id))));
     const sc = o.scenes
       .filter(s => s && s.cells && s.bars > 0 && s.kind !== 'flash')
       .map(s => ({
@@ -45,7 +60,8 @@ export function lvLoadScenes() {
         e: clamp(+s.e || 5, 1, 10),
         fx: s.fx || undefined,
         rh: s.rh || undefined,
-        cells: Object.fromEntries(Object.entries(s.cells).filter(([t, c]) => c && facById(c.id)))
+        cells: Object.fromEntries(Object.entries(s.cells).filter(([t, c]) => c && facById(c.id))),
+        was: s.was && typeof s.was === 'object' ? s.was : undefined
       }));
     /* scenes whose patterns are gone (most of their parts lost) are not loaded: a fresh set is better than
        an empty one */
@@ -59,6 +75,31 @@ export function lvLoadScenes() {
     return false;
   }
 }
+/**
+ * The scenes were reordered: at(old index) gives each one's new index (-1 for a deleted one). The scene
+ * playing, the one being edited, cued scene changes and auto-pilot's plan follow their scenes.
+ */
+export function lvScenesMoved(at) {
+  if (LV.cur >= 0) {
+    const n = at(LV.cur);
+    LV.cur = n >= 0 ? n : Math.max(0, Math.min(LV.cur, LV.scenes.length - 1));
+  }
+  if (LV.edIdx >= 0) LV.edIdx = at(LV.edIdx);
+  LV.cues = (LV.cues || []).filter(c => {
+    if (c.type !== 'scene') return true;
+    c.idx = at(c.idx);
+    return c.idx >= 0;
+  });
+  if (LV.apPlan) {
+    LV.apPlan.list = LV.apPlan.list.map(x => ({ ...x, idx: at(x.idx) })).filter(x => x.idx >= 0);
+    if (!LV.apPlan.list.length) LV.apPlan = null;
+  }
+  LV.ver++;
+}
+/** Index maps for lvScenesMoved: two scenes swapped, one put in after i, scene i deleted. */
+export const lvSwapAt = (i, j) => k => (k === i ? j : k === j ? i : k);
+export const lvInsertAt = i => k => (k > i ? k + 1 : k);
+export const lvDeleteAt = i => k => (k === i ? -1 : k > i ? k - 1 : k);
 export function lvClearCustom() {
   LV.custom = false;
   try {
@@ -166,21 +207,33 @@ export function liveRenderSceneEd() {
         const v = e.target.value;
         if (!v) delete sc.cells[ti];
         else {
-          sc.cells[ti] = { id: v, pool: (c && c.pool) || pool };
-          if (c && c.play) sc.cells[ti].play = c.play;
+          /* a part of another kind (from its own group) switches the track to the MC-707 clip for that kind;
+             a part of the track's own kind keeps the clip the cell had chosen */
+          const ty = S.tracks[ti].type === 'tone' && !isF ? patType(facById(v)) : null,
+            own = patType({ pool }),
+            cross = ty && ty !== own && CT_POOL[ty];
+          const wasCross = c && c.pool && c.pool !== pool,
+            cell = cross
+              ? { id: v, pool: CT_POOL[ty], clip: clipFor(ti, ty) }
+              : { id: v, pool: wasCross ? pool : (c && c.pool) || pool };
+          if (!cross && !wasCross && c && c.clip != null) cell.clip = c.clip;
+          if (c && c.play) cell.play = c.play;
+          sc.cells[ti] = cell;
         }
         save();
         liveRenderSceneEd();
         if (lvOn() && LV.cur === i) {
-          if (v)
+          if (v) {
+            /* in step with the bar playing now (a part placed at the next bar would play its tail till then) */
             liveReplace(
               ti,
               v,
-              Math.ceil(TR.tick / 32) * 32,
+              Math.floor(TR.tick / 32) * 32,
               S.tracks[ti].type === 'tone' ? 16 : 0,
               S.tracks[ti].type === 'tone' ? 16 : 0
             );
-          else
+            lvCellClip(ti, sc.cells[ti], TR.nextTime);
+          } else
             LV.voices[ti].forEach(vv => {
               vv.env = mkEnv(1, 0, Math.ceil(TR.tick / 32) * 32, 16);
             });
@@ -278,9 +331,7 @@ export function liveRenderSceneEd() {
     const j = i + d;
     if (j < 0 || j >= LV.scenes.length) return;
     [LV.scenes[i], LV.scenes[j]] = [LV.scenes[j], LV.scenes[i]];
-    if (LV.cur === i) LV.cur = j;
-    else if (LV.cur === j) LV.cur = i;
-    LV.edIdx = j;
+    lvScenesMoved(lvSwapAt(i, j));
     save();
     liveRenderSceneEd();
   };
@@ -341,6 +392,7 @@ export function liveRenderSceneEd() {
               : 'Copy this scene next to it',
           onclick: () => {
             LV.scenes.splice(i + 1, 0, JSON.parse(JSON.stringify({ ...sc, name: (sc.name + ' copy').slice(0, 24) })));
+            lvScenesMoved(lvInsertAt(i));
             LV.edIdx = i + 1;
             save();
             liveRenderSceneEd();
@@ -355,9 +407,8 @@ export function liveRenderSceneEd() {
           disabled: LV.scenes.length <= 1,
           onclick: () => {
             LV.scenes.splice(i, 1);
-            if (LV.cur >= LV.scenes.length) LV.cur = LV.scenes.length - 1;
+            lvScenesMoved(lvDeleteAt(i));
             LV.edIdx = -1;
-            LV.cues = LV.cues.filter(c => c.type !== 'scene');
             save();
             liveRenderSceneEd();
           }

@@ -3,7 +3,8 @@
 //
 // Reads: S, MIDI.
 import { $, el, toast } from '../core/dom.js';
-import { S, scheduleSave } from '../core/state.js';
+import { S, pushUndo, scheduleSave } from '../core/state.js';
+import { devNum, devOn } from '../core/device.js';
 import { MIDI } from '../services/midi.js';
 import { MC_PARAMS } from '../core/mc707-params.js';
 import { sendCC } from '../services/mc-controls.js';
@@ -33,18 +34,20 @@ function renderMctl() {
       'div',
       { class: 'steps' },
       ...S.tracks.map((x, i) =>
-        el(
-          'button',
-          {
-            class: 'btn sm' + (i === MCT.t ? ' on' : ''),
-            title: x.name,
-            onclick: () => {
-              MCT.t = i;
-              renderMctl();
-            }
-          },
-          String(i + 1)
-        )
+        !devOn(i)
+          ? null
+          : el(
+              'button',
+              {
+                class: 'btn sm' + (i === MCT.t ? ' on' : ''),
+                title: x.name,
+                onclick: () => {
+                  MCT.t = i;
+                  renderMctl();
+                }
+              },
+              String(devNum(i))
+            )
       )
     ),
     el('button', { class: 'btn sm', onclick: closeMctl }, 'Close')
@@ -56,7 +59,7 @@ function renderMctl() {
       'p',
       { class: 'wlead' },
       'Track ' +
-        (MCT.t + 1) +
+        devNum(MCT.t) +
         ', ' +
         t.name +
         ', on MIDI channel ' +
@@ -76,8 +79,12 @@ function renderMctl() {
       max: 127,
       value: cur,
       'aria-label': m.name,
+      /* one undo step for a drag; the track looked up now (undo or another song replaces the objects) */
+      onpointerdown: () => pushUndo(),
+      onkeydown: e => /^(Arrow|Page|Home|End)/.test(e.key) && pushUndo(),
       oninput: e => {
-        const v = +e.target.value;
+        const v = +e.target.value,
+          t = S.tracks[MCT.t];
         t.cc = t.cc || {};
         t.cc[m.n] = v;
         out.textContent = String(v);
@@ -98,6 +105,8 @@ function renderMctl() {
           class: 'btn sm',
           title: 'Forget this value',
           onclick: () => {
+            const t = S.tracks[MCT.t];
+            if (t.cc && t.cc[m.n] != null) pushUndo();
             if (t.cc) {
               delete t.cc[m.n];
               if (!Object.keys(t.cc).length) delete t.cc;

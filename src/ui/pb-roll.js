@@ -29,7 +29,8 @@ export function toneRoll(opts) {
     info = el('span', { class: 'pbSelInfo' }),
     bar = small ? '' : el('div', { class: 'pbRollBar' }, info),
     wrap = el('div', { class: 'pbCvWrap' + (small ? ' small' : '') }, bar, el('div', { class: 'pbCvIn' }, cv, ph));
-  let notes = opts.notes,
+  /* a copy: edits change it in place, and only onEdit hands them back (so undo keeps the notes before) */
+  let notes = (opts.notes || []).map(n => ({ ...n })),
     ctx = opts.ctx,
     v = null,
     marquee = null;
@@ -37,10 +38,10 @@ export function toneRoll(opts) {
   const kw = small ? 0 : KW,
     top = small ? 0 : TOP,
     len = () => opts.bars * 16;
-  const edit = () => opts.onEdit(notes.slice().sort((a, b) => a.s - b.s || a.n - b.n));
+  const edit = () => opts.onEdit(notes.map(n => ({ ...n })).sort((a, b) => a.s - b.s || a.n - b.n));
 
   function draw(ns, c) {
-    if (ns) ((notes = ns), sel.clear());
+    if (ns) ((notes = ns.map(n => ({ ...n }))), sel.clear());
     if (c) ctx = c;
     const ps = notes.map(n => n.n),
       lo0 = ps.length ? Math.min(...ps) : 60,
@@ -198,16 +199,19 @@ export function toneRoll(opts) {
     hit.forEach(n => (n.v = val));
     if (hit.length) draw();
   }
-  function drag(e, move, up) {
+  /* select: a selection only (Shift-drag), which changes no notes and is not an edit */
+  function drag(e, move, up, select) {
     cv.setPointerCapture(e.pointerId);
     const end = () => {
       cv.removeEventListener('pointermove', move);
       cv.removeEventListener('pointerup', end);
+      cv.removeEventListener('pointercancel', end);
       if (up) up();
-      edit();
+      if (!select) edit();
     };
     cv.addEventListener('pointermove', move);
     cv.addEventListener('pointerup', end);
+    cv.addEventListener('pointercancel', end);
   }
   /* a note grabbed: its end resizes, the rest moves (the whole selection) */
   function grab(e, hit, x) {
@@ -229,7 +233,7 @@ export function toneRoll(opts) {
         if (resize) n.l = Math.max(0.5, Math.min(len() - n.s, l + ds));
         else {
           n.s = Math.max(0, Math.min(len() - n.l, s + ds));
-          n.n = ev.altKey ? nn + dp : snapKey(nn + dp, ctx.root, ctx.mode);
+          n.n = Math.max(0, Math.min(127, ev.altKey ? nn + dp : snapKey(nn + dp, ctx.root, ctx.mode)));
         }
       }
       draw();
@@ -255,7 +259,8 @@ export function toneRoll(opts) {
         }
         draw();
       },
-      () => ((marquee = null), draw())
+      () => ((marquee = null), draw()),
+      true
     );
   }
   function key(e) {
@@ -276,11 +281,17 @@ export function toneRoll(opts) {
       const d = k === 'ArrowUp' ? 1 : -1;
       list.forEach(
         n =>
-          (n.n = e.shiftKey
-            ? n.n + 12 * d
-            : snapKey(n.n + d, ctx.root, ctx.mode) === n.n
-              ? snapKey(n.n + 2 * d, ctx.root, ctx.mode)
-              : snapKey(n.n + d, ctx.root, ctx.mode))
+          (n.n = Math.max(
+            0,
+            Math.min(
+              127,
+              e.shiftKey
+                ? n.n + 12 * d
+                : snapKey(n.n + d, ctx.root, ctx.mode) === n.n
+                  ? snapKey(n.n + 2 * d, ctx.root, ctx.mode)
+                  : snapKey(n.n + d, ctx.root, ctx.mode)
+            )
+          ))
       );
     } else if (k === 'ArrowLeft' || k === 'ArrowRight') {
       const d = (k === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 4 : 1);
@@ -296,7 +307,8 @@ export function toneRoll(opts) {
     e.preventDefault();
     e.stopPropagation();
     draw();
-    if (k !== 'Escape' && !(e.ctrlKey && k.toLowerCase() === 'a')) edit();
+    /* (Escape and select-all, Ctrl or Cmd, change no notes) */
+    if (k !== 'Escape' && !((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'a')) edit();
   }
   return { wrap, draw, ph, cv };
 }

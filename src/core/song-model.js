@@ -94,7 +94,7 @@ export function carve(t, a, b, exceptId) {
       if (UI.sel === c.id) UI.sel = null;
     } else if (ca < a && cb > b) {
       S.clips.push({
-        ...c,
+        ...cloneClip(c),
         id: 'c' + S.nextId++,
         start: qBar(b),
         len: qBar(cb - b),
@@ -121,6 +121,8 @@ export function placeClip(t, start, pid, len) {
 }
 
 /** Round bars to the nearest 16th (one step). */
+/** A clip copied deep: its curves (ve, cc) are its own, so shaping one copy leaves the others alone. */
+export const cloneClip = c => JSON.parse(JSON.stringify(c));
 export const q16 = v => Math.round(v * 16) / 16;
 /** Round a clip position or length (in bars) to 1/256 bar: clips can start and end that finely. */
 export const qBar = v => Math.round(v * 256) / 256;

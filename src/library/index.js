@@ -60,8 +60,11 @@ export function shiftFor(f, target) {
   let sh = d > 6 ? d - 12 : d;
   const mn = Math.min(...f.notes.map(n => n.n)),
     mx = Math.max(...f.notes.map(n => n.n));
-  const floor = f.role === 'Bass' ? (/808/.test(f.name) ? 12 : 24) : 36;
-  if (mn + sh < floor) sh += 12;
+  /* basslines (by role, by pool, or acid lines) may sit low; nothing is lifted above where it was written,
+     so a pattern in its own key never moves up an octave */
+  const low = f.role === 'Bass' || f.role === 'Acid' || /bass|acid/i.test(f.pool || '') || f.slot === 'bass';
+  const floor = low ? (/808/.test(f.name) ? 12 : 24) : 36;
+  if (sh < 0 && mn + sh < Math.min(floor, mn)) sh += 12;
   if (mx + sh > 102) sh -= 12;
   return sh;
 }

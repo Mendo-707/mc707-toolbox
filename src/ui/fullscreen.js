@@ -91,12 +91,14 @@ export async function syncAwake() {
   }
   try {
     if (want && navigator.wakeLock) {
-      STAGE.lock = await navigator.wakeLock.request('screen');
-      STAGE.lock.addEventListener('release', () => {
-        STAGE.lock = null;
-        if (STAGE.held) {
-          STAGE.held = false;
-        }
+      const l = await navigator.wakeLock.request('screen');
+      /* not wanted any more by the time it came (playback stopped meanwhile): let it go at once */
+      if (!STAGE.held) return void l.release().catch(() => {});
+      if (STAGE.lock && STAGE.lock !== l) STAGE.lock.release().catch(() => {});
+      STAGE.lock = l;
+      l.addEventListener('release', () => {
+        if (STAGE.lock === l) STAGE.lock = null;
+        STAGE.held = false;
       });
     } else if (!want && STAGE.lock) {
       const l = STAGE.lock;
@@ -104,7 +106,9 @@ export async function syncAwake() {
       await l.release();
     }
   } catch (e) {
+    /* refused (not visible, not allowed): not held, so the next change asks again */
     STAGE.lock = null;
+    STAGE.held = false;
   }
 }
 document.addEventListener('visibilitychange', () => {

@@ -19,7 +19,7 @@ import {
   showGhost
 } from './arrangement.js';
 import { metaOf } from '../library/index.js';
-import { MAXBARS, carve, ensureBars, loopLen, placeClip, qBar, wrapOff } from '../core/song-model.js';
+import { MAXBARS, carve, cloneClip, ensureBars, loopLen, placeClip, qBar, wrapOff } from '../core/song-model.js';
 import { renderEditor } from './editor.js';
 import { AU } from '../services/synth.js';
 import { TR } from '../services/transport.js';
@@ -170,7 +170,8 @@ const tk = v => Math.round(v * 32) / 32,
 function rulerDown(e, rc) {
   const r = rc.getBoundingClientRect();
   const x0 = e.clientX;
-  const b0 = tk(clamp(snapFloor((e.clientX - r.left) / bw), 0, S.bars - 1));
+  /* (up to the last snap step of the song, not the start of its last bar) */
+  const b0 = tk(clamp(snapFloor((e.clientX - r.left) / bw), 0, S.bars - LSN()));
   const xr = e.clientX - r.left;
   const which = Math.abs(xr - S.loop.start * bw) <= 6 ? 's' : Math.abs(xr - S.loop.end * bw) <= 6 ? 'e' : null;
   if (which) {
@@ -184,17 +185,19 @@ function rulerDown(e, rc) {
     const up2 = () => {
       removeEventListener('pointermove', mv2);
       removeEventListener('pointerup', up2);
+      removeEventListener('pointercancel', up2);
       scheduleSave();
     };
     addEventListener('pointermove', mv2);
     addEventListener('pointerup', up2);
+    addEventListener('pointercancel', up2);
     return;
   }
   let moved = false;
   const mv = ev => {
     if (!moved && Math.abs(ev.clientX - x0) < 4) return;
     moved = true;
-    const b1 = tk(clamp(snapFloor((ev.clientX - r.left) / bw), 0, S.bars - 1));
+    const b1 = tk(clamp(snapFloor((ev.clientX - r.left) / bw), 0, S.bars - LSN()));
     S.loop.start = Math.min(b0, b1);
     S.loop.end = tk(Math.max(b0, b1) + LSN());
     S.loop.on = true;
@@ -203,6 +206,7 @@ function rulerDown(e, rc) {
   const up = () => {
     removeEventListener('pointermove', mv);
     removeEventListener('pointerup', up);
+    removeEventListener('pointercancel', up);
     if (!moved) {
       S.cursor = b0;
       if (TR.playing && TR.mode === 'song') {
@@ -216,6 +220,7 @@ function rulerDown(e, rc) {
   };
   addEventListener('pointermove', mv);
   addEventListener('pointerup', up);
+  addEventListener('pointercancel', up);
 }
 function clipDown(e, ce) {
   const c = getClip(ce.dataset.id);
@@ -287,6 +292,7 @@ function clipDown(e, ce) {
   const up = () => {
     removeEventListener('pointermove', mv);
     removeEventListener('pointerup', up);
+    removeEventListener('pointercancel', up);
     const d = CDRAG;
     CDRAG = null;
     hideGhost();
@@ -294,7 +300,7 @@ function clipDown(e, ce) {
     pushUndo();
     if (d.copy && d.mode === 'move') {
       carve(d.nt, d.ns, d.ns + d.nl);
-      const n = { ...d.c, id: 'c' + S.nextId++, t: d.nt, start: d.ns, len: d.nl };
+      const n = { ...cloneClip(d.c), id: 'c' + S.nextId++, t: d.nt, start: d.ns, len: d.nl };
       S.clips.push(n);
       ensureBars(d.ns + d.nl);
       UI.sel = n.id;
@@ -312,6 +318,7 @@ function clipDown(e, ce) {
   };
   addEventListener('pointermove', mv);
   addEventListener('pointerup', up);
+  addEventListener('pointercancel', up);
 }
 export function deleteClip() {
   const c = curClip();

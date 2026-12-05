@@ -235,8 +235,16 @@ export function popover(anchor, title, items, back, compact) {
     document.removeEventListener('keydown', key, true);
     if (ret && ret.isConnected && ret.focus) ret.focus();
   }
-  const away = e => !pop.contains(e.target) && done();
+  /* (a popover taken away some other way, by a redraw or another popover, lets go of the keys too) */
+  const gone = () => {
+    if (pop.isConnected) return false;
+    document.removeEventListener('pointerdown', away, true);
+    document.removeEventListener('keydown', key, true);
+    return true;
+  };
+  const away = e => !gone() && !pop.contains(e.target) && done();
   const key = e => {
+    if (gone()) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
@@ -289,10 +297,12 @@ export function xyPad(x, y, on) {
           const up = () => {
             pad.removeEventListener('pointermove', at);
             pad.removeEventListener('pointerup', up);
+            pad.removeEventListener('pointercancel', up);
             on(x, y, true);
           };
           pad.addEventListener('pointermove', at);
           pad.addEventListener('pointerup', up);
+          pad.addEventListener('pointercancel', up);
         }
       },
       el('span', { class: 'pbXYl t' }, 'Loud'),

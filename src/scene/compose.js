@@ -53,6 +53,8 @@ export function applyComposed(song, o) {
     nSounds = 0;
   const total = song.sections.reduce((a, s) => a + s.bars, 0);
   edit(q => {
+    /* a new song: nothing of it has been written to the MC-707 yet */
+    q.done = { c: {}, s: {}, p: {} };
     S.clips = [];
     S.patterns = {};
     S.markers = [];

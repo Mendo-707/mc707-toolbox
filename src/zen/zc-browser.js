@@ -17,7 +17,7 @@ import { askDlg } from '../ui/dialogs.js';
 import { starterMenu } from './zc-starters-more.js';
 import { categoryFor } from './zc-starters.js';
 import { ZC_CATEGORIES } from './zc-data.js';
-import { ZE, audition, zeLoad, zenClose } from './zc-editor.js';
+import { ZE, audition, zeLoad, zeUndoPos, zenClose } from './zc-editor.js';
 import { factoryItems } from './zc-factory-ui.js';
 import {
   CAT_GROUPS,
@@ -149,6 +149,8 @@ export async function browserOpen(save) {
 }
 export function browserClose() {
   if (B.grab) B.grab.stop = true;
+  /* (an open Save form does not come back open next time) */
+  B.edit = null;
   const ov = $('#zbOv');
   if (ov) ov.remove();
 }
@@ -173,8 +175,12 @@ async function play(e, x) {
   let up = false;
   const u = () => (up = true);
   addEventListener('pointerup', u);
+  addEventListener('pointercancel', u);
+  addEventListener('blur', u);
   if (B.cur !== e.id) await load(e);
   removeEventListener('pointerup', u);
+  removeEventListener('pointercancel', u);
+  removeEventListener('blur', u);
   if (!up) audition(e.type === 'bass' || /bass/i.test(catOf(e)) ? 36 : 60);
 }
 const chip = (label, on, fn, title) =>
@@ -968,7 +974,7 @@ function render() {
               B.edit = null;
               if (v) {
                 showSaved(await soundAdd(ZE.snd, { ...v, src: 'mine', mine: true }), v.name);
-                ZE.savedAt = ZE.undo.length;
+                ZE.savedAt = zeUndoPos();
               }
               render();
             }

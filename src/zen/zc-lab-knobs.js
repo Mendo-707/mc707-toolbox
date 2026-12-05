@@ -153,8 +153,9 @@ export const KNOBS = [
       ),
     set: (b, x, now = motionNow(b)) =>
       b.each(p => {
+        /* the pan depths too (an auto-pan is motion): they read on the same knob, so they scale with it */
         const l = p('LFO') + '.',
-          ks = LFO_KEYS.map(k => l + 'LFO' + k + '_DEPTH');
+          ks = [...LFO_KEYS.map(k => l + 'LFO' + k + '_DEPTH'), l + 'LFO1_PAN_DEPTH', l + 'LFO2_PAN_DEPTH'];
         const cur = Math.max(...ks.map(k => Math.abs(b.get(k))));
         if (cur < 1) {
           /* nothing moving yet: a slow sweep of the filter */

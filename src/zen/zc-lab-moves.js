@@ -481,8 +481,6 @@ OSC_GROUP[1].splice(6, 0, {
   tip: 'After adding a layer, set Works on to the new partial and change only that one.'
 });
 GROUPS.unshift(OSC_GROUP);
-
-GROUPS.unshift(OSC_GROUP);
 GROUPS.push(FX_GROUP);
 /** Every move. */
 export const ING = GROUPS.flatMap(([, ps]) => ps);

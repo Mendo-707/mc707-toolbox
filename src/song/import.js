@@ -12,6 +12,7 @@ import { cmMarks } from '../services/clip-switch.js';
 import { renderLibrary } from './library-panel.js';
 import { posBarNow } from './clip-ops.js';
 import { hooks } from '../core/hooks.js';
+import { devOn } from '../core/device.js';
 
 /* ---------- external patterns: new, blank, and MIDI import ---------- */
 const GMDRUM = {
@@ -356,7 +357,9 @@ function reviewImport(items, bad, skipped) {
               file: p.it.file
             });
             if (!place) return;
-            const pool = S.tracks.map((t, i) => i).filter(i => S.tracks[i].type === p.type);
+            const pool = S.tracks.map((t, i) => i).filter(i => S.tracks[i].type === p.type && devOn(i));
+            /* no track of that kind (8 tone or 8 drum tracks): the pattern stays in Project patterns */
+            if (!pool.length) return void (p.noTrack = true);
             let t = null;
             if (
               trk.value !== 'auto' &&
@@ -388,6 +391,8 @@ function reviewImport(items, bad, skipped) {
           }
           renderArr();
           renderEditor();
+          if (pick.some(p => p.noTrack))
+            toast('Some parts have no track of their kind here: they are in Project patterns');
           renderLibrary();
           hooks.syncControls();
           scheduleSave();

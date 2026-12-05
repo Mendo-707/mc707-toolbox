@@ -5,6 +5,7 @@
 // Reads: S, UI, ED, TR, REC, CMNOW, SH.
 // Calls up the layers through hooks (core/hooks.js).
 import { $, $$, clamp, el, toast } from '../core/dom.js';
+import { typeTracksText } from '../core/tracks.js';
 import { TRACK_COLORS, devBankB, devNm, devNum, devOn } from '../core/device.js';
 import { ED, S, UI, curClip, pushUndo, scheduleSave } from '../core/state.js';
 import { instFactory, metaOf } from '../library/index.js';
@@ -50,7 +51,7 @@ export function placeSrc(src, t, bar) {
   const meta = metaOf(src);
   if (!meta) return false;
   if (S.tracks[t].type !== meta.type) {
-    toast(meta.type === 'drum' ? 'Drum patterns go on tracks 1–3' : 'Tone patterns go on tracks 4–8');
+    toast((meta.type === 'drum' ? 'Drum' : 'Tone') + ' patterns go on ' + typeTracksText(meta.type));
     return false;
   }
   pushUndo();
@@ -481,7 +482,16 @@ export function barFromX(clientX) {
   const r = $('#rows').getBoundingClientRect();
   return snapFloor((clientX - r.left - HEAD) / bw);
 }
+/** The track under a screen Y: the nearest track row shown (rows hidden on the MC-101 are skipped). */
 export function rowFromY(clientY) {
+  let best = -1,
+    bd = Infinity;
+  document.querySelectorAll('#rows .trow:not(.devoff) .lane').forEach(l => {
+    const r = l.getBoundingClientRect(),
+      d = clientY < r.top ? r.top - clientY : clientY > r.bottom ? clientY - r.bottom : 0;
+    if (d < bd) ((bd = d), (best = +l.dataset.t));
+  });
+  if (best >= 0) return best;
   const r = $('#rows').getBoundingClientRect();
   return clamp(Math.floor((clientY - r.top) / ROWH), 0, 7);
 }
@@ -491,7 +501,13 @@ export function showGhost(row, bar, len, ok) {
   g.style.display = 'block';
   g.style.left = HEAD + bar * bw + 'px';
   g.style.width = len * bw - 2 + 'px';
-  g.style.top = row * ROWH + 4 + (row >= 3 ? 3 : 0) + 'px';
+  /* placed on the track's own row (where it is shown: the MC-101 hides some) */
+  const lane = document.querySelector('#rows .lane[data-t="' + row + '"]'),
+    rows = $('#rows');
+  g.style.top =
+    (lane && rows
+      ? lane.getBoundingClientRect().top - rows.getBoundingClientRect().top + 4
+      : row * ROWH + 4 + (row >= 3 ? 3 : 0)) + 'px';
   g.style.height = ROWH - 8 + 'px';
   g.classList.toggle('bad', !ok);
 }

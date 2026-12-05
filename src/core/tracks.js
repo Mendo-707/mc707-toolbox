@@ -8,6 +8,7 @@
 //
 // Reads: S.
 import { S } from './state.js';
+import { devNum, devOn } from './device.js';
 
 /** [role, label, type, slot, pattern pool] */
 export const ROLES = [
@@ -56,6 +57,22 @@ export function bySlot(m, first) {
 /** Every track doing any of these slots' jobs (in track order). */
 export const tracksFor = slots => [0, 1, 2, 3, 4, 5, 6, 7].filter(t => (slots || []).includes(slotOf(t)));
 /** The tone tracks. */
+/** The first track of this type ('drum' or 'tone') the device has (the default drum or tone track first), or -1. */
+export function firstTrackOf(type) {
+  const pref = type === 'drum' ? [0, 1, 2, 3, 4, 5, 6, 7] : [3, 4, 5, 6, 7, 0, 1, 2];
+  return pref.find(t => S.tracks[t] && S.tracks[t].type === type && devOn(t)) ?? -1;
+}
+/** "tracks 1–3" style words for where patterns of a type go, from the track setup and the device. */
+export function typeTracksText(type) {
+  const ns = [0, 1, 2, 3, 4, 5, 6, 7]
+    .filter(t => S.tracks[t] && S.tracks[t].type === type && devOn(t))
+    .map(t => devNum(t));
+  if (!ns.length) return 'no track here (Track Setup)';
+  const run = ns.every((n, i) => !i || n === ns[i - 1] + 1);
+  return (
+    (ns.length === 1 ? 'track ' : 'tracks ') + (run && ns.length > 2 ? ns[0] + '–' + ns[ns.length - 1] : ns.join(', '))
+  );
+}
 export const toneTracksAll = () => [0, 1, 2, 3, 4, 5, 6, 7].filter(t => S.tracks[t] && S.tracks[t].type === 'tone');
 /** The kit track (slot 0), or else the first drum track, or -1 when every track is a tone track. */
 export function kitTrack() {

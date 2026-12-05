@@ -173,18 +173,21 @@ function control(t, q, [ctlKey, label]) {
     out.textContent = valText(kind, ref, q.snd.v[ref]);
   };
   const title = (p[7] || label) + (multi ? '. Moves every playing partial by the same amount.' : '');
-  if (p[3] === 0 && p[4] === 1)
+  if (p[3] === 0 && p[4] === 1) {
+    /* a switch whose ticked state is 0 (Mono/Poly: 0 is MONO) */
+    const on = ref === 'CMN.MONO_POLY' ? 0 : 1;
     return el(
       'label',
       { class: 'syQ sw', title },
       el('span', {}, label),
       el('input', {
         type: 'checkbox',
-        checked: v === 1,
+        checked: v === on,
         disabled: !known,
-        onchange: e => apply(e.target.checked ? 1 : 0)
+        onchange: e => apply(e.target.checked ? on : 1 - on)
       })
     );
+  }
   if (ref === 'MFX.mfxType')
     return el('label', { class: 'syQ', title }, el('span', {}, label), el('b', {}, mfxNames()[v] || '–'));
   const paint = (inp, x) => inp.style.setProperty('--hi', ((x - p[3]) / (p[4] - p[3])) * 100 + '%');

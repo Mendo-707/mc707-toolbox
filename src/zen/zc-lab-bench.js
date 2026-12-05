@@ -261,7 +261,8 @@ function blendTo(ctx, t) {
   for (const [k, b] of Object.entries(kid.vals)) {
     const a = num(BENCH.parent, k),
       d = paramOf('tone', k);
-    out[k] = d && d[0][8] ? (t < 0.5 ? a : b) : Math.round(a + (b - a) * t);
+    /* named settings (a wave, a type) switch half way; numbers (units and ranges included) blend */
+    out[k] = d && d[0][8] && d[0][8].v ? (t < 0.5 ? a : b) : Math.round(a + (b - a) * t);
   }
   ctx.apply('mutate:' + BENCH.gen, out, 'Variation ' + (BENCH.pick + 1) + ' at ' + Math.round(t * 100) + '%');
 }
@@ -482,7 +483,10 @@ export function morphBox(ctx) {
         a = A[k],
         b = B[k];
       const step =
-        typeof a !== 'number' || typeof b !== 'number' || (d && d[0][8]) || (k.startsWith('MFX.') && !fxSame);
+        typeof a !== 'number' ||
+        typeof b !== 'number' ||
+        (d && d[0][8] && d[0][8].v) ||
+        (k.startsWith('MFX.') && !fxSame);
       out[k] = step ? (t < 0.5 ? a : b) : Math.round(a + (b - a) * t);
     }
     ctx.apply(tag, out, 'Morph ' + Math.round(t * 100) + '% to B');

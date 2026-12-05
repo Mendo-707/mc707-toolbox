@@ -8,7 +8,7 @@
 import { pumpOpen } from './pump.js';
 import { toast } from '../core/dom.js';
 import { ED, S, pushUndo, redo, undo } from '../core/state.js';
-import { devNum } from '../core/device.js';
+import { DEV, DEVS, devNum } from '../core/device.js';
 import { curPat, touch } from '../core/song-model.js';
 import { clipState } from '../core/scene-model.js';
 import { hooks } from '../core/hooks.js';
@@ -21,6 +21,7 @@ import {
   addRow,
   clearClip,
   clipAt,
+  copyOf,
   edit,
   freeClip,
   moveRow,
@@ -108,7 +109,7 @@ export function clipMenu(t, k, x, y, onEdit) {
       ? { label: 'Write it to the MC-707' + (st === 'written' ? ' again' : ''), action: () => writeOneClip(t, k) }
       : null,
     '-',
-    c ? { label: 'Copy', hint: 'Ctrl+C', action: () => (SC.copy = { ...c }) } : null,
+    c ? { label: 'Copy', hint: 'Ctrl+C', action: () => (SC.copy = copyOf(c)) } : null,
     SC.copy ? { label: 'Paste', hint: 'Ctrl+V', action: () => paste(t, k) } : null,
     c
       ? {
@@ -217,7 +218,7 @@ export function sceneKey(e, togglePlay, open) {
   if (SC.inDock) return editorKey(e, mod, k);
   if (!S.scn) return false;
   const c = clipAt(SC.t, SC.k);
-  if (mod && k === 'c' && c) return ((SC.copy = { ...c }), toast('Copied clip ' + (SC.k + 1)), true);
+  if (mod && k === 'c' && c) return ((SC.copy = copyOf(c)), toast('Copied clip ' + (SC.k + 1)), true);
   if (mod && k === 'v' && SC.copy) return (paste(SC.t, SC.k), true);
   if (e.key === 'Delete' || e.key === 'Backspace') return (clearClip(SC.t, SC.k), true);
   if (e.key === 'Enter') return (open(SC.t, SC.k), true);
@@ -231,7 +232,12 @@ export function sceneKey(e, togglePlay, open) {
   const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
   if (!mv) return false;
   e.preventDefault();
-  SC.t = Math.max(0, Math.min(7, SC.t + mv[0]));
+  /* across the tracks the device has (the MC-101 has four) */
+  if (mv[0]) {
+    const ts = DEVS[DEV].tracks,
+      i = Math.max(0, ts.indexOf(SC.t));
+    SC.t = ts[Math.max(0, Math.min(ts.length - 1, i + mv[0]))];
+  }
   SC.k = Math.max(0, Math.min(15, SC.k + mv[1]));
   SC.draw();
   return true;

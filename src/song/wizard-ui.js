@@ -126,11 +126,11 @@ function composePanel() {
   const bpm = el('input', {
     type: 'number',
     min: 40,
-    max: 300,
+    max: 240,
     value: WIZ.bpm,
     'aria-label': 'Tempo',
     style: 'width:64px',
-    onchange: e => (WIZ.bpm = Math.max(40, Math.min(300, +e.target.value || WIZ.bpm)))
+    onchange: e => (WIZ.bpm = Math.max(40, Math.min(240, +e.target.value || WIZ.bpm)))
   });
   const mins = el(
     'select',

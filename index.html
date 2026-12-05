@@ -14866,10 +14866,13 @@ html.os-darwin.native-menu #menubar .mproj {
           )
         )
           return;
+        var k = 'mc707-song-mode-v1';
+        /* the backup copy first, if there is room for it (storage full: no copy, the song is still cleared) */
         try {
-          var k = 'mc707-song-mode-v1',
-            v = localStorage.getItem(k);
+          var v = localStorage.getItem(k);
           if (v) localStorage.setItem(k + '.bak', v);
+        } catch (e) {}
+        try {
           localStorage.removeItem(k);
         } catch (e) {}
         location.reload();
@@ -15272,7 +15275,7 @@ html.os-darwin.native-menu #menubar .mproj {
       else if (v === true) e.setAttribute(k2, "");
       else if (v !== false && v != null) e.setAttribute(k2, v);
     }
-    for (const c of kids.flat()) if (c != null) e.append(c.nodeType ? c : document.createTextNode(c));
+    for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
     return e;
   };
   function toast(msg) {
@@ -15283,8 +15286,8 @@ html.os-darwin.native-menu #menubar .mproj {
     toast.t = setTimeout(() => t.classList.remove("show"), 2300);
   }
   var fmtDur = (bars3, bpm) => {
-    const sec = bars3 * 4 * 60 / bpm;
-    return Math.floor(sec / 60) + ":" + String(Math.round(sec % 60)).padStart(2, "0");
+    const sec = Math.round(bars3 * 4 * 60 / bpm);
+    return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
   };
 
   // src/core/pump.js
@@ -15612,6 +15615,16 @@ html.os-darwin.native-menu #menubar .mproj {
     return out2;
   }
   var tracksFor = (slots) => [0, 1, 2, 3, 4, 5, 6, 7].filter((t) => (slots || []).includes(slotOf(t)));
+  function firstTrackOf(type) {
+    const pref = type === "drum" ? [0, 1, 2, 3, 4, 5, 6, 7] : [3, 4, 5, 6, 7, 0, 1, 2];
+    return pref.find((t) => S.tracks[t] && S.tracks[t].type === type && devOn(t)) ?? -1;
+  }
+  function typeTracksText(type) {
+    const ns = [0, 1, 2, 3, 4, 5, 6, 7].filter((t) => S.tracks[t] && S.tracks[t].type === type && devOn(t)).map((t) => devNum(t));
+    if (!ns.length) return "no track here (Track Setup)";
+    const run2 = ns.every((n, i) => !i || n === ns[i - 1] + 1);
+    return (ns.length === 1 ? "track " : "tracks ") + (run2 && ns.length > 2 ? ns[0] + "–" + ns[ns.length - 1] : ns.join(", "));
+  }
   var toneTracksAll = () => [0, 1, 2, 3, 4, 5, 6, 7].filter((t) => S.tracks[t] && S.tracks[t].type === "tone");
   function kitTrack() {
     const k2 = trackOf(0);
@@ -15690,7 +15703,20 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   var UNDO = [];
   var REDO = [];
-  var snapState = () => JSON.stringify(S);
+  var snapState = () => ({ s: JSON.stringify(S), n: PROJ.name, p: PROJ.path });
+  function backTo(st) {
+    S = JSON.parse(st.s);
+    if (st.p !== PROJ.path || st.n !== PROJ.name) {
+      PROJ.name = st.n;
+      PROJ.path = st.p;
+      if (PROJ.title) PROJ.title();
+    }
+  }
+  function projDetach() {
+    PROJ.name = "";
+    PROJ.path = "";
+    if (PROJ.title) PROJ.title();
+  }
   function pushUndo() {
     UNDO.push(snapState());
     if (UNDO.length > 80) UNDO.shift();
@@ -15704,13 +15730,13 @@ html.os-darwin.native-menu #menubar .mproj {
   function undo() {
     if (!UNDO.length) return;
     REDO.push(snapState());
-    S = JSON.parse(UNDO.pop());
+    backTo(UNDO.pop());
     afterReplace();
   }
   function redo() {
     if (!REDO.length) return;
     UNDO.push(snapState());
-    S = JSON.parse(REDO.pop());
+    backTo(REDO.pop());
     afterReplace();
   }
   function afterReplace() {
@@ -15724,7 +15750,7 @@ html.os-darwin.native-menu #menubar .mproj {
   var HOST = window.toolbox || null;
   var BUSY = { write: "" };
   var APP_NAME = HOST ? { darwin: "Mac app", linux: "Linux app" }[HOST.platform] || "Windows app" : null;
-  var PROJ = { name: "", path: "", dirty: false, t: null };
+  var PROJ = { name: "", path: "", dirty: false, t: null, title: null };
   var saveT = 0;
   var BACKUP = { hold: false };
   function flushSave() {
@@ -15812,7 +15838,7 @@ html.os-darwin.native-menu #menubar .mproj {
     if (!SCALES[s.scale]) s.scale = "minor";
     s.midiOffset = num4(s.midiOffset, -200, 200, 0);
     s.transpose = Math.round(num4(s.transpose, -24, 24, 0));
-    s.snap = [1, 0.5, 0.25, 0.0625].includes(+s.snap) ? +s.snap : 1;
+    s.snap = [1, 0.5, 0.25, 0.0625, 0.03125, 0.015625, 390625e-8].includes(+s.snap) ? +s.snap : 1;
     s.ctrlCh = Math.round(num4(s.ctrlCh, 1, 16, 16));
     s.sendCC = s.sendCC !== false;
     s.metro = !!s.metro;
@@ -15827,7 +15853,7 @@ html.os-darwin.native-menu #menubar .mproj {
       if (m.scene != null && m.scene !== "" && Number.isInteger(+m.scene) && +m.scene >= 0 && +m.scene <= 127)
         o.scene = +m.scene;
       return o;
-    });
+    }).sort((a, b) => a.bar - b.bar);
     s.clipMarks = (Array.isArray(s.clipMarks) ? s.clipMarks : []).filter(
       (m) => m && Number.isInteger(+m.t) && +m.t >= 0 && +m.t < 8 && Number.isFinite(+m.bar) && Number.isInteger(+m.k) && +m.k >= -1 && +m.k < 16
     ).map((m) => ({ t: +m.t, bar: Math.max(0, Math.round(+m.bar)), k: +m.k }));
@@ -15875,7 +15901,7 @@ html.os-darwin.native-menu #menubar .mproj {
     s.patterns = pats;
     const seen2 = /* @__PURE__ */ new Set();
     s.clips = (Array.isArray(s.clips) ? s.clips : []).filter(
-      (c) => c && pats[c.pat] && Number.isInteger(c.t) && c.t >= 0 && c.t < 8 && s.tracks[c.t].type === pats[c.pat].type && Number.isFinite(+c.start) && Number.isFinite(+c.len) && c.start >= 0 && c.len >= 0.0625
+      (c) => c && pats[c.pat] && Number.isInteger(c.t) && c.t >= 0 && c.t < 8 && s.tracks[c.t].type === pats[c.pat].type && Number.isFinite(+c.start) && Number.isFinite(+c.len) && c.start >= 0 && c.len >= 0.015625 - 1e-9
     ).map((c) => {
       let id = typeof c.id === "string" && !seen2.has(c.id) ? c.id : "c" + maxId++;
       seen2.add(id);
@@ -15884,15 +15910,15 @@ html.os-darwin.native-menu #menubar .mproj {
       const o = {
         id,
         t: c.t,
-        start: Math.round(+c.start * 16) / 16,
-        len: Math.max(0.0625, Math.round(+c.len * 16) / 16),
+        start: qb(+c.start),
+        len: Math.max(0.015625, qb(+c.len)),
         off: 0,
         pat: c.pat
       };
-      if (Number.isFinite(+c.ll) && +c.ll > 0) o.ll = Math.min(8, Math.max(0.0625, Math.round(+c.ll * 16) / 16));
+      if (Number.isFinite(+c.ll) && +c.ll > 0) o.ll = Math.min(8, Math.max(0.015625, qb(+c.ll)));
       {
         const L3 = o.ll || pats[c.pat].bars;
-        o.off = Math.round(((+c.off || 0) % L3 + L3) % L3 * 16) / 16;
+        o.off = qb(((+c.off || 0) % L3 + L3) % L3);
       }
       if (c.mute) o.mute = true;
       if (Number.isFinite(+c.tr) && +c.tr) o.tr = Math.max(-48, Math.min(48, Math.round(+c.tr)));
@@ -15907,6 +15933,7 @@ html.os-darwin.native-menu #menubar .mproj {
     s.nextId = Math.max(Math.round(num4(s.nextId, 1, 1e9, 1)), maxId + 1);
     return s;
   }
+  var qb = (v) => Math.round(v * 256) / 256;
   function cleanPts(a, maxY) {
     if (!Array.isArray(a)) return null;
     const o = a.filter((q) => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1])).map((q) => [Math.min(1, Math.max(0, +q[0])), Math.min(maxY, Math.max(0, +q[1]))]).sort((x, y) => x[0] - y[0]).slice(0, 200);
@@ -15943,7 +15970,14 @@ html.os-darwin.native-menu #menubar .mproj {
       tracks: [0, 1, 2, 3, 4, 5, 6, 7],
       ch: { 0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8 }
     },
-    101: { name: "MC-101", hw: "101", tracks: [0, 3, 4, 6], ch: { 0: 1, 3: 2, 4: 3, 6: 4 } },
+    /* the tracks the MC-101 does not have go to channels 11-14 it does not listen on, so none shares a channel
+       with a track in use (MIDI in, takeover and CCs find tracks by channel) */
+    101: {
+      name: "MC-101",
+      hw: "101",
+      tracks: [0, 3, 4, 6],
+      ch: { 0: 1, 3: 2, 4: 3, 6: 4, 1: 11, 2: 12, 5: 13, 7: 14 }
+    },
     107: {
       name: "MC-107",
       hw: "101",
@@ -24297,8 +24331,9 @@ html.os-darwin.native-menu #menubar .mproj {
     const d = ((target - f.key.root) % 12 + 12) % 12;
     let sh = d > 6 ? d - 12 : d;
     const mn = Math.min(...f.notes.map((n) => n.n)), mx = Math.max(...f.notes.map((n) => n.n));
-    const floor = f.role === "Bass" ? /808/.test(f.name) ? 12 : 24 : 36;
-    if (mn + sh < floor) sh += 12;
+    const low2 = f.role === "Bass" || f.role === "Acid" || /bass|acid/i.test(f.pool || "") || f.slot === "bass";
+    const floor = low2 ? /808/.test(f.name) ? 12 : 24 : 36;
+    if (sh < 0 && mn + sh < Math.min(floor, mn)) sh += 12;
     if (mx + sh > 102) sh -= 12;
     return sh;
   }
@@ -24434,7 +24469,7 @@ html.os-darwin.native-menu #menubar .mproj {
     7: { w: ["triangle"], lp: 5e3, atk: 2e-3, rel: 0.05, gain: 0.3, pluck: 0.3 }
   };
   function voice3(ti, pitch, t, dur, vel) {
-    const p = TONE_P[ti] || TONE_P[6];
+    const p = TONE_P[slotOf(ti)] || TONE_P[6];
     const f = 440 * Math.pow(2, (pitch - 69) / 12);
     const a = vel / 127;
     const end = t + Math.max(dur, 0.06);
@@ -24496,6 +24531,7 @@ html.os-darwin.native-menu #menubar .mproj {
   var GAPAT = 0;
   var ONMS = /* @__PURE__ */ new Map();
   function ctxMs(at2) {
+    if (!AU.ctx) return performance.now();
     const now2 = performance.now(), g = now2 - AU.ctx.currentTime * 1e3;
     if (GAP == null || g < GAP || g > GAP + 100) GAP = g;
     else GAP = Math.min(g, GAP + (now2 - GAPAT) * 2e-4);
@@ -24590,7 +24626,7 @@ html.os-darwin.native-menu #menubar .mproj {
     } catch (e) {
     }
     const saved = outs.find((o) => o.id === S.midiOut), mc = mcFind(outs);
-    let pick8 = MIDI.picked && saved ? saved : auto && mc ? mc : saved || mc;
+    let pick8 = MIDI.picked === "none" ? null : MIDI.picked && saved ? saved : auto && mc ? mc : saved || mc;
     sel3.value = pick8 ? pick8.id : "";
     MIDI.out = pick8 || null;
     if (pick8) S.midiOut = pick8.id;
@@ -25138,7 +25174,7 @@ html.os-darwin.native-menu #menubar .mproj {
         if (UI.sel === c.id) UI.sel = null;
       } else if (ca < a && cb > b) {
         S.clips.push({
-          ...c,
+          ...cloneClip(c),
           id: "c" + S.nextId++,
           start: qBar(b),
           len: qBar(cb - b),
@@ -25162,6 +25198,7 @@ html.os-darwin.native-menu #menubar .mproj {
     ensureBars(start + len);
     return c;
   }
+  var cloneClip = (c) => JSON.parse(JSON.stringify(c));
   var q16 = (v) => Math.round(v * 16) / 16;
   var qBar = (v) => Math.round(v * 256) / 256;
   var loopLen = (c) => c.ll || S.patterns[c.pat].bars;
@@ -25206,9 +25243,9 @@ html.os-darwin.native-menu #menubar .mproj {
     sendMidi([176 | S.tracks[ti].ch - 1, c.cc.n, v], time);
   }
   function tempoAtBar(bar2) {
-    let b = S.bpm;
+    let b = S.bpm, at2 = -1;
     for (const m of S.markers) {
-      if (m.bpm && m.bar <= bar2 + 1e-9) b = m.bpm;
+      if (m.bpm && m.bar <= bar2 + 1e-9 && m.bar >= at2) b = m.bpm, at2 = m.bar;
     }
     return b;
   }
@@ -25222,7 +25259,7 @@ html.os-darwin.native-menu #menubar .mproj {
   function sendTrackCCs() {
     if (!MIDI.out || S.sendCC === false || !AU.ctx) return;
     S.tracks.forEach((t, i) => {
-      if (t.cc) for (const n in t.cc) sendMidi([176 | t.ch - 1, +n, t.cc[n]], AU.ctx.currentTime + 0.02);
+      if (t.cc && devOn(i)) for (const n in t.cc) sendMidi([176 | t.ch - 1, +n, t.cc[n]], AU.ctx.currentTime + 0.02);
     });
   }
 
@@ -26332,7 +26369,7 @@ html.os-darwin.native-menu #menubar .mproj {
       CM = null;
     }
   }
-  function showMenu(x, y, items) {
+  function showMenu(x, y, items, doc = document) {
     closeMenu();
     const m = el("div", { class: "cmenu", role: "menu" });
     const build3 = (list4, host2) => {
@@ -26390,12 +26427,24 @@ html.os-darwin.native-menu #menubar .mproj {
       });
     };
     build3(items, m);
-    document.body.append(m);
+    doc.body.append(m);
     CM = m;
-    const r = m.getBoundingClientRect();
-    m.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 6)) + "px";
-    m.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 6)) + "px";
-    if (x + r.width * 2 > innerWidth) m.classList.add("flip");
+    const w = doc.defaultView || window, r = m.getBoundingClientRect();
+    m.style.left = Math.max(4, Math.min(x, w.innerWidth - r.width - 6)) + "px";
+    m.style.top = Math.max(4, Math.min(y, w.innerHeight - r.height - 6)) + "px";
+    if (x + r.width * 2 > w.innerWidth) m.classList.add("flip");
+    if (doc !== document) {
+      const off = (e) => {
+        if (e.type === "keydown" && e.key !== "Escape") return;
+        if (CM === m && (e.type === "keydown" || !m.contains(e.target))) closeMenu();
+        if (CM !== m) {
+          doc.removeEventListener("pointerdown", off, true);
+          doc.removeEventListener("keydown", off, true);
+        }
+      };
+      doc.addEventListener("pointerdown", off, true);
+      doc.addEventListener("keydown", off, true);
+    }
   }
 
   // src/clips/clips-screen.js
@@ -26950,7 +26999,8 @@ html.os-darwin.native-menu #menubar .mproj {
     if (!v) return;
     const p = patOf(v);
     let t = v.t;
-    if (!S.tracks[t] || S.tracks[t].type !== p.type) t = p.type === "drum" ? 0 : 3;
+    if (!S.tracks[t] || S.tracks[t].type !== p.type || !devOn(t)) t = firstTrackOf(p.type);
+    if (t < 0) return void toast("No " + (p.type === "drum" ? "drum" : "tone") + " track to put it on (Track Setup)");
     pushUndo();
     const src = !v.pat && metaOf({ kind: v.kind, id: v.srcId });
     const pid = v.pat || (src ? instFactory(src) : addPattern(p.type, p.name, p.bars, p.notes, { key: p.key, role: p.role, genre: p.genre }));
@@ -27131,11 +27181,11 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   function splitClip(c, bar2) {
     pushUndo();
-    const orig = { ...c }, end = c.start + c.len;
+    const orig = cloneClip(c), end = c.start + c.len;
     S.clips.push(
       applyShape(
         {
-          ...c,
+          ...cloneClip(c),
           id: "c" + S.nextId++,
           start: bar2,
           len: qBar(end - bar2),
@@ -27150,6 +27200,7 @@ html.os-darwin.native-menu #menubar .mproj {
     scheduleSave();
   }
   function clipBlock(c, bar2) {
+    bar2 = Math.max(c.start, Math.min(bar2, c.start + c.len - 1e-6));
     const L3 = loopLen(c), pos = bar2 - c.start + c.off, r = Math.floor(pos / L3 + 1e-9);
     const bs = c.start + r * L3 - c.off;
     return { a: Math.max(c.start, qBar(bs)), b: Math.min(c.start + c.len, qBar(bs + L3)) };
@@ -27166,11 +27217,11 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     pushUndo();
     let target = c;
-    const orig = { ...c };
+    const orig = cloneClip(c);
     if (b < end - 1e-6) {
       S.clips.push(
         applyShape(
-          { ...c, id: "c" + S.nextId++, start: b, len: qBar(end - b), off: wrapOff(c.off + (b - c.start), L3) },
+          { ...cloneClip(c), id: "c" + S.nextId++, start: b, len: qBar(end - b), off: wrapOff(c.off + (b - c.start), L3) },
           shapeSlice(orig, b, end)
         )
       );
@@ -27178,7 +27229,7 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     if (a > c.start + 1e-6) {
       const m = applyShape(
-        { ...c, id: "c" + S.nextId++, start: a, len: qBar(b - a), off: wrapOff(c.off + (a - c.start), L3) },
+        { ...cloneClip(c), id: "c" + S.nextId++, start: a, len: qBar(b - a), off: wrapOff(c.off + (a - c.start), L3) },
         shapeSlice(orig, a, b)
       );
       c.len = qBar(a - c.start);
@@ -27261,6 +27312,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const p0 = patOf(run2[0]), sig4 = glueSig(body);
     const match = [...new Set(run2.map((c) => c.pat))].map((id) => S.patterns[id]).find((p) => p && p.bars === bars3 && glueSig(p.notes) === sig4);
     const names = [...new Set(run2.map((c) => glueBase(patOf(c).name)))];
+    pushUndo();
     const pid = match ? match.id : addPattern(
       p0.type,
       (names.length === 1 ? names[0] : names[0] + " (glued)").slice(0, 40),
@@ -27268,7 +27320,6 @@ html.os-darwin.native-menu #menubar .mproj {
       body.map((n) => ({ ...n })),
       { key: p0.key ? { ...p0.key } : null, role: p0.role, genre: p0.genre }
     );
-    pushUndo();
     const ccs = run2.filter((c) => c.cc && c.cc.pts && c.cc.pts.length), cn = ccs.length ? ccs[0].cc.n : null;
     const nc = { id: "c" + S.nextId++, t, start: s0, len: total, off: 0, pat: pid };
     if (run2[0].pc != null) nc.pc = run2[0].pc;
@@ -27292,7 +27343,7 @@ html.os-darwin.native-menu #menubar .mproj {
   function copyClipTo(c, t) {
     pushUndo();
     carve(t, c.start, c.start + c.len);
-    const n = { ...c, id: "c" + S.nextId++, t };
+    const n = { ...cloneClip(c), id: "c" + S.nextId++, t };
     S.clips.push(n);
     selectClip(n.id);
     renderArr();
@@ -27334,12 +27385,12 @@ html.os-darwin.native-menu #menubar .mproj {
       return;
     }
     if (S.tracks[t].type !== p.type) {
-      toast(p.type === "drum" ? "Drum clips go on tracks 1–3" : "Tone clips go on tracks 4–8");
+      toast((p.type === "drum" ? "Drum" : "Tone") + " clips go on " + typeTracksText(p.type));
       return;
     }
     pushUndo();
     carve(t, bar2, bar2 + CLIPB.len);
-    const n = { ...CLIPB, id: "c" + S.nextId++, t, start: bar2 };
+    const n = { ...cloneClip(CLIPB), id: "c" + S.nextId++, t, start: bar2 };
     S.clips.push(n);
     ensureBars(bar2 + n.len);
     selectClip(n.id);
@@ -27764,7 +27815,8 @@ html.os-darwin.native-menu #menubar .mproj {
                 file: p.it.file
               });
               if (!place) return;
-              const pool = S.tracks.map((t2, i) => i).filter((i) => S.tracks[i].type === p.type);
+              const pool = S.tracks.map((t2, i) => i).filter((i) => S.tracks[i].type === p.type && devOn(i));
+              if (!pool.length) return void (p.noTrack = true);
               let t = null;
               if (trk.value !== "auto" && S.tracks[+trk.value].type === p.type && !p.usedSel && !pick8.some((q) => q !== p && q.usedSel && q.type === p.type)) {
                 t = +trk.value;
@@ -27791,6 +27843,8 @@ html.os-darwin.native-menu #menubar .mproj {
             }
             renderArr();
             renderEditor();
+            if (pick8.some((p) => p.noTrack))
+              toast("Some parts have no track of their kind here: they are in Project patterns");
             renderLibrary();
             hooks.syncControls();
             scheduleSave();
@@ -28052,11 +28106,11 @@ html.os-darwin.native-menu #menubar .mproj {
   function splitAtBar(bar2, set2) {
     for (const c of S.clips.slice()) {
       if (!set2.has(c.t) || !(bar2 > c.start && bar2 < c.start + c.len)) continue;
-      const orig = { ...c }, end = c.start + c.len;
+      const orig = cloneClip(c), end = c.start + c.len;
       S.clips.push(
         applyShape(
           {
-            ...c,
+            ...cloneClip(c),
             id: "c" + S.nextId++,
             start: bar2,
             len: qBar(end - bar2),
@@ -28073,7 +28127,8 @@ html.os-darwin.native-menu #menubar .mproj {
     S.clips.sort((x, y) => x.t - y.t || x.start - y.start);
     for (let i = S.clips.length - 2; i >= 0; i--) {
       const a = S.clips[i], b = S.clips[i + 1];
-      if (a.t !== b.t || a.pat !== b.pat || Math.abs(a.start + a.len - b.start) > 1e-6 || (a.tr || 0) !== (b.tr || 0) || (a.vel || 0) !== (b.vel || 0) || !!a.mute !== !!b.mute || (a.ll || 0) !== (b.ll || 0))
+      if (a.t !== b.t || a.pat !== b.pat || Math.abs(a.start + a.len - b.start) > 1e-6 || (a.tr || 0) !== (b.tr || 0) || (a.vel || 0) !== (b.vel || 0) || !!a.mute !== !!b.mute || (a.ll || 0) !== (b.ll || 0) || /* a clip with fades, a shape, CC curves or an MC-707 clip launch stays its own clip */
+      [a, b].some((c) => c.fi || c.fo || c.fcv || c.ve && c.ve.length || c.cc || c.pc != null))
         continue;
       const pb = loopLen(a);
       if (Math.abs(wrapOff(a.off + a.len, pb) - wrapOff(b.off, pb)) < 1e-6) {
@@ -29238,7 +29293,7 @@ html.os-darwin.native-menu #menubar .mproj {
         "div",
         { class: "steps" },
         ...S.tracks.map(
-          (x, i) => el(
+          (x, i) => !devOn(i) ? null : el(
             "button",
             {
               class: "btn sm" + (i === MCT.t ? " on" : ""),
@@ -29248,7 +29303,7 @@ html.os-darwin.native-menu #menubar .mproj {
                 renderMctl();
               }
             },
-            String(i + 1)
+            String(devNum(i))
           )
         )
       ),
@@ -29260,7 +29315,7 @@ html.os-darwin.native-menu #menubar .mproj {
       el(
         "p",
         { class: "wlead" },
-        "Track " + (MCT.t + 1) + ", " + t.name + ", on MIDI channel " + t.ch + ". These sliders send MIDI control changes that the MC-707 recognises, so you can set up a sound from here." + (MIDI.out ? "" : " No MIDI output is connected yet, so nothing is sent.")
+        "Track " + devNum(MCT.t) + ", " + t.name + ", on MIDI channel " + t.ch + ". These sliders send MIDI control changes that the MC-707 recognises, so you can set up a sound from here." + (MIDI.out ? "" : " No MIDI output is connected yet, so nothing is sent.")
       )
     );
     const g = el("div", { class: "mgrid" });
@@ -29274,10 +29329,13 @@ html.os-darwin.native-menu #menubar .mproj {
         max: 127,
         value: cur2,
         "aria-label": m.name,
+        /* one undo step for a drag; the track looked up now (undo or another song replaces the objects) */
+        onpointerdown: () => pushUndo(),
+        onkeydown: (e) => /^(Arrow|Page|Home|End)/.test(e.key) && pushUndo(),
         oninput: (e) => {
-          const v = +e.target.value;
-          t.cc = t.cc || {};
-          t.cc[m.n] = v;
+          const v = +e.target.value, t2 = S.tracks[MCT.t];
+          t2.cc = t2.cc || {};
+          t2.cc[m.n] = v;
           out2.textContent = String(v);
           row2.classList.add("set");
           sendCC(MCT.t, m.n, v);
@@ -29296,9 +29354,11 @@ html.os-darwin.native-menu #menubar .mproj {
             class: "btn sm",
             title: "Forget this value",
             onclick: () => {
-              if (t.cc) {
-                delete t.cc[m.n];
-                if (!Object.keys(t.cc).length) delete t.cc;
+              const t2 = S.tracks[MCT.t];
+              if (t2.cc && t2.cc[m.n] != null) pushUndo();
+              if (t2.cc) {
+                delete t2.cc[m.n];
+                if (!Object.keys(t2.cc).length) delete t2.cc;
               }
               scheduleSave();
               renderMctl();
@@ -29388,7 +29448,7 @@ html.os-darwin.native-menu #menubar .mproj {
       const s0 = Math.max(c.start, a), e0 = Math.min(c.start + c.len, b);
       if (e0 - s0 < 1e-9) continue;
       const pc3 = {
-        ...c,
+        ...cloneClip(c),
         id: void 0,
         start: qBar(s0 - a),
         len: qBar(e0 - s0),
@@ -29416,13 +29476,18 @@ html.os-darwin.native-menu #menubar .mproj {
     });
   }
   function placeRange(r, at2) {
-    r.pieces.forEach((p) => S.clips.push({ ...p, id: "c" + S.nextId++, start: qBar(at2 + p.start) }));
+    r.pieces.forEach((p) => {
+      const pat2 = S.patterns[p.pat];
+      if (!pat2 || !S.tracks[p.t] || pat2.type !== S.tracks[p.t].type) return;
+      S.clips.push({ ...cloneClip(p), id: "c" + S.nextId++, start: qBar(at2 + p.start) });
+    });
     r.marks.forEach((m) => {
-      if (!S.markers.some((x) => x.bar === at2 + m.bar)) S.markers.push({ ...m, bar: at2 + m.bar });
+      const bar2 = Math.round(at2 + m.bar);
+      if (!S.markers.some((x) => x.bar === bar2)) S.markers.push({ ...m, bar: bar2 });
     });
     (r.cm || []).forEach((m) => {
-      const ms = cmMarks();
-      if (!ms.some((x) => x.t === m.t && x.bar === at2 + m.bar)) ms.push({ ...m, bar: at2 + m.bar });
+      const ms = cmMarks(), bar2 = Math.round(at2 + m.bar);
+      if (!ms.some((x) => x.t === m.t && x.bar === bar2)) ms.push({ ...m, bar: bar2 });
     });
     cmMarks().sort((a, b) => a.bar - b.bar || a.t - b.t);
     S.markers.sort((a, b) => a.bar - b.bar);
@@ -29514,7 +29579,11 @@ html.os-darwin.native-menu #menubar .mproj {
   function initStructure() {
     $("#bStruct").addEventListener("click", (e) => {
       e.stopPropagation();
-      const r = e.currentTarget.getBoundingClientRect();
+      let r = e.currentTarget.getBoundingClientRect();
+      if (!r.width) {
+        const m = document.querySelector("#menubar .mb.open") || document.querySelector("#menubar");
+        r = m ? m.getBoundingClientRect() : { left: 40, bottom: 40 };
+      }
       showMenu(r.left, r.bottom + 4, [
         { label: "Drag on the ruler to choose a range, then use these.", disabled: true },
         "-",
@@ -29527,7 +29596,7 @@ html.os-darwin.native-menu #menubar .mproj {
   function clipMenuItems(c) {
     const p = patOf(c);
     const isTone = p.type === "tone";
-    const others = S.tracks.map((x, i) => i).filter((i) => S.tracks[i].type === p.type && i !== c.t);
+    const others = S.tracks.map((x, i) => i).filter((i) => S.tracks[i].type === p.type && i !== c.t && devOn(i));
     const shared = S.clips.filter((x) => x.pat === c.pat).length > 1;
     const cur2 = Math.floor(posBarNow());
     return [
@@ -29705,14 +29774,14 @@ html.os-darwin.native-menu #menubar .mproj {
       {
         label: "Copy Clip",
         action: () => {
-          setClipboard({ ...c });
+          setClipboard(cloneClip(c));
           toast("Clip copied. Right-click a lane to paste.");
         }
       },
       {
         label: "Cut Clip",
         action: () => {
-          setClipboard({ ...c });
+          setClipboard(cloneClip(c));
           deleteClipById(c.id);
         }
       },
@@ -29975,7 +30044,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const src = { kind: it.kind, id: it.id };
     const fk = it.kind + ":" + it.id;
     const faved = FAVS.has(fk);
-    const tracks3 = S.tracks.map((x, i) => i).filter((i) => S.tracks[i].type === m.type);
+    const tracks3 = S.tracks.map((x, i) => i).filter((i) => S.tracks[i].type === m.type && devOn(i));
     const styles = itemStyles(it);
     const k2 = keyLabel(m);
     return [
@@ -30553,8 +30622,8 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   function trackFor(type) {
     const c = curClip();
-    if (c && S.tracks[c.t].type === type) return c.t;
-    return type === "drum" ? 0 : 3;
+    if (c && S.tracks[c.t].type === type && devOn(c.t)) return c.t;
+    return firstTrackOf(type);
   }
   var PRVMAP = (() => {
     try {
@@ -30599,15 +30668,15 @@ html.os-darwin.native-menu #menubar .mproj {
     const pt = UI.prevTrack;
     if (pt >= 0) {
       if (S.tracks[pt].type === m.type) return pt;
-      const alt = m.type === "tone" ? prvTone(m) : trackFor(m.type);
+      const alt = m.type === "tone" ? prvTone(m) : Math.max(0, trackFor(m.type));
       if (!quiet)
         toast(
-          "Track " + (pt + 1) + " is a " + (S.tracks[pt].type === "drum" ? "drum" : "tone") + " track, so this " + (m.type === "drum" ? "drum" : "tone") + " pattern plays on track " + (alt + 1) + " instead"
+          "Track " + devNum(pt) + " is a " + (S.tracks[pt].type === "drum" ? "drum" : "tone") + " track, so this " + (m.type === "drum" ? "drum" : "tone") + " pattern plays on track " + devNum(alt) + " instead"
         );
       return alt;
     }
     if (m.type === "tone") return prvTone(m);
-    return trackFor(m.type);
+    return Math.max(0, trackFor(m.type));
   }
   function auditionLib(m, forceTrack) {
     if (TR.playing && TR.mode === "pat" && TR.pat === m && forceTrack == null) {
@@ -30620,6 +30689,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const m = metaOf(src);
     if (!m) return;
     const t = trackFor(m.type);
+    if (t < 0) return void toast("No " + (m.type === "drum" ? "drum" : "tone") + " track to put it on (Track Setup)");
     const bar2 = Math.floor(S.cursor);
     placeSrc(src, t, bar2);
   }
@@ -30678,7 +30748,7 @@ html.os-darwin.native-menu #menubar .mproj {
       const type = S.tracks[c.t].type;
       const dir = k2 === "ArrowUp" ? -1 : 1;
       let t = c.t + dir;
-      while (t >= 0 && t < 8 && S.tracks[t].type !== type) t += dir;
+      while (t >= 0 && t < 8 && (S.tracks[t].type !== type || !devOn(t))) t += dir;
       if (t < 0 || t > 7) return true;
       e.preventDefault();
       setGeom(c, { t }, true);
@@ -30725,6 +30795,7 @@ html.os-darwin.native-menu #menubar .mproj {
       const up = () => {
         split.removeEventListener("pointermove", mv);
         split.removeEventListener("pointerup", up);
+        split.removeEventListener("pointercancel", up);
         try {
           localStorage.setItem("mc707-edh", String(Math.round(ed.getBoundingClientRect().height)));
         } catch (e2) {
@@ -30733,6 +30804,7 @@ html.os-darwin.native-menu #menubar .mproj {
       };
       split.addEventListener("pointermove", mv);
       split.addEventListener("pointerup", up);
+      split.addEventListener("pointercancel", up);
     });
     split.addEventListener("dblclick", () => {
       document.documentElement.style.removeProperty("--edH");
@@ -30886,7 +30958,7 @@ html.os-darwin.native-menu #menubar .mproj {
   function rulerDown(e, rc) {
     const r = rc.getBoundingClientRect();
     const x0 = e.clientX;
-    const b0 = tk(clamp(snapFloor((e.clientX - r.left) / bw), 0, S.bars - 1));
+    const b0 = tk(clamp(snapFloor((e.clientX - r.left) / bw), 0, S.bars - LSN()));
     const xr = e.clientX - r.left;
     const which = Math.abs(xr - S.loop.start * bw) <= 6 ? "s" : Math.abs(xr - S.loop.end * bw) <= 6 ? "e" : null;
     if (which) {
@@ -30900,17 +30972,19 @@ html.os-darwin.native-menu #menubar .mproj {
       const up2 = () => {
         removeEventListener("pointermove", mv2);
         removeEventListener("pointerup", up2);
+        removeEventListener("pointercancel", up2);
         scheduleSave();
       };
       addEventListener("pointermove", mv2);
       addEventListener("pointerup", up2);
+      addEventListener("pointercancel", up2);
       return;
     }
     let moved = false;
     const mv = (ev) => {
       if (!moved && Math.abs(ev.clientX - x0) < 4) return;
       moved = true;
-      const b1 = tk(clamp(snapFloor((ev.clientX - r.left) / bw), 0, S.bars - 1));
+      const b1 = tk(clamp(snapFloor((ev.clientX - r.left) / bw), 0, S.bars - LSN()));
       S.loop.start = Math.min(b0, b1);
       S.loop.end = tk(Math.max(b0, b1) + LSN());
       S.loop.on = true;
@@ -30919,6 +30993,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const up = () => {
       removeEventListener("pointermove", mv);
       removeEventListener("pointerup", up);
+      removeEventListener("pointercancel", up);
       if (!moved) {
         S.cursor = b0;
         if (TR.playing && TR.mode === "song") {
@@ -30932,6 +31007,7 @@ html.os-darwin.native-menu #menubar .mproj {
     };
     addEventListener("pointermove", mv);
     addEventListener("pointerup", up);
+    addEventListener("pointercancel", up);
   }
   function clipDown(e, ce) {
     const c = getClip(ce.dataset.id);
@@ -30998,6 +31074,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const up = () => {
       removeEventListener("pointermove", mv);
       removeEventListener("pointerup", up);
+      removeEventListener("pointercancel", up);
       const d = CDRAG;
       CDRAG = null;
       hideGhost();
@@ -31005,7 +31082,7 @@ html.os-darwin.native-menu #menubar .mproj {
       pushUndo();
       if (d.copy && d.mode === "move") {
         carve(d.nt, d.ns, d.ns + d.nl);
-        const n = { ...d.c, id: "c" + S.nextId++, t: d.nt, start: d.ns, len: d.nl };
+        const n = { ...cloneClip(d.c), id: "c" + S.nextId++, t: d.nt, start: d.ns, len: d.nl };
         S.clips.push(n);
         ensureBars(d.ns + d.nl);
         UI.sel = n.id;
@@ -31023,6 +31100,7 @@ html.os-darwin.native-menu #menubar .mproj {
     };
     addEventListener("pointermove", mv);
     addEventListener("pointerup", up);
+    addEventListener("pointercancel", up);
   }
   function deleteClip() {
     const c = curClip();
@@ -31119,7 +31197,9 @@ html.os-darwin.native-menu #menubar .mproj {
           scheduleUI();
         }
       });
-      for (let v = -12; v <= 12; v++)
+      const vals = [...Array(25)].map((_, i) => i - 12);
+      if (c.tr && !vals.includes(c.tr)) vals.push(c.tr), vals.sort((x, y) => x - y);
+      for (const v of vals)
         ts.append(el("option", { value: v, selected: (c.tr || 0) === v }, (v > 0 ? "+" : "") + v + " semitones"));
       panel.append(row2("Transpose (this clip only)", ts));
     }
@@ -31227,7 +31307,7 @@ html.os-darwin.native-menu #menubar .mproj {
     pushUndo();
     fn(p);
     touch(p);
-    drawEditor();
+    renderEditor();
   }
   function fillRow(p, id, every) {
     const N = p.bars * 16;
@@ -31286,7 +31366,7 @@ html.os-darwin.native-menu #menubar .mproj {
         v: clamp(vel, 1, 127)
       });
       touch(p);
-      drawEditor();
+      redraw(nn);
       return;
     }
     const raw = recStepNow(at2), q = REC.quant;
@@ -31299,13 +31379,18 @@ html.os-darwin.native-menu #menubar .mproj {
     const p = REC.pat;
     if (!p) return;
     const N = p.bars * 16, drum = p.type === "drum";
-    let len = drum ? 1 : Math.max(REC.quant, (recStepNow(at2) - h.raw + N) % N);
+    const L3 = ED.aud ? (ED.aud[1] - ED.aud[0]) * 16 : N;
+    let len = drum ? 1 : Math.max(REC.quant, (recStepNow(at2) - h.raw + L3) % L3);
     len = Math.min(len, N - h.s);
     if (len <= 0) len = REC.quant;
     p.notes = p.notes.filter((n) => !(n.n === h.nn && Math.abs(n.s - h.s) < 0.01));
     p.notes.push({ s: h.s, l: len, n: h.nn, v: clamp(h.vel, 1, 127) });
     touch(p);
-    drawEditor();
+    redraw(h.nn);
+  }
+  function redraw(nn) {
+    if (ED.geom && ED.geom.idx && !ED.geom.idx.has(nn)) layoutEditor();
+    else drawEditor();
   }
   function recMidi(ev) {
     const d = ev.data;
@@ -31391,6 +31476,7 @@ html.os-darwin.native-menu #menubar .mproj {
     REC.on = true;
     REC.pat = p;
     REC.ti = c.t;
+    REC.clip = c.id || null;
     REC.held = {};
     REC.cur = 0;
     REC.lastT = 0;
@@ -31962,7 +32048,7 @@ html.os-darwin.native-menu #menubar .mproj {
         if (i * k2 % 16 < k2) p.notes.push({ s: b * 16 + i, l: 1, n: id, v: i % 4 === 0 ? 110 : 90 });
   }
   function lockPitch(id, p) {
-    if (!ED.lock) return id;
+    if (!ED.lock || p.type === "drum") return id;
     const key = p.key || { root: S.key, scale: S.scale };
     const sc2 = SCALES[key.scale] || SCALES.chromatic;
     const inS = (m) => sc2.includes(((m - key.root) % 12 + 12) % 12);
@@ -32019,6 +32105,7 @@ html.os-darwin.native-menu #menubar .mproj {
   function renderEditor() {
     if (UI.view && !patOf(UI.view)) UI.view = null;
     const c = edClip();
+    if (REC.on && (!c || (c.id || null) !== REC.clip && patOf(c) !== REC.pat) && hooks.recStop) hooks.recStop();
     $("#edBody").style.display = c ? "" : "none";
     $("#edEmpty").hidden = !!c;
     $("#editor").classList.toggle("empty", !c);
@@ -32190,6 +32277,7 @@ html.os-darwin.native-menu #menubar .mproj {
       });
     }
     p.bars = b;
+    if (ED.aud && ED.aud[1] > b) ED.aud = null;
     touch(p);
     renderEditor();
   }
@@ -32642,6 +32730,9 @@ html.os-darwin.native-menu #menubar .mproj {
     vc.addEventListener("pointerup", () => {
       vdown = false;
     });
+    vc.addEventListener("pointercancel", () => {
+      vdown = false;
+    });
     $("#edScroll").addEventListener("scroll", () => {
       $("#edVelWrap").scrollLeft = $("#edScroll").scrollLeft;
     });
@@ -32674,7 +32765,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const meta2 = metaOf(src);
     if (!meta2) return false;
     if (S.tracks[t].type !== meta2.type) {
-      toast(meta2.type === "drum" ? "Drum patterns go on tracks 1–3" : "Tone patterns go on tracks 4–8");
+      toast((meta2.type === "drum" ? "Drum" : "Tone") + " patterns go on " + typeTracksText(meta2.type));
       return false;
     }
     pushUndo();
@@ -33065,6 +33156,12 @@ html.os-darwin.native-menu #menubar .mproj {
     return snapFloor((clientX - r.left - HEAD) / bw);
   }
   function rowFromY(clientY) {
+    let best = -1, bd = Infinity;
+    document.querySelectorAll("#rows .trow:not(.devoff) .lane").forEach((l) => {
+      const r2 = l.getBoundingClientRect(), d = clientY < r2.top ? r2.top - clientY : clientY > r2.bottom ? clientY - r2.bottom : 0;
+      if (d < bd) bd = d, best = +l.dataset.t;
+    });
+    if (best >= 0) return best;
     const r = $("#rows").getBoundingClientRect();
     return clamp(Math.floor((clientY - r.top) / ROWH), 0, 7);
   }
@@ -33074,7 +33171,8 @@ html.os-darwin.native-menu #menubar .mproj {
     g.style.display = "block";
     g.style.left = HEAD + bar2 * bw + "px";
     g.style.width = len * bw - 2 + "px";
-    g.style.top = row2 * ROWH + 4 + (row2 >= 3 ? 3 : 0) + "px";
+    const lane = document.querySelector('#rows .lane[data-t="' + row2 + '"]'), rows2 = $("#rows");
+    g.style.top = (lane && rows2 ? lane.getBoundingClientRect().top - rows2.getBoundingClientRect().top + 4 : row2 * ROWH + 4 + (row2 >= 3 ? 3 : 0)) + "px";
     g.style.height = ROWH - 8 + "px";
     g.classList.toggle("bad", !ok);
   }
@@ -33167,12 +33265,15 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     try {
       if (want && navigator.wakeLock) {
-        STAGE.lock = await navigator.wakeLock.request("screen");
-        STAGE.lock.addEventListener("release", () => {
-          STAGE.lock = null;
-          if (STAGE.held) {
-            STAGE.held = false;
-          }
+        const l = await navigator.wakeLock.request("screen");
+        if (!STAGE.held) return void l.release().catch(() => {
+        });
+        if (STAGE.lock && STAGE.lock !== l) STAGE.lock.release().catch(() => {
+        });
+        STAGE.lock = l;
+        l.addEventListener("release", () => {
+          if (STAGE.lock === l) STAGE.lock = null;
+          STAGE.held = false;
         });
       } else if (!want && STAGE.lock) {
         const l = STAGE.lock;
@@ -33181,6 +33282,7 @@ html.os-darwin.native-menu #menubar .mproj {
       }
     } catch (e) {
       STAGE.lock = null;
+      STAGE.held = false;
     }
   }
   document.addEventListener("visibilitychange", () => {
@@ -36534,13 +36636,20 @@ html.os-darwin.native-menu #menubar .mproj {
     if (d[1] !== 65 || d[7] !== 18 || w.kind !== "rq") return;
     if (!MODELS.includes(d[6])) return;
     const a = [...d.slice(8, 12)], data = [...d.slice(12, d.length - 2)];
-    const want = replyBytes(w.l + w.buf.length), plain3 = addrBytes(w.l + w.buf.length);
-    if (!a.every((b, i) => b === want[i]) && !a.every((b, i) => b === plain3[i])) {
+    const bases = w.fromL ? w.fromL : [w.l], fits = bases.some((L3) => {
+      const want = replyBytes(L3 + w.buf.length), plain3 = addrBytes(L3 + w.buf.length);
+      return a.every((b, i) => b === want[i]) || a.every((b, i) => b === plain3[i]);
+    });
+    if (!fits) {
       if (!(w.loose && !w.buf.length)) {
         w.stray++;
         return;
       }
       w.from = a;
+      w.fromL = [
+        (a[0] << 21 | a[1] << 14 | a[2] << 7 | a[3]) >>> 0,
+        (a[0] << 24 | a[1] << 16 | a[2] << 8 | a[3]) >>> 0
+      ];
     }
     if (w.loose) {
       clearTimeout(w.idle);
@@ -36721,7 +36830,7 @@ html.os-darwin.native-menu #menubar .mproj {
       writeRuns(snd, base, keys2);
       return Promise.resolve();
     }
-    const later2 = MFX_PARAMS.filter(has2);
+    const later2 = MFX_PARAMS.filter((k2) => k2 in snd.v);
     writeRuns(
       snd,
       base,
@@ -37099,13 +37208,19 @@ html.os-darwin.native-menu #menubar .mproj {
         tags: Array.isArray(e.tags) ? e.tags : [],
         src: e.src,
         at: e.at,
-        folder: typeof e.folder === "string" ? e.folder : ""
+        folder: typeof e.folder === "string" ? e.folder : "",
+        /* your own sounds: the same sound kept under another name or folder is its own entry */
+        mine: !e.src || e.src === "mine"
       });
+      const n = o.ratings && o.ratings[e.id] || ((o.favs || []).includes(e.id) ? 3 : 0);
       if (r) {
         added++;
-        const n = o.ratings && o.ratings[e.id] || ((o.favs || []).includes(e.id) ? 3 : 0);
         if (n) setRating(r.id, n);
-      } else same++;
+      } else {
+        same++;
+        const h = hashOf(s.kind, diffOf(s)), have = ZS.list.find((x) => x.h === h);
+        if (n && have && !ratingOf(have.id)) setRating(have.id, n);
+      }
     }
     saveFavs2();
     return { added, same };
@@ -37299,6 +37414,7 @@ html.os-darwin.native-menu #menubar .mproj {
   var KEY0 = 160;
   var KEY_SIZE = 20;
   var printable = (b, o) => {
+    if (o < 0 || o + 16 > b.length) return false;
     for (let i = 0; i < 16; i++) if (b[o + i] < 32 || b[o + i] > 126) return false;
     return true;
   };
@@ -37375,7 +37491,8 @@ html.os-darwin.native-menu #menubar .mproj {
     const more2 = [];
     for (let o = init2 + KIT_REC; o + INST_REC * 2 <= b.length && o < init2 + KIT_REC + 32768; o += 4) {
       if (nameAt(b, o) !== "Off" || o === at2 || !printable(b, o + INST_REC)) continue;
-      for (let p = o + INST_REC; printable(b, p) && nameAt(b, p) !== "INIT INST"; p += INST_REC) more2.push(p);
+      for (let p = o + INST_REC; p + INST_REC <= b.length && printable(b, p) && nameAt(b, p) !== "INIT INST"; p += INST_REC)
+        more2.push(p);
       break;
     }
     const table = new Uint8Array((count + more2.length) * INST_REC);
@@ -42288,7 +42405,9 @@ html.os-darwin.native-menu #menubar .mproj {
     );
     ov.addEventListener("keydown", (e) => e.key === "Escape" && close3());
     ov.addEventListener("pointerdown", (e) => e.target === ov && close3());
+    ov.tabIndex = -1;
     document.body.append(ov);
+    ov.focus({ preventScroll: true });
   }
 
   // src/ui/template-builder.js
@@ -42776,6 +42895,7 @@ html.os-darwin.native-menu #menubar .mproj {
     addRow: () => addRow,
     clearClip: () => clearClip,
     clipAt: () => clipAt,
+    copyOf: () => copyOf2,
     edit: () => edit,
     firstScene: () => firstScene,
     forgetWritten: () => forgetWritten,
@@ -42922,9 +43042,14 @@ html.os-darwin.native-menu #menubar .mproj {
   function pasteClip2(t, k2, c) {
     const p = c && S.patterns[c.pat];
     if (!p || p.type !== S.tracks[t].type) return false;
-    edit((q) => q.clips[t][k2] = { ...c });
+    const { toneData, ...cl } = c;
+    edit((q) => {
+      q.clips[t][k2] = { ...cl };
+      if (cl.tone && toneData && !q.tones[cl.tone]) q.tones[cl.tone] = JSON.parse(JSON.stringify(toneData));
+    });
     return true;
   }
+  var copyOf2 = (c) => ({ ...c, toneData: toneOf(c) ? JSON.parse(JSON.stringify(toneOf(c))) : null });
   function swapClips(t, a, b) {
     if (a === b) return;
     edit((q) => {
@@ -43306,12 +43431,12 @@ html.os-darwin.native-menu #menubar .mproj {
         lost.push([x.s, note2, "outside"]);
         continue;
       }
-      const busy6 = (i) => slots[i] && slots[i].some((z) => z.note === note2 && z.head);
+      const busy6 = (i) => slots[i] && slots[i].some((z) => z.note === note2 && z.head), has2 = (i) => slots[i] && slots[i].some((z) => z.note === note2);
       if (busy6(at2) && !slots[at2].some((z) => z.note === note2 && z.start === start)) {
         const y = slots[at2].find((z) => z.note === note2 && z.head);
-        if (start < 0 && at2 > 0 && start + 100 <= 99 && !busy6(at2 - 1)) at2--, start += 100;
-        else if (start > 0 && at2 + 1 < steps2 && start - 100 >= -50 && !busy6(at2 + 1)) at2++, start -= 100;
-        else if (y.start < 0 && y.end < 100 && at2 > 0 && !busy6(at2 - 1) && slots[at2 - 1].length < 16) {
+        if (start < 0 && at2 > 0 && start + 100 <= 99 && !has2(at2 - 1)) at2--, start += 100;
+        else if (start > 0 && at2 + 1 < steps2 && start - 100 >= -50 && !has2(at2 + 1)) at2++, start -= 100;
+        else if (y.start < 0 && y.end < 100 && at2 > 0 && !has2(at2 - 1) && slots[at2 - 1].length < 16) {
           slots[at2].splice(slots[at2].indexOf(y), 1);
           y.start += 100;
           y.end = Math.min(99, y.end + 100);
@@ -43321,9 +43446,17 @@ html.os-darwin.native-menu #menubar .mproj {
       const vel = Math.max(1, Math.min(127, Math.round(x.v || 100)));
       const nid = ++id;
       let left = Math.max(1, Math.round((x.l || 0.8) / k2 * 100)), first = true, prev = null;
+      if (start < 0 && start + left < 0 && at2 > 0 && !has2(at2 - 1) && slots[at2 - 1].length < 16) at2--, start += 100;
       while (left > 0 && at2 < steps2) {
         const room2 = 100 - start, tie2 = left > room2;
-        const c = { note: note2, vel, start, end: tie2 ? 100 : Math.min(99, start + left), sub: first ? x.sub || 0 : 0, id: nid };
+        const c = {
+          note: note2,
+          vel,
+          start,
+          end: tie2 ? 100 : Math.max(0, Math.min(99, start + left)),
+          sub: first ? x.sub || 0 : 0,
+          id: nid
+        };
         const s = slots[at2];
         let y = s.find((z) => z.note === note2);
         if (y && first) {
@@ -43928,13 +44061,13 @@ html.os-darwin.native-menu #menubar .mproj {
     let busy6 = false;
     const run2 = async (job) => {
       if (busy6) return;
-      if (!await zxConnect()) return toast("The " + name2 + " is not connected (or MIDI with SysEx is not allowed)");
-      const t = +trk.value, k2 = +clip.value;
-      const p = await clipSteps2(t, k2);
-      if (!p) return say("", where2() + ": the " + name2 + " did not answer for that clip.");
       busy6 = true;
       btns.forEach((b) => b.disabled = true);
       try {
+        if (!await zxConnect()) return toast("The " + name2 + " is not connected (or MIDI with SysEx is not allowed)");
+        const t = +trk.value, k2 = +clip.value;
+        const p = await clipSteps2(t, k2);
+        if (!p) return say("", where2() + ": the " + name2 + " did not answer for that clip.");
         await job(t, k2, p.steps);
       } finally {
         busy6 = false;
@@ -47241,8 +47374,9 @@ html.os-darwin.native-menu #menubar .mproj {
       const box = svg2.getBoundingClientRect();
       const at2 = (ev) => Math.max(0, Math.min(max, Math.floor(((ev.clientX - box.left) / box.width * W - L2) / (W - L2) * (max + 1))));
       const lo = ctx2.get(K2(i, id + "RANGE_LO")), up = ctx2.get(K2(i, id + "RANGE_UP"));
+      const min = id === "V" ? 1 : 0;
       const val = (ev) => {
-        const n = at2(ev);
+        const n = Math.max(min, at2(ev));
         if (!fade) return edge === "LO" ? Math.min(n, up) : Math.max(n, lo);
         return edge === "LO" ? Math.max(0, lo - n) : Math.max(0, n - up);
       };
@@ -47253,10 +47387,12 @@ html.os-darwin.native-menu #menubar .mproj {
       const end = (ev) => {
         removeEventListener("pointermove", mv);
         removeEventListener("pointerup", end);
+        removeEventListener("pointercancel", end);
         ctx2.set(key, val(ev), true);
       };
       addEventListener("pointermove", mv);
       addEventListener("pointerup", end);
+      addEventListener("pointercancel", end);
     };
     draw2();
     ctx2.watch((k2) => /^PMT\.PMT\d_(PTL_SW|[KV](RANGE|FADE))/.test(k2) && draw2());
@@ -48152,7 +48288,7 @@ html.os-darwin.native-menu #menubar .mproj {
         )
       ),
       set: (b, x, now2 = motionNow(b)) => b.each((p) => {
-        const l = p("LFO") + ".", ks = LFO_KEYS.map((k2) => l + "LFO" + k2 + "_DEPTH");
+        const l = p("LFO") + ".", ks = [...LFO_KEYS.map((k2) => l + "LFO" + k2 + "_DEPTH"), l + "LFO1_PAN_DEPTH", l + "LFO2_PAN_DEPTH"];
         const cur2 = Math.max(...ks.map((k2) => Math.abs(b.get(k2))));
         if (cur2 < 1) {
           b.set(l + "LFO2_FORM", 1);
@@ -48669,7 +48805,7 @@ html.os-darwin.native-menu #menubar .mproj {
     ["cat", "Category", "zbCat"],
     [null, "Tags", "zbTg"]
   ];
-  function stars(e, redraw) {
+  function stars(e, redraw2) {
     const r = ratingOf(e.id);
     return el(
       "span",
@@ -48684,7 +48820,7 @@ html.os-darwin.native-menu #menubar .mproj {
             onclick: (x) => {
               x.stopPropagation();
               setRating(e.id, n === r ? 0 : n);
-              redraw();
+              redraw2();
             }
           },
           n <= r ? "★" : "☆"
@@ -49993,7 +50129,6 @@ html.os-darwin.native-menu #menubar .mproj {
     tip: "After adding a layer, set Works on to the new partial and change only that one."
   });
   GROUPS.unshift(OSC_GROUP);
-  GROUPS.unshift(OSC_GROUP);
   GROUPS.push(FX_GROUP);
   var ING = GROUPS.flatMap(([, ps]) => ps);
   var ing = (id) => ING.find((p) => p.id === id);
@@ -50206,7 +50341,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const out2 = {};
     for (const [k2, b] of Object.entries(kid.vals)) {
       const a = num3(BENCH.parent, k2), d = paramOf("tone", k2);
-      out2[k2] = d && d[0][8] ? t < 0.5 ? a : b : Math.round(a + (b - a) * t);
+      out2[k2] = d && d[0][8] && d[0][8].v ? t < 0.5 ? a : b : Math.round(a + (b - a) * t);
     }
     ctx2.apply("mutate:" + BENCH.gen, out2, "Variation " + (BENCH.pick + 1) + " at " + Math.round(t * 100) + "%");
   }
@@ -50402,7 +50537,7 @@ html.os-darwin.native-menu #menubar .mproj {
       const A = BENCH.A, B2 = BENCH.B, fxSame = A["MFX.mfxType"] === B2["MFX.mfxType"], out2 = {};
       for (const k2 of ks) {
         const d = paramOf("tone", k2), a = A[k2], b = B2[k2];
-        const step2 = typeof a !== "number" || typeof b !== "number" || d && d[0][8] || k2.startsWith("MFX.") && !fxSame;
+        const step2 = typeof a !== "number" || typeof b !== "number" || d && d[0][8] && d[0][8].v || k2.startsWith("MFX.") && !fxSame;
         out2[k2] = step2 ? t < 0.5 ? a : b : Math.round(a + (b - a) * t);
       }
       ctx2.apply(tag, out2, "Morph " + Math.round(t * 100) + "% to B");
@@ -50602,7 +50737,7 @@ html.os-darwin.native-menu #menubar .mproj {
     if (!m || !linked || !linked[+m[2]]) return [key];
     return [0, 1, 2, 3].filter((i) => linked[i]).map((i) => key.replace(/\d\./, i + "."));
   }
-  function partialBar(ze, redraw, set2, more2) {
+  function partialBar(ze, redraw2, set2, more2) {
     const swKey = (i) => pk("PMT", null, "PMT" + (i + 1) + "_PTL_SW");
     const linked = ze.linked || (ze.linked = [false, false, false, false]), all = linked.every(Boolean), chip2 = (i) => el(
       "button",
@@ -50612,7 +50747,7 @@ html.os-darwin.native-menu #menubar .mproj {
         title: linked[i] ? "Partial " + (i + 1) + " is linked" : "Link partial " + (i + 1),
         onclick: () => {
           linked[i] = !linked[i];
-          redraw();
+          redraw2();
         }
       },
       String(i + 1)
@@ -50631,7 +50766,7 @@ html.os-darwin.native-menu #menubar .mproj {
             title: on3 ? "Partial " + (i + 1) : "Partial " + (i + 1) + " is switched off (Partials page)",
             onclick: () => {
               ze.part = i;
-              redraw();
+              redraw2();
             }
           },
           String(i + 1)
@@ -50671,7 +50806,7 @@ html.os-darwin.native-menu #menubar .mproj {
             class: "zcLinkChip all" + (all ? " on" : ""),
             onclick: () => {
               linked.fill(!all);
-              redraw();
+              redraw2();
             }
           },
           "All"
@@ -51043,6 +51178,7 @@ html.os-darwin.native-menu #menubar .mproj {
     drawLearn();
   }
   function labOpen() {
+    ZE.labClose = labClose;
     const box = $("#zcOv .zcBox");
     if (!ZE.snd || ZE.kind !== "tone" || !box) return toast("The Slime Lab works on tones: pick a tone track");
     labClose(true);
@@ -51091,7 +51227,7 @@ html.os-darwin.native-menu #menubar .mproj {
     LAB.focus = null;
     LAB.guide = null;
     LAB.target = null;
-    LAB.start = ZE.undo.length;
+    LAB.start = zeUndoPos();
     LAB.snap0 = { ...ZE.snd.v };
     varsForget();
     shelfReset();
@@ -51383,7 +51519,8 @@ html.os-darwin.native-menu #menubar .mproj {
         go: (id) => (LAB.page = id, save4(), drawFine()),
         redraw: () => drawFine(),
         editor: (tab) => (ZE.tab = tab, labClose()),
-        morph: () => morphBox(VCTX)
+        /* the Morph box redraws the Fine-tune page it sits on (Keep as A / B turn its buttons on) */
+        morph: () => morphBox({ ...VCTX, redraw: () => (drawVars(), drawFine()) })
       })
     );
     const pg = box.querySelector(".lfPage");
@@ -51496,7 +51633,7 @@ html.os-darwin.native-menu #menubar .mproj {
     later(() => {
       if (!ZE.undo.length) return toast("Nothing to undo");
       zeUndo();
-      const x = LAB.log.length && LAB.log[LAB.log.length - 1].n === ZE.undo.length + 1 ? LAB.log.pop() : null;
+      const x = LAB.log.length && LAB.log[LAB.log.length - 1].n === zeUndoPos() + 1 ? LAB.log.pop() : null;
       if (x && LAB.guide) {
         if (x.slate) LAB.guide = null;
         else LAB.guide.i = LAB.guide.done = Math.max(0, LAB.guide.done - 1);
@@ -51516,7 +51653,7 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   function startOver() {
     later(() => {
-      const n = ZE.undo.length - LAB.start;
+      const n = zeUndoPos() - LAB.start;
       if (n <= 0) return toast("Nothing changed yet");
       for (let i = 0; i < n; i++) zeUndo();
       LAB.log = [];
@@ -51556,7 +51693,7 @@ html.os-darwin.native-menu #menubar .mproj {
       if (!$("#labOv")) return;
       await zeLoad(tone(name2, () => {
       }));
-      LAB.log.push({ n: ZE.undo.length, slate: true, ch: [] });
+      LAB.log.push({ n: zeUndoPos(), slate: true, ch: [] });
       LAB.last = null;
       varsForget();
       setBack();
@@ -51617,7 +51754,7 @@ html.os-darwin.native-menu #menubar .mproj {
       }
       go2(dialVals(st.dial));
       LAB.target = null;
-      LAB.log.push({ n: ZE.undo.length, guide: true, ch: ch2, title: st.title });
+      LAB.log.push({ n: zeUndoPos(), guide: true, ch: ch2, title: st.title });
       g.done = i + 1;
       if (g.done >= r.steps.length) made(r);
       setBack();
@@ -51797,6 +51934,10 @@ html.os-darwin.native-menu #menubar .mproj {
     removeEventListener("keydown", onKey, true);
     removeEventListener("keyup", onKeyUp, true);
     if (!ov) return;
+    for (const t of riffT) clearTimeout(t);
+    riffT = [];
+    clearTimeout(prevT);
+    clearTimeout(dragT);
     if (CMP.on) compare(false);
     noteOff2();
     LAB.latch = false;
@@ -51966,6 +52107,7 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   function browserClose() {
     if (B.grab) B.grab.stop = true;
+    B.edit = null;
     const ov = $("#zbOv");
     if (ov) ov.remove();
   }
@@ -51987,8 +52129,12 @@ html.os-darwin.native-menu #menubar .mproj {
     let up = false;
     const u = () => up = true;
     addEventListener("pointerup", u);
+    addEventListener("pointercancel", u);
+    addEventListener("blur", u);
     if (B.cur !== e.id) await load3(e);
     removeEventListener("pointerup", u);
+    removeEventListener("pointercancel", u);
+    removeEventListener("blur", u);
     if (!up) audition2(e.type === "bass" || /bass/i.test(catOf(e)) ? 36 : 60);
   }
   var chip = (label2, on3, fn, title) => el("button", { type: "button", class: "zbChip" + (on3 ? " on" : ""), title: title || "", onclick: fn }, label2);
@@ -52696,7 +52842,7 @@ html.os-darwin.native-menu #menubar .mproj {
             B.edit = null;
             if (v) {
               showSaved(await soundAdd(ZE.snd, { ...v, src: "mine", mine: true }), v.name);
-              ZE.savedAt = ZE.undo.length;
+              ZE.savedAt = zeUndoPos();
             }
             render();
           }
@@ -52844,7 +52990,12 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   async function sendTrackSound(t, snd) {
     if (!await zxConnect() || snd.kind !== kindOf2(t)) return false;
-    await zeQuietly(() => sendSound(snd, slotOf2(t)), t);
+    await zeQuietly(
+      () => sendSound(snd, slotOf2(t)),
+      t,
+      () => reselect(t, SY.slot[t]),
+      capFor(snd)
+    );
     rememberClip(snd, t, SY.slot[t]);
     SY.names[t] = (snd.v[snd.kind === "kit" ? "KCMN.NAME" : "CMN.NAME"] || "").trim();
     synthSave();
@@ -52887,7 +53038,12 @@ html.os-darwin.native-menu #menubar .mproj {
       if (!snd || snd.kind !== kindOf2(t)) continue;
       const k2 = Number.isInteger(e.slot) && e.slot >= 0 && e.slot <= 16 ? e.slot : 0;
       await setSlot(t, k2);
-      await zeQuietly(() => sendSound(snd, slotAddr(snd.kind, t, k2)), t);
+      await zeQuietly(
+        () => sendSound(snd, slotAddr(snd.kind, t, k2)),
+        t,
+        () => reselect(t, k2),
+        capFor(snd)
+      );
       rememberClip(snd, t, k2);
       SY.names[t] = (e.sound.name || "").trim();
       n++;
@@ -53097,18 +53253,20 @@ html.os-darwin.native-menu #menubar .mproj {
       out2.textContent = valText(kind, ref, q.snd.v[ref]);
     };
     const title = (p[7] || label2) + (multi ? ". Moves every playing partial by the same amount." : "");
-    if (p[3] === 0 && p[4] === 1)
+    if (p[3] === 0 && p[4] === 1) {
+      const on4 = ref === "CMN.MONO_POLY" ? 0 : 1;
       return el(
         "label",
         { class: "syQ sw", title },
         el("span", {}, label2),
         el("input", {
           type: "checkbox",
-          checked: v === 1,
+          checked: v === on4,
           disabled: !known2,
-          onchange: (e) => apply4(e.target.checked ? 1 : 0)
+          onchange: (e) => apply4(e.target.checked ? on4 : 1 - on4)
         })
       );
+    }
     if (ref === "MFX.mfxType")
       return el("label", { class: "syQ", title }, el("span", {}, label2), el("b", {}, mfxNames()[v] || "–"));
     const paint2 = (inp2, x) => inp2.style.setProperty("--hi", (x - p[3]) / (p[4] - p[3]) * 100 + "%");
@@ -53916,7 +54074,7 @@ html.os-darwin.native-menu #menubar .mproj {
       "-",
       {
         label: "Refresh Its Screen After Each Change",
-        check: zeRefreshOn(),
+        checked: zeRefreshOn(),
         action: () => {
           zeSetRefresh(!zeRefreshOn());
           zeRender();
@@ -53952,7 +54110,7 @@ html.os-darwin.native-menu #menubar .mproj {
     [...Array.from({ length: 16 }, (_, k2) => k2), 16].forEach(
       (k2) => clip.append(el("option", { value: k2, selected: k2 === ZE.k }, targetName(k2).replace(/^c/, "C").replace(/^t/, "T")))
     );
-    const ab = abNow(), edited = ZE.undo.length > (ZE.savedAt || 0);
+    const ab = abNow(), edited = zeUndoPos() > (ZE.savedAt || 0);
     const sep = () => el("i", { class: "zcSep", "aria-hidden": "true" });
     return el(
       "div",
@@ -53972,7 +54130,7 @@ html.os-darwin.native-menu #menubar .mproj {
       el(
         "div",
         { class: "zcActs" },
-        btn2("↶", () => zeUndo(false), { off: !ZE.undo.length, title: "Undo (Ctrl+Z)", label: "Undo" }),
+        btn2("↶", () => zeUndo(false), { off: !zeUndoPos(), title: "Undo (Ctrl+Z)", label: "Undo" }),
         btn2("↷", () => zeUndo(true), { off: !ZE.redo.length, title: "Redo (Ctrl+Shift+Z)", label: "Redo" }),
         sep(),
         btn2(ab ? "A/B · " + ab.side : "A/B", () => abToggle(), {
@@ -54105,10 +54263,17 @@ html.os-darwin.native-menu #menubar .mproj {
     const keys2 = Object.keys(ch2).filter((k2) => ch2[k2] !== ZE.snd.v[k2]);
     if (!keys2.length) return;
     ZE.undo.push(Object.fromEntries(keys2.map((k2) => [k2, ch2[k2]])));
-    ZE.undo.length = Math.min(ZE.undo.length, 200);
+    undoCap();
     ZE.redo = [];
     remember();
   }
+  function undoCap() {
+    if (ZE.undo.length <= 200) return;
+    const n = ZE.undo.length - 200;
+    ZE.undo.splice(0, n);
+    ZE.drop = (ZE.drop || 0) + n;
+  }
+  var zeUndoPos = () => (ZE.drop || 0) + ZE.undo.length;
   var zeLive = () => sending();
   function zeBrew(vals, tag = null) {
     const keys2 = Object.keys(vals).filter((k2) => vals[k2] !== ZE.snd.v[k2]);
@@ -54117,7 +54282,7 @@ html.os-darwin.native-menu #menubar .mproj {
     if (tag && ZE.brewTag === tag && last3) for (const k2 of keys2) k2 in last3 || (last3[k2] = ZE.snd.v[k2]);
     else ZE.undo.push(Object.fromEntries(keys2.map((k2) => [k2, ZE.snd.v[k2]])));
     ZE.brewTag = tag;
-    ZE.undo.length = Math.min(ZE.undo.length, 200);
+    undoCap();
     ZE.redo = [];
     for (const k2 of keys2) setVal(ZE.snd, k2, vals[k2], null);
     if (sending()) sendSound(ZE.snd, zeBase(), new Set(keys2));
@@ -54143,9 +54308,17 @@ html.os-darwin.native-menu #menubar .mproj {
     zeRender();
   }
   var memT = 0;
+  var memFor = null;
   function remember() {
     clearTimeout(memT);
-    memT = setTimeout(() => ZE.snd && rememberClip(ZE.snd, ZE.t, ZE.k), 800);
+    const snd = ZE.snd, t = ZE.t, k2 = ZE.k;
+    memFor = () => snd && rememberClip(snd, t, k2);
+    memT = setTimeout(() => (memFor && memFor(), memFor = null), 800);
+  }
+  function zeRememberNow() {
+    clearTimeout(memT);
+    if (memFor) memFor();
+    memFor = null;
   }
   var exprBack = (t) => {
     const c = S.tracks[t] && S.tracks[t].cc && S.tracks[t].cc[11];
@@ -54160,6 +54333,7 @@ html.os-darwin.native-menu #menubar .mproj {
     if (out2) out2.send([176 | ch2, 11, exprBack(t)]);
   }
   var WHOLE_SOUND = 3e4;
+  var capFor = (snd) => snd && snd.kind === "kit" ? WHOLE_SOUND : 1500;
   async function zeQuietly(send2, t = ZE.t, after2 = null, cap = 1500) {
     const ch2 = chOf2(t), out2 = ZX.out || MIDI.out, q = QUIET.get(ch2) || { n: 0, t };
     if (!q.n++ && out2) out2.send([176 | ch2, 11, 0]);
@@ -54194,6 +54368,7 @@ html.os-darwin.native-menu #menubar .mproj {
   function zeLoad(snd, why) {
     const prev = ZE.snd;
     ZE.undo.push(Object.fromEntries(Object.keys(prev.v).map((k2) => [k2, prev.v[k2]])));
+    undoCap();
     ZE.redo = [];
     ZE.snd = snd;
     const live3 = sending();
@@ -54203,11 +54378,12 @@ html.os-darwin.native-menu #menubar .mproj {
       done3 = zeQuietly(
         () => sendSound(snd, base, new Set(Object.keys(snd.v))),
         t,
-        () => reselect(t, k2)
+        () => reselect(t, k2),
+        capFor(snd)
       );
     }
     remember();
-    ZE.savedAt = ZE.undo.length;
+    ZE.savedAt = zeUndoPos();
     zeRender();
     if (why) toast(why + (live3 ? " and sent to the " + DEVS[DEV].name : ""));
     return done3;
@@ -54259,11 +54435,17 @@ html.os-darwin.native-menu #menubar .mproj {
       );
     if (!await zxConnect()) return status2();
     const snd = ZE.snd, base = zeBase();
-    zeQuietly(() => sendSound(snd, base));
+    zeQuietly(
+      () => sendSound(snd, base),
+      ZE.t,
+      () => reselect(ZE.t, ZE.k),
+      capFor(snd)
+    );
     toast("Sent the whole " + (ZE.kind === "kit" ? "kit" : "tone") + " to track " + devNum(ZE.t) + ", " + targetName());
   }
   var targetName = (k2 = ZE.k) => k2 === 16 ? "track sound" : "clip " + (k2 + 1);
   async function zenOpen(t, k2, host2) {
+    zeRememberNow();
     ZE.t = t;
     ZE.k = k2;
     ZE.kind = S.tracks[t].type === "drum" ? "kit" : "tone";
@@ -54277,6 +54459,7 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     if (!mem) ZE.snd.known.clear();
     ZE.savedAt = 0;
+    ZE.drop = 0;
     ZE.undo = [];
     ZE.redo = [];
     ZE.pend = {};
@@ -54305,6 +54488,8 @@ html.os-darwin.native-menu #menubar .mproj {
   function zenClose() {
     const o = $("#zcOv");
     if (o) o.remove();
+    if (ZE.labClose) ZE.labClose(true);
+    qwertyOff();
     holdOff();
     removeEventListener("keydown", keys, true);
     removeEventListener("keyup", keysUp, true);
@@ -54363,6 +54548,16 @@ html.os-darwin.native-menu #menubar .mproj {
   var QWERTY = ["a", "w", "s", "e", "d", "f", "t", "g", "y", "h", "u", "j", "k"];
   var PLAYING = /* @__PURE__ */ new Map();
   var KEYOCT = { oct: -1 };
+  function qwertyOff() {
+    for (const up of PLAYING.values())
+      try {
+        up();
+      } catch (e) {
+      }
+    PLAYING.clear();
+    document.querySelectorAll(".zcKbK.lit").forEach((x) => x.classList.remove("lit"));
+  }
+  addEventListener("blur", qwertyOff);
   function keysUp(e) {
     const k2 = e.key.toLowerCase(), up = PLAYING.get(k2);
     if (!up) return;
@@ -54594,6 +54789,7 @@ html.os-darwin.native-menu #menubar .mproj {
     SC.draw();
   }
   function checkNew() {
+    if (!S.scn) return void toast("No clips yet: make a scene first");
     const list4 = [];
     for (const t of DEVS[DEV].tracks)
       for (let k2 = 0; k2 < 16; k2++) if (clipState(S.scn, S.patterns, t, k2) === "new") list4.push([t, k2]);
@@ -54704,14 +54900,23 @@ html.os-darwin.native-menu #menubar .mproj {
         const was = S.scn.done.p && S.scn.done.p[t + ":" + k2], pm = pumpMotion(t, k2, p);
         if (was && (!pm || PUMP_LANE[was] !== pm.lane)) {
           ui.set(head4 + " · clearing the old pump", (n + 0.92) / N);
-          await writeMotion(t, k2, PUMP_LANE[was], Array(MAX_STEPS * MOTION_PER_STEP).fill(MOTION_NONE));
+          await writeMotion(
+            t,
+            k2,
+            PUMP_LANE[was],
+            Array(MAX_STEPS * MOTION_PER_STEP).fill(MOTION_NONE),
+            null,
+            () => ui.cancelled
+          );
+          if (ui.cancelled) return void (stopped = true);
           markPump(t, k2, null);
         }
         if (pm && !pm.kicks.length)
           bad.push(where2 + ": the pump has no kicks to follow (put the clip in a scene with a kit clip that has kicks)");
         else if (pm) {
           ui.set(head4 + " · pump", (n + 0.95) / N);
-          await writeMotion(t, k2, pm.lane, motionThin(pm.vals));
+          await writeMotion(t, k2, pm.lane, motionThin(pm.vals), null, () => ui.cancelled);
+          if (ui.cancelled) return void (stopped = true);
           markPump(t, k2, c.pump.mode);
         }
         markClip(t, k2, !r.checked);
@@ -55412,7 +55617,7 @@ html.os-darwin.native-menu #menubar .mproj {
       c && r ? r.pick[t] === k2 ? { label: "Take it out of scene " + sceneLabel(SC.row), action: () => setPick(SC.row, t, -1) } : { label: "Play it in scene " + sceneLabel(SC.row), action: () => setPick(SC.row, t, k2) } : null,
       c ? { label: "Write it to the MC-707" + (st === "written" ? " again" : ""), action: () => writeOneClip(t, k2) } : null,
       "-",
-      c ? { label: "Copy", hint: "Ctrl+C", action: () => SC.copy = { ...c } } : null,
+      c ? { label: "Copy", hint: "Ctrl+C", action: () => SC.copy = copyOf2(c) } : null,
       SC.copy ? { label: "Paste", hint: "Ctrl+V", action: () => paste(t, k2) } : null,
       c ? {
         label: "Move or Swap With",
@@ -55508,7 +55713,7 @@ html.os-darwin.native-menu #menubar .mproj {
     if (SC.inDock) return editorKey(e, mod, k2);
     if (!S.scn) return false;
     const c = clipAt(SC.t, SC.k);
-    if (mod && k2 === "c" && c) return SC.copy = { ...c }, toast("Copied clip " + (SC.k + 1)), true;
+    if (mod && k2 === "c" && c) return SC.copy = copyOf2(c), toast("Copied clip " + (SC.k + 1)), true;
     if (mod && k2 === "v" && SC.copy) return paste(SC.t, SC.k), true;
     if (e.key === "Delete" || e.key === "Backspace") return clearClip(SC.t, SC.k), true;
     if (e.key === "Enter") return open3(SC.t, SC.k), true;
@@ -55521,7 +55726,10 @@ html.os-darwin.native-menu #menubar .mproj {
     const mv = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (!mv) return false;
     e.preventDefault();
-    SC.t = Math.max(0, Math.min(7, SC.t + mv[0]));
+    if (mv[0]) {
+      const ts = DEVS[DEV].tracks, i = Math.max(0, ts.indexOf(SC.t));
+      SC.t = ts[Math.max(0, Math.min(ts.length - 1, i + mv[0]))];
+    }
     SC.k = Math.max(0, Math.min(15, SC.k + mv[1]));
     SC.draw();
     return true;
@@ -55970,7 +56178,12 @@ html.os-darwin.native-menu #menubar .mproj {
         value: v ?? 64,
         class: "mxKnob",
         "aria-label": label2,
-        oninput: (e) => (out2.textContent = e.target.value, o.set(what, +e.target.value))
+        oninput: (e) => {
+          out2.textContent = e.target.value;
+          e.target.style.setProperty("--hi", +e.target.value / 127 * 100 + "%");
+          e.target.closest(".mxRow")?.classList.remove("unset");
+          o.set(what, +e.target.value);
+        }
       });
       inp.style.setProperty("--lo", "0%");
       inp.style.setProperty("--hi", (v ?? 64) / 127 * 100 + "%");
@@ -56105,15 +56318,15 @@ html.os-darwin.native-menu #menubar .mproj {
       c.list ? null : out2
     );
   }
-  function panelFor(redraw) {
+  function panelFor(redraw2) {
     const T4 = hooks.fx && hooks.fx.total;
     if (!T4 || !PANEL.sec) return null;
     const sec = PANEL.sec, p = T4.panel(sec);
-    const close3 = () => (PANEL.sec = null, redraw());
+    const close3 = () => (PANEL.sec = null, redraw2());
     const read3 = async () => {
       const ok = await T4.read(sec).catch(() => false);
       if (!ok) toast("The MC-707 did not answer: connect it (the ZenCore editor’s link) and try again");
-      redraw();
+      redraw2();
     };
     return el(
       "div",
@@ -56138,26 +56351,26 @@ html.os-darwin.native-menu #menubar .mproj {
       el("div", { class: "mpList" }, ...p.controls.map((c) => row(c, sec, T4)))
     );
   }
-  async function panelToggle(sec, redraw) {
+  async function panelToggle(sec, redraw2) {
     const T4 = hooks.fx && hooks.fx.total;
     if (!T4) return;
     if (PANEL.sec === sec) {
       PANEL.sec = null;
-      return redraw();
+      return redraw2();
     }
     PANEL.sec = sec;
-    redraw();
-    if (await T4.read(sec).catch(() => false)) redraw();
+    redraw2();
+    if (await T4.read(sec).catch(() => false)) redraw2();
   }
-  async function panelTypeChanged(sec, redraw) {
+  async function panelTypeChanged(sec, redraw2) {
     const T4 = hooks.fx && hooks.fx.total;
     if (!T4 || PANEL.sec !== sec) return;
-    if (await T4.read(sec).catch(() => false)) redraw();
+    if (await T4.read(sec).catch(() => false)) redraw2();
   }
 
   // src/services/mixer-fx.js
   var NOT = "Connect the MC-707 (the ZenCore editor’s link) to change its effects";
-  function trackFxFor(t, redraw) {
+  function trackFxFor(t, redraw2) {
     const F = hooks.fx;
     if (!F) return [null, null];
     const now2 = F.now.track[t];
@@ -56165,15 +56378,15 @@ html.os-darwin.native-menu #menubar .mproj {
       { choices: F.choices(), cur: now2 ? now2.id : null, busy: !!(now2 && now2.busy) },
       async (id) => {
         const run2 = F.trackFx(t, id);
-        redraw();
+        redraw2();
         const ok = await run2.catch(() => false);
-        redraw();
+        redraw2();
         if (ok === "slow") toast("The MC-707 is slow to take the effect: check it on the MC-707, or choose it again");
         else if (!ok) toast(NOT);
       }
     ];
   }
-  function knobAssignFor(t, n, redraw) {
+  function knobAssignFor(t, n, redraw2) {
     const K2 = hooks.knobs;
     if (!K2) return null;
     const now2 = K2.now(t, n);
@@ -56181,20 +56394,20 @@ html.os-darwin.native-menu #menubar .mproj {
       ...now2,
       on: async (v) => {
         const ok = await K2.set(t, n, v).catch(() => false);
-        redraw();
+        redraw2();
         if (!ok) toast(NOT.replace("effects", "knob settings"));
       }
     };
   }
   var knobsRead = false;
-  async function knobsReadOnce(tracks3, redraw) {
+  async function knobsReadOnce(tracks3, redraw2) {
     if (knobsRead || !hooks.knobs) return;
     knobsRead = true;
-    if (await hooks.knobs.read(tracks3, true).catch(() => false)) redraw();
+    if (await hooks.knobs.read(tracks3, true).catch(() => false)) redraw2();
     else knobsRead = false;
   }
   var busy3 = false;
-  function masterFor(redraw) {
+  function masterFor(redraw2) {
     const F = hooks.fx;
     if (!F) return null;
     const T4 = F.total;
@@ -56209,7 +56422,7 @@ html.os-darwin.native-menu #menubar .mproj {
         open: PANEL.sec
       },
       {
-        edit: T4 ? (sec) => panelToggle(sec, redraw) : null,
+        edit: T4 ? (sec) => panelToggle(sec, redraw2) : null,
         set: async (what, v) => {
           if (what === "level") {
             if (T4 && !await T4.set("level", 0, v).catch(() => false)) toast(NOT);
@@ -56217,30 +56430,30 @@ html.os-darwin.native-menu #menubar .mproj {
           }
           busy3 = true;
           const run2 = F.setMaster(what, v);
-          if (!/Level|Send/.test(what)) redraw();
+          if (!/Level|Send/.test(what)) redraw2();
           const ok = await run2.catch(() => false);
           busy3 = false;
-          if (!/Level|Send/.test(what)) redraw();
+          if (!/Level|Send/.test(what)) redraw2();
           if (!ok) toast(NOT);
           if (ok && T4) {
             const sec = { revType: "rev", choType: "cho", mfx: "mfx" }[what];
-            if (sec) panelTypeChanged(sec, redraw);
+            if (sec) panelTypeChanged(sec, redraw2);
           }
         },
         read: async () => {
           const m = await F.readMaster().catch(() => null);
           if (!m) toast("The MC-707 did not answer: connect it (the ZenCore editor’s link) and try again");
-          redraw();
+          redraw2();
           if (m && T4) {
             await T4.read("level").catch(() => false);
             if (PANEL.sec) await T4.read(PANEL.sec).catch(() => false);
-            redraw();
+            redraw2();
           }
-          if (m && hooks.knobs && await hooks.knobs.read(DEVS[DEV].tracks).catch(() => false)) redraw();
+          if (m && hooks.knobs && await hooks.knobs.read(DEVS[DEV].tracks).catch(() => false)) redraw2();
         }
       }
     );
-    const pn = panelFor(redraw);
+    const pn = panelFor(redraw2);
     if (pn) strip2.append(pn);
     return strip2;
   }
@@ -56301,6 +56514,7 @@ html.os-darwin.native-menu #menubar .mproj {
       },
       onchange: () => done(),
       onpointerup: () => done(),
+      onpointercancel: () => done(),
       ondblclick: (e) => {
         e.target.value = 100;
         e.target.dispatchEvent(new Event("input"));
@@ -56348,10 +56562,18 @@ html.os-darwin.native-menu #menubar .mproj {
         /* the track looked up when clicked: undo or a loaded song replaces the track objects */
         mute: () => change(() => S.tracks[t].mute = !S.tracks[t].mute),
         solo: () => change(() => S.tracks[t].solo = !S.tracks[t].solo),
-        menu: (e) => showMenu(e.clientX, e.clientY, [
-          { label: "Solo Only This Track", action: () => change(() => S.tracks.forEach((x, i) => x.solo = i === t)) },
-          { label: "Reset This Track’s Mix", action: () => change(() => resetTrack(t)) }
-        ])
+        menu: (e) => showMenu(
+          e.clientX,
+          e.clientY,
+          [
+            {
+              label: "Solo Only This Track",
+              action: () => change(() => S.tracks.forEach((x, i) => x.solo = i === t))
+            },
+            { label: "Reset This Track’s Mix", action: () => change(() => resetTrack(t)) }
+          ],
+          e.target && e.target.ownerDocument || document
+        )
       }
     );
   }
@@ -56940,9 +57162,9 @@ html.os-darwin.native-menu #menubar .mproj {
     watch2.observe(host(), { childList: true });
   }
   function keepSound(later2 = false) {
-    if (!open2 || !ZE.snd || ZE.undo.length <= open2.undo) return;
+    if (!open2 || !ZE.snd || zeUndoPos() <= open2.undo) return;
     const v = ZE.snd.v, { t, k: k2 } = open2, tone2 = { name: String(v["CMN.NAME"] || v["KCMN.NAME"] || "Tone").trim(), kind: ZE.snd.kind, d: diffOf(ZE.snd) };
-    open2.undo = ZE.undo.length;
+    open2.undo = zeUndoPos();
     if (later2) setTimeout(() => setTone(t, k2, tone2));
     else setTone(t, k2, tone2);
   }
@@ -56963,12 +57185,15 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     closeSound(true);
     watchClose();
-    open2 = { key, t, k: k2, undo: Infinity };
+    const me = open2 = { key, t, k: k2, undo: Infinity };
+    const still2 = () => open2 === me;
     requestAnimationFrame(async () => {
+      if (!still2()) return;
       await zenOpen(t, k2, host());
+      if (!still2()) return;
       const tn = toneOf(clipAt(t, k2)), snd = tn && soundFrom({ zencore: 1, kind: tn.kind, v: tn.d });
       if (snd) await zeLoad(snd, "Loaded this clip’s tone");
-      if (open2 && open2.key === key) open2.undo = ZE.undo.length;
+      if (still2()) open2.undo = zeUndoPos();
     });
     return host();
   }
@@ -57025,7 +57250,11 @@ html.os-darwin.native-menu #menubar .mproj {
     });
   }
   function head2(t, k2, c) {
-    const b = (label2, fn, title, cls = "") => el("button", { type: "button", class: "btn sm " + cls, title: title || label2, onclick: fn }, label2);
+    const b = (label2, fn, title, cls = "") => el(
+      "button",
+      { type: "button", class: "btn sm " + cls, title: title || label2, disabled: /\boff\b/.test(cls), onclick: fn },
+      label2
+    );
     const tn = toneOf(c), tr = c.tr || 0, [others, songClips] = uses(c.pat, t, k2), st = clipState(S.scn, S.patterns, t, k2), scenes = rows().map((r, i) => r.pick[t] === k2 ? sceneLabel(i) : "").filter(Boolean), prev = [...Array(k2).keys()].reverse().find((j) => clipAt(t, j)), next = Array.from({ length: 15 - k2 }, (_, j) => k2 + 1 + j).find((j) => clipAt(t, j));
     return el(
       "div",
@@ -57126,10 +57355,22 @@ html.os-darwin.native-menu #menubar .mproj {
       shown4 = key;
     }
     let tm = 0;
-    const later2 = () => (clearTimeout(tm), tm = setTimeout(changed4, 150));
+    const after2 = () => {
+      if (!box.isConnected || !S.scn) return;
+      changed4();
+      if (SC.changed) SC.changed();
+    };
+    const later2 = () => (clearTimeout(tm), tm = setTimeout(after2, 150));
     const box = el(
       "div",
-      { class: "scnDock", style: "--tc:" + TRACK_COLORS[t], onchange: later2, onpointerup: later2 },
+      {
+        class: "scnDock",
+        style: "--tc:" + TRACK_COLORS[t],
+        onchange: later2,
+        onpointerup: later2,
+        /* the keys that change notes (Delete, Backspace, arrows, pastes) count as edits too */
+        onkeyup: (e) => /^(Delete|Backspace|Arrow|[vVxXdD]$)/.test(e.key) && later2()
+      },
       head2(t, k2, c),
       editorEl()
     );
@@ -62149,7 +62390,7 @@ html.os-darwin.native-menu #menubar .mproj {
         }
         tracksFor([1, 2]).forEach((t) => delete cells[t]);
       }
-      if (DEV === "101") tracksFor([5, 7]).forEach((t) => delete cells[t]);
+      if (DEV === "101") [0, 1, 2, 3, 4, 5, 6, 7].filter((t) => !devOn(t)).forEach((t) => delete cells[t]);
       const c4 = cells[trackOf(4)], fch = c4 && c4.id && facById(c4.id), prog = lvProg(fch);
       if (prog)
         [3, 5, 7].flatMap(tracksOf).forEach((t) => {
@@ -62194,7 +62435,7 @@ html.os-darwin.native-menu #menubar .mproj {
       }
       [...set2].filter((x) => x > 0).sort((a, b) => a - b).forEach((bar2) => sec.fills.push({ bar: bar2, id: picks.fill[fillN++ % picks.fill.length] }));
     });
-    if (w.fills && w.complexity >= 2 && (DEV === "101" || w.layers[2] !== false) && picks.build && picks.build.length) {
+    if (w.fills && w.complexity >= 2 && (DEV === "101" || w.layers[buildTrack()] !== false) && picks.build && picks.build.length) {
       let bn = 0;
       sections.forEach((sec, i) => {
         const next = sections[i + 1];
@@ -62614,9 +62855,10 @@ html.os-darwin.native-menu #menubar .mproj {
       a.push(
         NK(w.key, st.scale) + " is an unusual key for " + st.name + ". If the bass sounds too low or thin, try " + NK(st.keys[0][0], st.scale) + "."
       );
-    if (!w.layers[3]) a.push("The bass layer is off. The song will feel light without it.");
-    if (!w.layers[1] && !w.layers[0]) a.push("Both drum layers are off.");
-    if (!w.layers[1]) a.push("The hats layer is off, so the groove may sound thin.");
+    const on3 = (slot2) => trackOf(slot2) < 0 || w.layers[trackOf(slot2)] !== false;
+    if (!on3(3)) a.push("The bass layer is off. The song will feel light without it.");
+    if (!on3(1) && !on3(0)) a.push("Both drum layers are off.");
+    if (!on3(1)) a.push("The hats layer is off, so the groove may sound thin.");
     if (!w.fills) a.push("Fills are off. Fills at the end of phrases help the listener hear the structure.");
     if (plan2.sections.length > 1 && plan2.sections.every((s) => s.kind === plan2.sections[0].kind))
       a.push("Every section is the same type, so the song will not change much. Mix in different section types.");
@@ -63375,11 +63617,11 @@ html.os-darwin.native-menu #menubar .mproj {
     const bpm = el("input", {
       type: "number",
       min: 40,
-      max: 300,
+      max: 240,
       value: WIZ.bpm,
       "aria-label": "Tempo",
       style: "width:64px",
-      onchange: (e) => WIZ.bpm = Math.max(40, Math.min(300, +e.target.value || WIZ.bpm))
+      onchange: (e) => WIZ.bpm = Math.max(40, Math.min(240, +e.target.value || WIZ.bpm))
     });
     const mins = el(
       "select",
@@ -63748,7 +63990,7 @@ html.os-darwin.native-menu #menubar .mproj {
     if (w.mode === "replace" && w.opts.names)
       S.tracks.forEach((t, i) => {
         t.name = trackLabel(st, i);
-        t.vol = LEVELS[i];
+        t.vol = LEVELS[slotOf(i)];
         t.mute = false;
         t.solo = false;
       });
@@ -63761,11 +64003,13 @@ html.os-darwin.native-menu #menubar .mproj {
     const kT = kitTrack(), bT = buildTrack();
     plan2.sections.forEach((sec) => {
       S.markers.push({ bar: base + sec.start, name: sec.name.slice(0, 20) });
-      if (DEV === "101" && (sec.build || sec.impact)) {
-        const c = sec.cells[kT], end = sec.build ? sec.build.bar : sec.bars;
+      const shared = kT >= 0 && (DEV === "101" || bT === kT);
+      if (shared && (sec.build || sec.impact)) {
+        const c = sec.cells[kT], end = sec.build ? sec.build.bar : sec.bars, imp = DEV !== "101" && sec.impact ? 1 : 0;
+        if (imp) add2(kT, sec.start, 1, sec.impact);
         if (c && c.id) {
-          let pos = 0;
-          for (const fl of sec.fills.filter((x) => x.bar < end)) {
+          let pos = imp;
+          for (const fl of sec.fills.filter((x) => x.bar < end && x.bar >= imp)) {
             if (fl.bar > pos) add2(kT, sec.start + pos, fl.bar - pos, c.id);
             add2(kT, sec.start + fl.bar, 1, fl.id);
             pos = fl.bar + 1;
@@ -63773,7 +64017,7 @@ html.os-darwin.native-menu #menubar .mproj {
           if (pos < end) add2(kT, sec.start + pos, end - pos, c.id);
         }
         if (sec.build) add2(kT, sec.start + sec.build.bar, sec.build.len, sec.build.id);
-      } else if (bT >= 0 && (sec.build || sec.impact)) {
+      } else if (bT >= 0 && !shared && (sec.build || sec.impact)) {
         const c = sec.cells[bT], a2 = sec.impact ? 1 : 0, b = sec.build ? sec.build.bar : sec.bars;
         if (sec.impact) add2(bT, sec.start, 1, sec.impact);
         if (c && c.id && b > a2) add2(bT, sec.start + a2, b - a2, c.id);
@@ -63782,8 +64026,8 @@ html.os-darwin.native-menu #menubar .mproj {
       for (const t in sec.cells) {
         const c = sec.cells[t];
         if (!c.id) continue;
-        if (+t === bT && DEV !== "101" && (sec.build || sec.impact)) continue;
-        if (+t === kT && DEV === "101" && (sec.build || sec.impact)) continue;
+        if (+t === bT && !shared && (sec.build || sec.impact)) continue;
+        if (+t === kT && shared && (sec.build || sec.impact)) continue;
         if (+t === kT && sec.fills.length) {
           let pos = 0;
           for (const fl of sec.fills) {
@@ -68888,6 +69132,7 @@ html.os-darwin.native-menu #menubar .mproj {
           turn: k2
         })
       );
+    LV.cmpTag = tag;
     CMP3.tags = [...(CMP3.tags || []).filter((x) => x !== tag).slice(-1), tag];
     for (const id of [...FACMAP.keys()])
       if (id.startsWith("cmp-") && FACMAP.get(id).composed && !CMP3.tags.some((x) => id.startsWith(x))) FACMAP.delete(id);
@@ -69008,7 +69253,8 @@ html.os-darwin.native-menu #menubar .mproj {
   // src/live/pads.js
   function sendKnob(i, val) {
     LV.knobs[i] = val;
-    lvTracksFor(LV.ktarget).forEach((t) => lvSend([176 | S.tracks[t].ch - 1, 80 + i, val]));
+    const now2 = AU.ctx ? AU.ctx.currentTime : 0;
+    lvTracksFor(LV.ktarget).forEach((t) => lvSendCC(t, 80 + i, val, now2));
     knobUI(i, val);
   }
   function knobUI(i, val) {
@@ -69024,7 +69270,12 @@ html.os-darwin.native-menu #menubar .mproj {
     if (t) t.textContent = away ? val + (val > r ? " ▲" : " ▼") : "rest " + r;
   }
   function knobsRest() {
-    for (let i = 0; i < 4; i++) sendKnob(i, LV.rest[i]);
+    const now2 = AU.ctx ? AU.ctx.currentTime : 0;
+    for (let i = 0; i < 4; i++) {
+      LV.knobs[i] = LV.rest[i];
+      lvTracksFor(LV.ktarget).forEach((t) => lvSendCC(t, 80 + i, lvRestCC(t, 80 + i), now2));
+      knobUI(i, LV.rest[i]);
+    }
   }
   function livePadDown(i) {
     const a = LV.acts[i];
@@ -69344,7 +69595,7 @@ html.os-darwin.native-menu #menubar .mproj {
     RIFF2.last = f.id;
     const lc = RIFF2.lc;
     RIFF2.lc = false;
-    if (RIFF2.auto && !lc) put2(t, f.id, tick2);
+    if (RIFF2.auto && !lc) riffPin(t, f.id, tick2);
     took(f, tick2);
     changed();
   }
@@ -69365,7 +69616,7 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     LV.ver++;
   }
-  var riffPin = (t, id, tick2) => put2(t, id, tick2);
+  var riffPin = (t, id, tick2) => id && tick2 > TR.tick && lvOn() ? RIFF2.cued = RIFF2.cued.filter((c) => c.t !== t).concat({ t, id, tick: tick2 }) : put2(t, id, tick2);
   var nextBar = () => Math.ceil((TR.tick + 2) / 32) * 32;
   var riffPlaying = (t) => {
     const v = LV.voices[t] && LV.voices[t][0];
@@ -69387,11 +69638,17 @@ html.os-darwin.native-menu #menubar .mproj {
     const f = FACMAP.get(id), sc2 = LV.scenes[LV.cur];
     if (!f || !sc2) return;
     const kept2 = sc2.cells[f.track] && sc2.cells[f.track].id === id;
+    const was = sc2.was || (sc2.was = {});
     if (kept2) {
-      const back = RIFF2.was[f.track];
-      if (back) sc2.cells[f.track] = { id: back, pool: f.pool };
+      const back = was[f.track];
+      if (back) sc2.cells[f.track] = back;
       else delete sc2.cells[f.track];
-    } else sc2.cells[f.track] = { id, pool: f.pool };
+      delete was[f.track];
+      if (!Object.keys(was).length) delete sc2.was;
+    } else {
+      if (!(f.track in was)) was[f.track] = sc2.cells[f.track] ? { ...sc2.cells[f.track] } : null;
+      sc2.cells[f.track] = { id, pool: f.pool };
+    }
     lvSaveScenes();
     toast(kept2 ? "The scene plays its own part again" : `This scene keeps ${f.name} on ${S.tracks[f.track].name}`);
     changed();
@@ -69411,8 +69668,9 @@ html.os-darwin.native-menu #menubar .mproj {
     return !!(f && sc2 && sc2.cells[f.track] && sc2.cells[f.track].id === id);
   };
   function riffDelete(id) {
-    if (usedIds().has(id)) return void toast("A scene keeps this take: un-keep it (★) first");
     const f = FACMAP.get(id);
+    if (f && LV.pin && LV.pin[f.track] === id) return void toast("This take is pinned and playing: press ■ Back first");
+    if (usedIds().has(id)) return void toast("A scene keeps this take: un-keep it (★) first");
     if (f && riffPlaying(f.track) === id) riffBack(f.track);
     RIFF2.cued = RIFF2.cued.filter((c) => c.id !== id);
     kept = kept.filter((g) => g.id !== id);
@@ -70049,6 +70307,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const opts2 = [];
     for (let i = 0; i < 8; i++) opts2.push(["s" + i, "Scene " + (i + 1) + (LV.scenes[i] ? ": " + LV.scenes[i].name : "")]);
     [
+      "brk",
       "sw:drums",
       "sw:perc",
       "sw:bass",
@@ -70379,7 +70638,7 @@ html.os-darwin.native-menu #menubar .mproj {
   function lvPlayedHere(ch2, n, on3, v) {
     if (!LV.perfOn || !ch2) return;
     if (on3 && sentRecently(ch2, n, v)) return;
-    const t = S.tracks.findIndex((tr) => tr.ch === ch2);
+    const t = S.tracks.findIndex((tr, i) => tr.ch === ch2 && devOn(i));
     if (t < 0) return;
     lvUserNote(t, on3, ch2 + ":" + n);
     riffKey(t, n, v, on3);
@@ -70985,7 +71244,8 @@ html.os-darwin.native-menu #menubar .mproj {
     LV.fadeEnds = LV.fadeEnds.filter((e) => {
       if (!e.off && tick2 >= e.at) {
         e.off = true;
-        if (on2() && !S.tracks[e.t].mute && !lvUserOwns(e.t)) sendMidi([176 | S.tracks[e.t].ch - 1, 123, 0], nt);
+        if (on2() && devOn(e.t) && !S.tracks[e.t].mute && !lvUserOwns(e.t))
+          sendMidi([176 | S.tracks[e.t].ch - 1, 123, 0], nt);
       }
       if (tick2 >= e.back) {
         lvLevelBack(e.t, nt);
@@ -70998,7 +71258,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const l = LV.low || {};
     LV.fadeEnds = [];
     for (const t in l) {
-      if (on2()) sendMidi([176 | S.tracks[t].ch - 1, EXPR, lvRestCC(+t, EXPR)], nt);
+      if (on2() && devOn(+t)) sendMidi([176 | S.tracks[t].ch - 1, EXPR, lvRestCC(+t, EXPR)], nt);
       delete l[t];
     }
   }
@@ -71314,16 +71574,19 @@ html.os-darwin.native-menu #menubar .mproj {
   }
 
   // src/live/harmony.js
-  var ORDER = [4, 3, 5, 7, 6];
+  var ORDER = () => {
+    const o = [4, 3, 5, 7, 6].flatMap(tracksOf).filter((t) => S.tracks[t] && S.tracks[t].type === "tone");
+    return [...o, ...[0, 1, 2, 3, 4, 5, 6, 7].filter((t) => !o.includes(t) && S.tracks[t] && S.tracks[t].type === "tone")];
+  };
   var live2 = (t) => LV.voices[t].filter((v) => v.env.v1 > 0).pop() || null;
   function lvCurProg(skip) {
-    for (const t of ORDER) {
+    for (const t of ORDER()) {
       if (t === skip) continue;
       const v = live2(t), p = v && lvProg(v.f);
       if (p) return { prog: p, bars: v.f.bars };
     }
     const sc2 = LV.scenes[LV.cur];
-    for (const t of ORDER) {
+    for (const t of ORDER()) {
       const c = sc2 && sc2.cells[t], f = c && facById(c.id), p = f && lvProg(f);
       if (p) return { prog: p, bars: f.bars };
     }
@@ -71344,7 +71607,7 @@ html.os-darwin.native-menu #menubar .mproj {
   function lvAnchorStart(t, f, tick2) {
     const p = lvProg(f);
     if (!p || S.tracks[t].type !== "tone") return tick2;
-    for (let u = 3; u < 8; u++) {
+    for (let u = 0; u < 8; u++) {
       if (u === t || S.tracks[u].type !== "tone") continue;
       const v = live2(u);
       if (v && v.start <= tick2 && lvProg(v.f) === p && v.f.bars === f.bars) return v.start;
@@ -71498,12 +71761,12 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   function liveJamStart(now2) {
     if (lvOn()) return;
-    liveStart(0);
+    liveStart(0, !now2);
     if (now2) return;
     const sc2 = LV.scenes[LV.cur];
-    if (!sc2) return;
+    if (!sc2) return void sched();
     const { name: name2, loops } = introLoops(sc2.cells);
-    if (loops.length < 2) return;
+    if (loops.length < 2) return void sched();
     LV.jam = { kind: "in", name: name2, loops, i: -1, next: 0, to: LV.cur };
     for (let t = 0; t < 8; t++) LV.voices[t] = [];
     LV.hist = [];
@@ -71526,6 +71789,7 @@ html.os-darwin.native-menu #menubar .mproj {
       LV.cues.push({ type: "moves", tick: lastAt, end: len });
       lvSortCues();
     }
+    sched();
     toast("Intro: " + name2 + ", " + len / 32 + " bars into " + sc2.name);
   }
   function liveJamEnd() {
@@ -71592,7 +71856,7 @@ html.os-darwin.native-menu #menubar .mproj {
       });
       if (j.fade)
         for (let t = 0; t < 8; t++) {
-          LV.tg[t] = mkEnv(1, 0, tick2, l.bars * 32);
+          LV.tg[t] = mkEnv(envAt2(LV.tg[t], tick2), 0, tick2, l.bars * 32);
           if (LV.voices[t].length) lvFadeOut(t, tick2, l.bars * 32);
         }
     }
@@ -71915,9 +72179,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const r = LV.rise;
     if (!r) return;
     LV.rise = null;
-    lvTracksFor(r.target).forEach(
-      (t) => lvUserOwns(t) ? 0 : sendMidi([176 | S.tracks[t].ch - 1, r.cc, LV.rest[r.cc - 80]], AU.ctx.currentTime)
-    );
+    if (AU.ctx) lvTracksFor(r.target).forEach((t) => lvSendCC(t, r.cc, lvRestCC(t, r.cc), AU.ctx.currentTime));
     LV.knobs[r.cc - 80] = LV.rest[r.cc - 80];
     knobUI(r.cc - 80, LV.rest[r.cc - 80]);
   }
@@ -71929,9 +72191,7 @@ html.os-darwin.native-menu #menubar .mproj {
       return;
     }
     const u = (tick2 - r.start) / (r.end - r.start), v = Math.round(r.from + (r.to - r.from) * u);
-    lvTracksFor(r.target).forEach(
-      (t) => lvUserOwns(t) || sendMidi([176 | S.tracks[t].ch - 1, r.cc, clamp(v, 0, 127)], nt)
-    );
+    lvTracksFor(r.target).forEach((t) => lvSendCC(t, r.cc, v, nt));
     knobUI(r.cc - 80, clamp(v, 0, 127));
   }
   function liveFire(c, tick2) {
@@ -72263,7 +72523,7 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     LV.lastTick = tick2;
   }
-  function liveStart(idx) {
+  function liveStart(idx, later2 = false) {
     if (BUSY.write) return void toast(BUSY.write);
     lvLaterClear();
     if (REC.on) hooks.recStop();
@@ -72344,7 +72604,7 @@ html.os-darwin.native-menu #menubar .mproj {
     sendTrackCCs();
     if (MIDI.out) lvMixSendAll(AU.ctx.currentTime + 0.03);
     TICKER.start();
-    sched();
+    if (!later2) sched();
     LV.ver++;
     hooks.updTransport();
   }
@@ -72359,7 +72619,7 @@ html.os-darwin.native-menu #menubar .mproj {
       const nt = AU.ctx.currentTime;
       LV.autos.forEach(
         (a) => a.tracks.forEach((t) => {
-          if (S.sendCC !== false) sendMidi([176 | S.tracks[t].ch - 1, a.cc, lvRestCC(t, a.cc)], nt);
+          if (S.sendCC !== false && devOn(t)) sendMidi([176 | S.tracks[t].ch - 1, a.cc, lvRestCC(t, a.cc)], nt);
         })
       );
       LV.autos = [];
@@ -72598,7 +72858,15 @@ html.os-darwin.native-menu #menubar .mproj {
   function lvSaveScenes() {
     LV.custom = true;
     try {
-      localStorage.setItem(LVSK, JSON.stringify({ style: LV.style, seed: LV.seed, scenes: LV.scenes }));
+      localStorage.setItem(
+        LVSK,
+        JSON.stringify({
+          style: LV.style,
+          seed: LV.seed,
+          tag: LV.flavor === "composed" ? LV.cmpTag : void 0,
+          scenes: LV.scenes
+        })
+      );
     } catch (e) {
     }
     saveLive();
@@ -72607,6 +72875,8 @@ html.os-darwin.native-menu #menubar .mproj {
     try {
       const o = JSON.parse(localStorage.getItem(LVSK) || "null");
       if (!o || o.style !== LV.style || o.seed !== LV.seed || !Array.isArray(o.scenes) || !o.scenes.length) return false;
+      const idOf = (id) => o.tag && LV.cmpTag && o.tag !== LV.cmpTag && typeof id === "string" && id.startsWith(o.tag) ? LV.cmpTag + id.slice(o.tag.length) : id;
+      o.scenes.forEach((s) => s && s.cells && Object.values(s.cells).forEach((c) => c && (c.id = idOf(c.id))));
       const sc2 = o.scenes.filter((s) => s && s.cells && s.bars > 0 && s.kind !== "flash").map((s) => ({
         kind: s.kind || "drop",
         name: String(s.name || "Scene").slice(0, 24),
@@ -72614,7 +72884,8 @@ html.os-darwin.native-menu #menubar .mproj {
         e: clamp(+s.e || 5, 1, 10),
         fx: s.fx || void 0,
         rh: s.rh || void 0,
-        cells: Object.fromEntries(Object.entries(s.cells).filter(([t, c]) => c && facById(c.id)))
+        cells: Object.fromEntries(Object.entries(s.cells).filter(([t, c]) => c && facById(c.id))),
+        was: s.was && typeof s.was === "object" ? s.was : void 0
       }));
       const had = o.scenes.reduce((n, s) => n + Object.keys(s && s.cells || {}).length, 0), has2 = sc2.reduce((n, s) => n + Object.keys(s.cells).length, 0);
       if (!sc2.length || has2 < had / 2) return false;
@@ -72625,6 +72896,26 @@ html.os-darwin.native-menu #menubar .mproj {
       return false;
     }
   }
+  function lvScenesMoved(at2) {
+    if (LV.cur >= 0) {
+      const n = at2(LV.cur);
+      LV.cur = n >= 0 ? n : Math.max(0, Math.min(LV.cur, LV.scenes.length - 1));
+    }
+    if (LV.edIdx >= 0) LV.edIdx = at2(LV.edIdx);
+    LV.cues = (LV.cues || []).filter((c) => {
+      if (c.type !== "scene") return true;
+      c.idx = at2(c.idx);
+      return c.idx >= 0;
+    });
+    if (LV.apPlan) {
+      LV.apPlan.list = LV.apPlan.list.map((x) => ({ ...x, idx: at2(x.idx) })).filter((x) => x.idx >= 0);
+      if (!LV.apPlan.list.length) LV.apPlan = null;
+    }
+    LV.ver++;
+  }
+  var lvSwapAt = (i, j) => (k2) => k2 === i ? j : k2 === j ? i : k2;
+  var lvInsertAt = (i) => (k2) => k2 > i ? k2 + 1 : k2;
+  var lvDeleteAt = (i) => (k2) => k2 === i ? -1 : k2 > i ? k2 - 1 : k2;
   function lvClearCustom() {
     LV.custom = false;
     try {
@@ -72728,21 +73019,25 @@ html.os-darwin.native-menu #menubar .mproj {
           const v = e.target.value;
           if (!v) delete sc2.cells[ti];
           else {
-            sc2.cells[ti] = { id: v, pool: c && c.pool || pool };
-            if (c && c.play) sc2.cells[ti].play = c.play;
+            const ty = S.tracks[ti].type === "tone" && !isF ? patType(facById(v)) : null, own = patType({ pool }), cross = ty && ty !== own && CT_POOL[ty];
+            const wasCross = c && c.pool && c.pool !== pool, cell = cross ? { id: v, pool: CT_POOL[ty], clip: clipFor(ti, ty) } : { id: v, pool: wasCross ? pool : c && c.pool || pool };
+            if (!cross && !wasCross && c && c.clip != null) cell.clip = c.clip;
+            if (c && c.play) cell.play = c.play;
+            sc2.cells[ti] = cell;
           }
           save6();
           liveRenderSceneEd();
           if (lvOn() && LV.cur === i) {
-            if (v)
+            if (v) {
               liveReplace(
                 ti,
                 v,
-                Math.ceil(TR.tick / 32) * 32,
+                Math.floor(TR.tick / 32) * 32,
                 S.tracks[ti].type === "tone" ? 16 : 0,
                 S.tracks[ti].type === "tone" ? 16 : 0
               );
-            else
+              lvCellClip(ti, sc2.cells[ti], TR.nextTime);
+            } else
               LV.voices[ti].forEach((vv) => {
                 vv.env = mkEnv(1, 0, Math.ceil(TR.tick / 32) * 32, 16);
               });
@@ -72831,9 +73126,7 @@ html.os-darwin.native-menu #menubar .mproj {
       const j = i + d;
       if (j < 0 || j >= LV.scenes.length) return;
       [LV.scenes[i], LV.scenes[j]] = [LV.scenes[j], LV.scenes[i]];
-      if (LV.cur === i) LV.cur = j;
-      else if (LV.cur === j) LV.cur = i;
-      LV.edIdx = j;
+      lvScenesMoved(lvSwapAt(i, j));
       save6();
       liveRenderSceneEd();
     };
@@ -72887,6 +73180,7 @@ html.os-darwin.native-menu #menubar .mproj {
             title: LV.scenes.length >= 7 ? "Up to 7 scenes, on pads 1–7 (pad 8 is Break). Delete one to make room." : "Copy this scene next to it",
             onclick: () => {
               LV.scenes.splice(i + 1, 0, JSON.parse(JSON.stringify({ ...sc2, name: (sc2.name + " copy").slice(0, 24) })));
+              lvScenesMoved(lvInsertAt(i));
               LV.edIdx = i + 1;
               save6();
               liveRenderSceneEd();
@@ -72901,9 +73195,8 @@ html.os-darwin.native-menu #menubar .mproj {
             disabled: LV.scenes.length <= 1,
             onclick: () => {
               LV.scenes.splice(i, 1);
-              if (LV.cur >= LV.scenes.length) LV.cur = LV.scenes.length - 1;
+              lvScenesMoved(lvDeleteAt(i));
               LV.edIdx = -1;
-              LV.cues = LV.cues.filter((c) => c.type !== "scene");
               save6();
               liveRenderSceneEd();
             }
@@ -72992,6 +73285,13 @@ html.os-darwin.native-menu #menubar .mproj {
       lvSortCues();
       LV.ver++;
     }
+  }
+  function lvUncueMutes(tracks3) {
+    LV.cues = LV.cues.filter((c) => {
+      if (c.type !== "mute" || !c.tracks.some((t) => tracks3.includes(t))) return true;
+      c.tracks = c.tracks.filter((t) => !tracks3.includes(t));
+      return c.tracks.length > 0;
+    });
   }
   function lvSortCues() {
     LV.cues.sort((a, b) => a.tick - b.tick);
@@ -73738,7 +74038,7 @@ html.os-darwin.native-menu #menubar .mproj {
     if (W5 < 10 || H3 < 10) return;
     let dpr = Math.min(1, devicePixelRatio || 1);
     if (W5 * H3 * dpr * dpr > 4e5) dpr = Math.sqrt(4e5 / (W5 * H3));
-    if (VZ.cw !== Math.round(W5 * dpr) || VZ.ch !== H3 * dpr) {
+    if (VZ.cw !== Math.round(W5 * dpr) || VZ.ch !== Math.round(H3 * dpr)) {
       cv.width = Math.round(W5 * dpr);
       cv.height = Math.round(H3 * dpr);
       VZ.cw = cv.width;
@@ -74062,7 +74362,7 @@ html.os-darwin.native-menu #menubar .mproj {
       LV.ver++;
       return;
     }
-    LV.cues = LV.cues.filter((c) => !(c.type === "mute" && c.tracks.some((t) => tracks3.includes(t))));
+    lvUncueMutes(tracks3);
     LV.cues.push({ type: "mute", tracks: tracks3, on: on3, tick: ctlWhen(LV.ctl.muteWhen) });
     lvSortCues();
     LV.ver++;
@@ -74083,7 +74383,7 @@ html.os-darwin.native-menu #menubar .mproj {
   function ctlSnap(n) {
     const sc2 = SCALES[LV.mode === "major" ? "major" : "minor"];
     for (let d = 0; d < 3; d++) {
-      if (sc2.includes(((n - d - LV.key) % 12 + 12) % 12)) return n - d;
+      if (sc2.includes(((n - d - LV.key) % 12 + 12) % 12)) return Math.max(0, n - d);
     }
     return n;
   }
@@ -74253,7 +74553,7 @@ html.os-darwin.native-menu #menubar .mproj {
       hooks.recMidi(ev);
       return;
     }
-    if (typ === 176 || on3 || off) {
+    if ((typ === 176 || on3 || off) && document.body.dataset.mode === "live") {
       const tg = CTL.idx[(typ === 176 ? "c" : "n") + ch2 + ":" + n];
       if (tg) {
         ctlDo(tg, v, typ === 176 ? v > 0 : on3, typ === 176 ? v === 0 : off);
@@ -75635,7 +75935,7 @@ html.os-darwin.native-menu #menubar .mproj {
       tracks3.forEach((t) => LV.mute[t] = on3);
       LV.tg = Array.from({ length: 8 }, (_, t) => mkEnv(lvTarget(t), lvTarget(t), 0, 0));
     } else {
-      LV.cues = LV.cues.filter((c) => !(c.type === "mute" && c.tracks.some((t) => tracks3.includes(t))));
+      lvUncueMutes(tracks3);
       LV.cues.push({ type: "mute", tracks: tracks3, on: on3, tick: Math.ceil((TR.tick + 1) / 8) * 8 });
       lvSortCues();
     }
@@ -76697,13 +76997,6 @@ html.os-darwin.native-menu #menubar .mproj {
     ensureAudio();
     return AU.ctx.currentTime;
   };
-  function lvSend(bytes) {
-    if (!MIDI.out) {
-      return false;
-    }
-    sendMidi(bytes, lvNow());
-    return true;
-  }
   function lvTracksFor(target) {
     if (target === "drums") return [0, 1, 2, 3, 4, 5, 6, 7].filter((t) => S.tracks[t].type === "drum" && devOn(t));
     if (target === "tone") return toneTracksAll().filter(devOn);
@@ -76753,7 +77046,7 @@ html.os-darwin.native-menu #menubar .mproj {
                         }
                         ensureAudio();
                         CLIPPIN[i] = k2;
-                        sendClip(i, k2, AU.ctx.currentTime);
+                        sendClip(i, k2, AU.ctx ? AU.ctx.currentTime : 0);
                         if (!MIDI.out) toast("Connect the " + devNm() + " to switch its clips");
                       },
                       "Back to automatic"
@@ -77510,6 +77803,7 @@ html.os-darwin.native-menu #menubar .mproj {
       p.proc.onaudioprocess = null;
       return false;
     });
+    if (!k2 || !AUDREC.procs.length) AUDREC.metering = false;
   }
   function capClose(k2) {
     capDetach(k2);
@@ -77692,7 +77986,13 @@ html.os-darwin.native-menu #menubar .mproj {
           }
           const s = document.createElement("script");
           s.src = srcs2[i];
-          s.onload = () => window.lamejs ? res() : rej(new Error("The MP3 encoder did not start. Use WAV instead."));
+          s.onload = () => {
+            if (window.lamejs) return res();
+            s.remove();
+            if (i + 1 < srcs2.length) return tryNext(i + 1);
+            LAME_P = null;
+            rej(new Error("The MP3 encoder did not start. Use WAV instead."));
+          };
           s.onerror = () => {
             s.remove();
             tryNext(i + 1);
@@ -78554,14 +78854,17 @@ html.os-darwin.native-menu #menubar .mproj {
     );
     if (m === "mc707") {
       S.tracks.forEach(
-        (t, i) => tk2.append(
-          cb(
-            AUD.stemPairs[i] >= 0,
-            i + 1 + ". " + t.name,
-            (v) => {
-              AUD.stemPairs[i] = v ? AUD.stemPairs[i] >= 0 ? AUD.stemPairs[i] : i + 1 : -1;
-            },
-            TRACK_COLORS[i]
+        (t, i) => (
+          /* (only the tracks the device has) */
+          devOn(i) && tk2.append(
+            cb(
+              AUD.stemPairs[i] >= 0,
+              devNum(i) + ". " + t.name,
+              (v) => {
+                AUD.stemPairs[i] = v ? AUD.stemPairs[i] >= 0 ? AUD.stemPairs[i] : i + 1 : -1;
+              },
+              TRACK_COLORS[i]
+            )
           )
         )
       );
@@ -78849,7 +79152,10 @@ html.os-darwin.native-menu #menubar .mproj {
       l: def2.l,
       r: def2.r,
       enc,
-      skip: Math.max(0, Math.round((PRE + (AUD.trimMs + (def2.cap === "stem" ? AUD.stemTrimMs : 0)) / 1e3) * sr)),
+      skip: Math.max(
+        0,
+        Math.round((PRE + (AUD.trimMs + (def2.track != null && def2.cap !== "pv" ? AUD.stemTrimMs : 0)) / 1e3) * sr)
+      ),
       feed(L3, R5, n) {
         let a = 0;
         if (sk.skip > 0) {
@@ -78879,7 +79185,7 @@ html.os-darwin.native-menu #menubar .mproj {
       const N = chN(k2);
       return { l: Math.min(p * 2, N - 1), r: Math.min(p * 2 + 1, N - 1) };
     };
-    const withClips = S.tracks.map((t, i) => i).filter((i) => S.clips.some((c) => c.t === i));
+    const withClips = S.tracks.map((t, i) => i).filter((i) => devOn(i) && S.clips.some((c) => c.t === i));
     const mixDef = () => {
       if (pv) return { name: "Mix", key: "mix", cap: "pv", l: 0, r: 1 };
       if (audMode() === "mc707" && AUD.mixFrom !== "other") {
@@ -79099,11 +79405,13 @@ html.os-darwin.native-menu #menubar .mproj {
       grabStop();
       return;
     }
+    if (GRAB.opening) return;
     if (AUDREC.on || AUDREC.busy) {
       toast("Audio recording is running. Stop it first.");
       return;
     }
     ensureAudio();
+    if (!grabKeys().includes(GRAB.src)) GRAB.src = "mix";
     const ctx2 = AU.ctx, sr = ctx2.sampleRate, k2 = GRAB.src, def2 = grabDef(k2);
     if (!def2) {
       toast(
@@ -79113,12 +79421,17 @@ html.os-darwin.native-menu #menubar .mproj {
       return;
     }
     try {
+      GRAB.opening = true;
       if (def2.cap !== "pv" && !AUDREC.caps[def2.cap]) await capOpen(def2.cap);
     } catch (e) {
       toast(e && e.message || "Could not open the audio input");
       openAudio();
       return;
+    } finally {
+      GRAB.opening = false;
     }
+    if (GRAB.on) return;
+    const song = S;
     const bars3 = GRAB.bars;
     let startTime, fromBar, ours = false, saved = null;
     if (TR.playing && (TR.mode === "song" || TR.mode === "live")) {
@@ -79155,21 +79468,26 @@ html.os-darwin.native-menu #menubar .mproj {
         ours = "song";
       }
     }
-    if (grabPv() && TR.mode === "live" && def2.track != null) {
-      GRAB.pv = { was: S.tracks.map((t) => t.solo) };
+    if (grabPv() && (TR.mode === "live" || TR.mode === "song") && def2.track != null && !saved) {
+      GRAB.pv = { was: S.tracks.map((t) => ({ solo: t.solo, mute: t.mute })), preview: S.preview };
+      if (TR.mode === "song") S.preview = true;
       S.tracks.forEach((t, i) => {
         t.solo = i === def2.track;
+        if (i === def2.track) t.mute = false;
       });
     }
     grabArm(def2, k2, startTime, Math.round(grabSecs(fromBar, bars3) * sr), { bars: bars3, fromBar, label: grabName(k2) }, () => {
-      if (GRAB.pv) {
-        GRAB.pv.was.forEach((s, i) => {
-          S.tracks[i].solo = s;
+      if (GRAB.pv && S === song) {
+        GRAB.pv.was.forEach((f, i) => {
+          S.tracks[i].solo = f.solo;
+          S.tracks[i].mute = f.mute;
         });
-        GRAB.pv = null;
+        S.preview = GRAB.pv.preview;
+        syncControls();
       }
+      GRAB.pv = null;
       if (ours === "song" && TR.playing && TR.mode === "song") stopPlay();
-      if (saved) {
+      if (saved && S === song) {
         S.loop = saved.loop;
         S.preview = saved.preview;
         S.metro = saved.metro;
@@ -79234,12 +79552,15 @@ html.os-darwin.native-menu #menubar .mproj {
     };
     grabUI();
     GRAB.timer = setInterval(grabUI, 120);
+    GRAB.unStop = onStopAll(() => grabStop());
   }
   function grabFinish(cancel) {
     if (!GRAB.on) return;
     const sk = GRAB.sink;
     GRAB.on = false;
     clearInterval(GRAB.timer);
+    if (GRAB.unStop) GRAB.unStop();
+    GRAB.unStop = null;
     GRAB.cleanup && GRAB.cleanup();
     GRAB.cleanup = null;
     if (!cancel && sk.got() > 0) {
@@ -79335,6 +79656,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const p = $("#grabPop");
     if (!p) return;
     p.textContent = "";
+    if (!grabKeys().includes(GRAB.src)) GRAB.src = "mix";
     const pv = grabPv(), mc = audMode() === "mc707";
     const src = el(
       "select",
@@ -79664,7 +79986,8 @@ html.os-darwin.native-menu #menubar .mproj {
         got = 0;
         loud = -1;
         from = Math.max(0, Math.round((t - AU.ctx.currentTime - 0.01) * sr));
-        while (got < buf.length && !KR.stop) {
+        const until = performance.now() + (MAX_S + TAIL_S + 2) * 1e3;
+        while (got < buf.length && !KR.stop && performance.now() < until) {
           await sleep2(50);
           if (loud >= 0 ? got - loud > sr * TAIL_S : got > sr * 0.8) break;
         }
@@ -80012,7 +80335,7 @@ html.os-darwin.native-menu #menubar .mproj {
               onchange: (e) => o.change({ choke: +e.target.value })
             },
             ...Array.from(
-              { length: 9 },
+              { length: 32 },
               (_, g) => el("option", { value: g, selected: (p.choke || 0) === g }, g ? "Group " + g : "Off")
             )
           )
@@ -80423,10 +80746,11 @@ html.os-darwin.native-menu #menubar .mproj {
   function beatStop() {
     clearInterval(KBEAT.timer);
     KBEAT.on = "";
+    KBEAT.gen = (KBEAT.gen || 0) + 1;
   }
   async function beatPlay(id, pads) {
     beatStop();
-    const g = GROOVES[id];
+    const gen3 = KBEAT.gen, g = GROOVES[id];
     if (!g) return 0;
     ensureAudio();
     const recs = /* @__PURE__ */ new Map();
@@ -80434,6 +80758,7 @@ html.os-darwin.native-menu #menubar .mproj {
       const p = pads()[pad3 - 1];
       if (p && p.inst > 1 && !recs.has(p.inst)) recs.set(p.inst, await kbRecOf(p.inst));
     }
+    if (gen3 !== KBEAT.gen) return 0;
     const heard3 = g.lines.filter(([pad3]) => recs.get(pads()[pad3 - 1].inst)).length;
     if (!heard3) return 0;
     const steps2 = g.bars * 16, dur = 60 / g.bpm / 4;
@@ -80985,6 +81310,7 @@ html.os-darwin.native-menu #menubar .mproj {
 
   // src/ui/setup-wizard.js
   var SU = {
+    timers: [],
     step: 1,
     scan: {},
     ck: {},
@@ -81007,7 +81333,7 @@ html.os-darwin.native-menu #menubar .mproj {
     if (MIDI.inp) MIDI.inp.onmidimessage = null;
     const i = MIDI.access ? MIDI.access.inputs.get(id) : null;
     MIDI.inp = i || null;
-    S.midiIn = i ? i.id : "";
+    if (i || !id) S.midiIn = i ? i.id : "";
     if (i) i.onmidimessage = onMidiIn;
     scheduleSave();
   }
@@ -81117,6 +81443,9 @@ html.os-darwin.native-menu #menubar .mproj {
   function closeSetup() {
     $("#setup").hidden = true;
     SU.learn = null;
+    SU.timers.forEach(clearTimeout);
+    SU.timers = [];
+    SU.hi = -1;
   }
   var ckLine = (state, title, detail2) => el(
     "div",
@@ -81202,7 +81531,7 @@ html.os-darwin.native-menu #menubar .mproj {
           "aria-label": "MIDI output",
           onchange: (e) => {
             S.midiOut = e.target.value;
-            MIDI.picked = !!e.target.value;
+            MIDI.picked = e.target.value ? true : "none";
             refreshOuts();
             renderSetup(true);
           }
@@ -81240,20 +81569,25 @@ html.os-darwin.native-menu #menubar .mproj {
             class: "btn on",
             disabled: !MIDI.out,
             onclick: () => {
-              S.tracks.forEach(
-                (t, i) => setTimeout(() => {
-                  SU.hi = i;
+              SU.timers.forEach(clearTimeout);
+              const ts = DEVS[DEV].tracks;
+              SU.timers = ts.map(
+                (t, n) => setTimeout(() => {
+                  if ($("#setup").hidden) return;
+                  SU.hi = t;
                   renderSetup(true);
-                  testNote(i);
-                }, i * 1100)
+                  testNote(t);
+                }, n * 1100)
               );
-              setTimeout(() => {
-                SU.hi = -1;
-                renderSetup(true);
-              }, 8 * 1100);
+              SU.timers.push(
+                setTimeout(() => {
+                  SU.hi = -1;
+                  if (!$("#setup").hidden) renderSetup(true);
+                }, ts.length * 1100)
+              );
             }
           },
-          "Play tracks 1 → 8"
+          "Play tracks 1 → " + DEVS[DEV].tracks.length
         ),
         el(
           "button",
@@ -81273,8 +81607,9 @@ html.os-darwin.native-menu #menubar .mproj {
     );
     const tbl = el("div", { class: "sut" });
     S.tracks.forEach((t, i) => {
+      if (!devOn(i)) return;
       const chs = el("select", {
-        "aria-label": "Channel for track " + (i + 1),
+        "aria-label": "Channel for track " + devNum(i),
         onchange: (e) => {
           pushUndo();
           t.ch = +e.target.value;
@@ -81287,7 +81622,7 @@ html.os-darwin.native-menu #menubar .mproj {
         el(
           "div",
           { class: "sur" + (SU.hi === i ? " hi" : ""), style: "--c:" + TRACK_COLORS[i] },
-          el("span", { class: "tn" }, i + 1 + ". " + t.name + (t.type === "drum" ? " (drums)" : "")),
+          el("span", { class: "tn" }, devNum(i) + ". " + t.name + (t.type === "drum" ? " (drums)" : "")),
           chs,
           el(
             "button",
@@ -81545,6 +81880,7 @@ html.os-darwin.native-menu #menubar .mproj {
       replaceState(fixState(s));
       UI.sel = null;
       afterReplaceKeepUndo();
+      projDetach();
       closePops();
       toast('Loaded "' + n + '"');
     } catch (e) {
@@ -81557,8 +81893,8 @@ html.os-darwin.native-menu #menubar .mproj {
     const ins = MIDI.access ? [...MIDI.access.inputs.values()] : [];
     sel3.textContent = "";
     sel3.append(el("option", { value: "" }, "No input"));
-    ins.forEach((i) => sel3.append(el("option", { value: i.id }, i.name)));
-    const pick8 = ins.find((i) => i.id === S.midiIn) || mcFind(ins);
+    ins.filter((i) => i.state !== "disconnected" || i.id === S.midiIn).forEach((i) => sel3.append(el("option", { value: i.id }, i.name)));
+    const pick8 = MIDI.inNone ? null : ins.find((i) => i.id === S.midiIn) || mcFind(ins.filter((i) => i.state !== "disconnected"));
     if (pick8) {
       sel3.value = pick8.id;
       const back = MIDI.inLost && pick8.state === "connected";
@@ -81578,7 +81914,10 @@ html.os-darwin.native-menu #menubar .mproj {
   function initMore() {
     const tr = $("#songTr");
     for (let v = -12; v <= 12; v++) tr.append(el("option", { value: v }, (v > 0 ? "+" : "") + v + " semitones"));
-    $("#midiIn").addEventListener("change", (e) => setMidiIn(e.target.value));
+    $("#midiIn").addEventListener("change", (e) => {
+      MIDI.inNone = !e.target.value;
+      setMidiIn(e.target.value);
+    });
     $("#midiOff").addEventListener("change", (e) => {
       S.midiOffset = clamp(Math.round(+e.target.value) || 0, -200, 200);
       syncExtra();
@@ -81590,6 +81929,7 @@ html.os-darwin.native-menu #menubar .mproj {
     });
     let rs = 0;
     $("#fReset").addEventListener("click", (e) => {
+      if (!e.isTrusted || !e.target.offsetParent) return void resetAutosaveAsk();
       const b = e.target;
       if (!rs) {
         rs = 1;
@@ -81629,8 +81969,22 @@ html.os-darwin.native-menu #menubar .mproj {
     syncExtra();
     renderSlots();
   }
+  async function resetAutosaveAsk() {
+    const ok = await askDlg({
+      title: "Reset the autosave and reload?",
+      text: "The song saved in this browser is cleared and the app starts again. Songs saved to files are not touched.",
+      ok: "Reset and reload"
+    });
+    if (!ok) return;
+    try {
+      localStorage.removeItem(STORE);
+    } catch (err) {
+    }
+    location.reload();
+  }
 
   // src/ui/projects.js
+  PROJ.title = () => projTitle();
   function projTitle() {
     const n = PROJ.name || "Untitled";
     document.title = n + (PROJ.dirty ? " •" : "") + " – MC707 / 101 Toolbox";
@@ -81995,7 +82349,7 @@ html.os-darwin.native-menu #menubar .mproj {
     $("#midiOut").addEventListener("change", (e) => {
       const o = MIDI.access ? MIDI.access.outputs.get(e.target.value) : null;
       MIDI.out = o || null;
-      MIDI.picked = !!o;
+      MIDI.picked = o ? true : "none";
       S.midiOut = o ? o.id : "";
       scheduleSave();
       $("#midiStat").textContent = o ? "Sending to " + o.name + "." : "No output selected.";
@@ -82019,7 +82373,8 @@ html.os-darwin.native-menu #menubar .mproj {
         toast("No MIDI output selected");
         return;
       }
-      audition(3, 60, 100);
+      const t = firstTrackOf("tone");
+      audition(t >= 0 ? t : firstTrackOf("drum"), 60, 100);
     });
     $("#bDmapReset").addEventListener("click", () => {
       S.drumMap = LANES.map((l) => l[1]);
@@ -82052,6 +82407,7 @@ html.os-darwin.native-menu #menubar .mproj {
       S.midiOut = m;
       UI.sel = null;
       afterReplaceKeepUndo();
+      projDetach();
       closePops();
     });
     $("#bClips").addEventListener("click", () => clipMapOpen());
@@ -82063,6 +82419,7 @@ html.os-darwin.native-menu #menubar .mproj {
       S.midiOut = m;
       UI.sel = null;
       afterReplaceKeepUndo();
+      projDetach();
       closePops();
     });
     $("#fImport").addEventListener("click", () => $("#fileIn").click());
@@ -82104,14 +82461,14 @@ html.os-darwin.native-menu #menubar .mproj {
       }
       if (ED.geom) layoutEditor();
     });
-    const redraw = () => {
+    const redraw2 = () => {
       drawEditor();
       renderLibrary();
       renderArr();
     };
     const mq = matchMedia("(prefers-color-scheme: dark)");
-    mq.addEventListener && mq.addEventListener("change", redraw);
-    addEventListener("mc707-theme", redraw);
+    mq.addEventListener && mq.addEventListener("change", redraw2);
+    addEventListener("mc707-theme", redraw2);
   }
   function afterReplaceKeepUndo() {
     ED.selNotes.clear();
@@ -82120,8 +82477,7 @@ html.os-darwin.native-menu #menubar .mproj {
     scheduleSave();
   }
   function onKey3(e) {
-    if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key !== "Escape" && e.key !== "F11" && document.querySelector(".ptOv"))
-      return;
+    if (e.key !== "Escape" && e.key !== "F11" && document.querySelector(".ptOv, .abOv")) return;
     if (e.key === "F11") {
       if (canFull()) {
         e.preventDefault();
@@ -82129,12 +82485,13 @@ html.os-darwin.native-menu #menubar .mproj {
       }
       return;
     }
-    if (e.key === "Escape" && FULLHOST && STAGE.full && !CM) {
-      toggleFull();
-      return;
-    }
     if (e.key === "Escape" && CM) {
       closeMenu();
+      return;
+    }
+    const dlgOpen = ["#mctl", "#audio", "#xpose", "#setup", "#wiz"].some((id) => $(id) && !$(id).hidden);
+    if (e.key === "Escape" && FULLHOST && STAGE.full && !dlgOpen && !document.querySelector(".ptOv, .abOv")) {
+      toggleFull();
       return;
     }
     if (!$("#mctl").hidden) {
@@ -82363,6 +82720,7 @@ html.os-darwin.native-menu #menubar .mproj {
       m.types = m.types.map((ty) => drum ? ty === "fx" ? ty : "drums" : ty === "drums" ? kind : ty);
       if (roles[t] !== old[t] && m.n === 1) m.types[0] = drum ? "drums" : kind;
     });
+    lvClearCustom();
     liveBuild();
     renderAll();
     liveRender();
@@ -82396,6 +82754,7 @@ html.os-darwin.native-menu #menubar .mproj {
       );
       if (S.scn.done) ["c", "p"].forEach((w) => S.scn.done[w] && (S.scn.done[w] = mv(S.scn.done[w])));
     }
+    lvClearCustom();
     liveBuild();
     renderAll();
     liveRender();
@@ -82422,20 +82781,20 @@ html.os-darwin.native-menu #menubar .mproj {
         onpointerdown: (e) => {
           if (e.target.id === "tsOv") ov.remove();
         },
+        tabindex: -1,
         onkeydown: (e) => e.key === "Escape" && ov.remove()
       });
       document.body.append(ov);
     }
     render3(ov);
+    ov.focus({ preventScroll: true });
   }
   function render3(ov) {
     ov.textContent = "";
     const roles = S.tracks.map((x, t) => roleOf(t)), shown6 = DEVS[DEV].tracks, nD = shown6.filter((t) => roleInfo(roles[t], t)[2] === "drum").length;
     const set2 = async (r) => {
-      if (await applyRoles(r)) {
-        toast("Track setup changed");
-        render3(ov);
-      }
+      if (await applyRoles(r)) toast("Track setup changed");
+      render3(ov);
     };
     const rows2 = shown6.map((t) => {
       const sel3 = el("select", {
@@ -82508,7 +82867,7 @@ html.os-darwin.native-menu #menubar .mproj {
         el(
           "div",
           { class: "tsPresets" },
-          ...PRESETS.map(
+          ...(DEVS[DEV].tracks.length === 8 ? PRESETS : []).map(
             ([lab, r]) => el(
               "button",
               {
@@ -82540,13 +82899,16 @@ html.os-darwin.native-menu #menubar .mproj {
   // src/ui/device.js
   function applyDevice() {
     document.body.dataset.dev = DEV;
+    const used = new Set(S.tracks.filter((t, i) => devOn(i)).map((t) => t.ch));
+    S.tracks.forEach((t, i) => {
+      if (!devOn(i) && used.has(t.ch) && DEVS[DEV].ch[i]) t.ch = DEVS[DEV].ch[i];
+    });
     const b = $("#menubar .mbrand");
     if (b) b.textContent = DEV === "707" ? "MC707 / 101 Toolbox" : "MC707 / 101 Toolbox · " + DEVS[DEV].name + " mode";
   }
   function setDevice(d) {
     if (d === DEV) return;
     stopAll();
-    pushUndo();
     assignDevice(d);
     try {
       localStorage.setItem("mc-device", d);
@@ -83285,7 +83647,14 @@ html.os-darwin.native-menu #menubar .mproj {
             { class: "stShow" },
             el("input", {
               type: "checkbox",
-              checked: true,
+              /* as it is set (opened from the menu, it may be off) */
+              checked: (() => {
+                try {
+                  return localStorage.getItem(KEY8) !== "0";
+                } catch (er) {
+                  return true;
+                }
+              })(),
               onchange: (e) => {
                 try {
                   localStorage.setItem(KEY8, e.target.checked ? "1" : "0");
@@ -83438,7 +83807,11 @@ html.os-darwin.native-menu #menubar .mproj {
     } catch (e) {
     }
   };
-  var stepOf = (x) => Array.isArray(x) ? { text: x[0], show: x[1] } : { text: x, show: null };
+  var stepOf = (x) => {
+    if (!Array.isArray(x)) return { text: x, show: null };
+    const last3 = x[x.length - 1], show = typeof last3 === "string" ? null : last3;
+    return { text: (show ? x.slice(0, -1) : x).join("\n\n"), show };
+  };
   var stepKeys = (c) => [...c[3].map((_, i) => c[0] + ":d" + i), ...c[4].map((_, i) => c[0] + ":a" + i)];
   function showMe(spec, back) {
     if (spec.mode && document.body.dataset.mode !== spec.mode) setMode(spec.mode);
@@ -83464,19 +83837,19 @@ html.os-darwin.native-menu #menubar .mproj {
             type: "button",
             class: "btn on tutBack",
             style: `left:${Math.min(innerWidth - 220, Math.max(8, r.left))}px;top:${r.bottom + 14 > innerHeight - 50 ? r.top - 48 : r.bottom + 14}px`,
-            onclick: () => (spot.remove(), back())
+            onclick: () => (away(), back())
           },
           "‹ Back to the tutorial"
         )
       );
       document.body.append(spot);
       const away = (e) => {
-        if (e.target.closest && e.target.closest(".tutBack")) return;
+        if (e && e.target.closest && e.target.closest(".tutBack")) return;
         spot.remove();
         removeEventListener("pointerdown", away, true);
       };
       setTimeout(() => addEventListener("pointerdown", away, true), 50);
-      setTimeout(() => spot.remove(), 9e3);
+      setTimeout(() => away(), 9e3);
     }, 250);
   }
   var chapters = (dn2) => [
@@ -83690,7 +84063,7 @@ html.os-darwin.native-menu #menubar .mproj {
                 draw2(true);
               }
             }),
-            el("span", {}, st.text)
+            el("span", { style: "white-space:pre-line" }, st.text)
           ),
           st.show ? el(
             "button",
@@ -85084,7 +85457,7 @@ html.os-darwin.native-menu #menubar .mproj {
             let n = o * 12 + pc3;
             while (n <= last3) n += 12;
             v.push(n);
-            last3 = n + (spread && k2 % 2 === 0 ? 12 * spread - 12 : 0);
+            last3 = n + (spread && k2 === 0 ? 12 * spread : 0);
           }
           if (v[0] >= lo && v[v.length - 1] <= hi + (spread ? 12 : 0)) cands.push(v);
         }
@@ -85195,6 +85568,8 @@ html.os-darwin.native-menu #menubar .mproj {
     return out2;
   }
   function voiced(sym, v) {
+    const sl = sym.indexOf("/");
+    if (sl > 0) return voiced(sym.slice(0, sl), v) + sym.slice(sl);
     const plain3 = sym.replace(/(maj7|m7|7|9|add9|6|sus2|sus4|5)$/, "");
     if (v === "triad" || v === "open") return plain3;
     if (v === "seventh") return /7|9/.test(sym) ? sym : plain3.replace(/°$/, "°") + "7";
@@ -85429,6 +85804,10 @@ html.os-darwin.native-menu #menubar .mproj {
         let n = scale[Math.max(0, Math.min(scale.length - 1, idx))];
         while (n > hi) n -= 12;
         while (n < lo) n += 12;
+        if (n > hi) {
+          const inside = scale.filter((x) => x >= lo && x <= hi);
+          if (inside.length) n = inside.reduce((a, x) => Math.abs(x - n) < Math.abs(a - n) ? x : a, inside[0]);
+        }
         out2.push({ s, l: 1, n, v: 90 });
       });
     });
@@ -85518,7 +85897,7 @@ html.os-darwin.native-menu #menubar .mproj {
     lead: genLead,
     pluck: genArp2
   };
-  var DRUM = { kit: 1, hats: 1, perc: 1 };
+  var DRUM = { kit: 1, hats: 1, perc: 1, full1: 1, full2: 1, full3: 1 };
   var sorted = (ns) => ns.sort((a, b) => a.s - b.s || a.n - b.n);
   var settingsFor = (type, style, mine) => ({
     ...defaultsOf(type),
@@ -85622,7 +86001,9 @@ html.os-darwin.native-menu #menubar .mproj {
         return sorted(h.concat(h.map((n) => ({ ...n, s: n.s + len / 2 }))));
       }
       case "half":
-        return sorted(ns.filter((n) => n.s < len / 2).map((n) => ({ ...n, s: n.s * 2, l: drum ? n.l : n.l * 2 })));
+        return sorted(
+          ns.filter((n) => n.s < len / 2).map((n) => ({ ...n, s: n.s * 2, l: drum ? n.l : Math.min(n.l * 2, len - n.s * 2) }))
+        );
       case "shift":
         return sorted(ns.map((n) => ({ ...n, s: (n.s + 1) % len })));
       case "thin": {
@@ -85644,6 +86025,7 @@ html.os-darwin.native-menu #menubar .mproj {
   function mutateDrums(ns, r, len) {
     const out2 = ns.filter((n) => n.s % 4 === 0 || r() > 0.15);
     const lanes = [...new Set(ns.map((n) => n.n))];
+    if (!lanes.length) return out2;
     for (let i = 0; i < Math.max(1, ns.length * 0.08); i++) {
       const n = lanes[Math.floor(r() * lanes.length)], s = Math.floor(r() * len);
       if (!out2.some((x) => x.s === s && x.n === n)) out2.push({ s, l: 1, n, v: 70 + Math.floor(r() * 40) });
@@ -85775,11 +86157,12 @@ html.os-darwin.native-menu #menubar .mproj {
   ]);
   var H2 = {};
   var hist = (t) => H2[t] = H2[t] || { back: [], fwd: [] };
+  var setsOf = (t) => /^full/.test(t) ? { kit: PB.set.kit, hats: PB.set.hats, perc: PB.set.perc } : { [t]: PB.set[t] };
   var snap2 = (t) => ({
-    notes: PB.pats[t],
+    notes: PB.pats[t] ? PB.pats[t].map((n) => ({ ...n })) : PB.pats[t],
     seed: PB.seed[t],
     edited: !!PB.edited[t],
-    set: JSON.stringify(PB.set[t] || {})
+    set: JSON.stringify(setsOf(t))
   });
   function remember3(t, merge) {
     const h = hist(t), now2 = Date.now();
@@ -85797,7 +86180,8 @@ html.os-darwin.native-menu #menubar .mproj {
     PB.pats[t] = x.notes;
     PB.seed[t] = x.seed;
     PB.edited[t] = x.edited;
-    PB.set[t] = JSON.parse(x.set);
+    const sets = JSON.parse(x.set);
+    for (const k2 of Object.keys(setsOf(t))) PB.set[k2] = sets[k2] || {};
     PB.sig[t] = sigOf(t);
     return true;
   }
@@ -86094,8 +86478,15 @@ html.os-darwin.native-menu #menubar .mproj {
       document.removeEventListener("keydown", key, true);
       if (ret && ret.isConnected && ret.focus) ret.focus();
     }
-    const away = (e) => !pop.contains(e.target) && done3();
+    const gone = () => {
+      if (pop.isConnected) return false;
+      document.removeEventListener("pointerdown", away, true);
+      document.removeEventListener("keydown", key, true);
+      return true;
+    };
+    const away = (e) => !gone() && !pop.contains(e.target) && done3();
     const key = (e) => {
+      if (gone()) return;
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
@@ -86140,10 +86531,12 @@ html.os-darwin.native-menu #menubar .mproj {
           const up = () => {
             pad3.removeEventListener("pointermove", at2);
             pad3.removeEventListener("pointerup", up);
+            pad3.removeEventListener("pointercancel", up);
             on3(x, y, true);
           };
           pad3.addEventListener("pointermove", at2);
           pad3.addEventListener("pointerup", up);
+          pad3.addEventListener("pointercancel", up);
         }
       },
       el("span", { class: "pbXYl t" }, "Loud"),
@@ -86465,7 +86858,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const x = (LANES[n] || ["?"])[0];
     return NICE[x] || x;
   };
-  var sorted2 = (ns) => ns.sort((a, b) => a.s - b.s || a.n - b.n);
+  var sorted2 = (ns) => ns.map((n) => ({ ...n })).sort((a, b) => a.s - b.s || a.n - b.n);
   function laneOp(op, ns, lane, bars3) {
     const len = bars3 * 16, mine = ns.filter((n) => n.n === lane), rest = ns.filter((n) => n.n !== lane);
     const put6 = (xs) => sorted2(rest.concat(xs));
@@ -86506,12 +86899,12 @@ html.os-darwin.native-menu #menubar .mproj {
       tabindex: -1,
       "aria-label": "Drum steps: click or drag to add or take out hits; click a lane name for its tools"
     }), ph = el("i", { class: "pbPh" }), wrap = el("div", { class: "pbCvWrap" }, el("div", { class: "pbCvIn" }, cv, ph));
-    let notes = opts2.notes;
+    let notes = (opts2.notes || []).map((n) => ({ ...n }));
     const lanes = () => [...new Set(opts2.lanes.concat(notes.map((n) => n.n)))];
     const vl = () => opts2.vLane != null && lanes().includes(opts2.vLane) ? opts2.vLane : lanes().find((l) => notes.some((n) => n.n === l)) ?? lanes()[0];
     let geo = null;
     const draw2 = (ns) => {
-      if (ns) notes = ns;
+      if (ns) notes = ns.map((n) => ({ ...n }));
       const L3 = lanes(), R5 = Math.round(Math.max(16, Math.min(30, opts2.row && opts2.row() || ROW))), from = (opts2.from || 0) * 16, steps2 = opts2.span ? opts2.span * 16 : opts2.bars * 16, gh = L3.length * R5, [g, w] = fit(cv, RUL + gh + VH + 8), cw = (w - LAB2) / steps2, line = css2(cv, "--line", "#3b3e48"), ink = css2(cv, "--ink", "#eee"), mute = css2(cv, "--mute", "#888"), V = vl();
       geo = { L: L3, cw, gh, R: R5, vt: RUL + gh + 6, from };
       wrap.style.setProperty("--lab", LAB2 + "px");
@@ -86623,10 +87016,12 @@ html.os-darwin.native-menu #menubar .mproj {
       const up = () => {
         cv.removeEventListener("pointermove", move);
         cv.removeEventListener("pointerup", up);
+        cv.removeEventListener("pointercancel", up);
         opts2.onEdit(sorted2(notes));
       };
       cv.addEventListener("pointermove", move);
       cv.addEventListener("pointerup", up);
+      cv.addEventListener("pointercancel", up);
     });
     function setVel(step2, v) {
       const V = vl(), hit2 = notes.filter((n) => n.n === V && Math.floor(n.s) === step2);
@@ -86639,7 +87034,7 @@ html.os-darwin.native-menu #menubar .mproj {
       const op = (o) => () => {
         notes = laneOp(o, notes, lane, opts2.bars);
         draw2();
-        opts2.onEdit(notes);
+        opts2.onEdit(notes.map((n) => ({ ...n })));
       };
       const lk = (opts2.locked || []).includes(lane);
       popover(
@@ -86686,12 +87081,12 @@ html.os-darwin.native-menu #menubar .mproj {
       tabindex: small ? -1 : 0,
       "aria-label": small ? "The part" : "Piano roll: click to add a note, drag to move, drag its end for its length; arrows, Delete, L to lock"
     }), ph = el("i", { class: "pbPh" }), info = el("span", { class: "pbSelInfo" }), bar2 = small ? "" : el("div", { class: "pbRollBar" }, info), wrap = el("div", { class: "pbCvWrap" + (small ? " small" : "") }, bar2, el("div", { class: "pbCvIn" }, cv, ph));
-    let notes = opts2.notes, ctx2 = opts2.ctx, v = null, marquee = null;
+    let notes = (opts2.notes || []).map((n) => ({ ...n })), ctx2 = opts2.ctx, v = null, marquee = null;
     const sel3 = /* @__PURE__ */ new Set();
     const kw = small ? 0 : KW, top = small ? 0 : TOP, len = () => opts2.bars * 16;
-    const edit2 = () => opts2.onEdit(notes.slice().sort((a, b) => a.s - b.s || a.n - b.n));
+    const edit2 = () => opts2.onEdit(notes.map((n) => ({ ...n })).sort((a, b) => a.s - b.s || a.n - b.n));
     function draw2(ns, c) {
-      if (ns) notes = ns, sel3.clear();
+      if (ns) notes = ns.map((n) => ({ ...n })), sel3.clear();
       if (c) ctx2 = c;
       const ps = notes.map((n) => n.n), lo0 = ps.length ? Math.min(...ps) : 60, hi0 = ps.length ? Math.max(...ps) : 72, span = Math.max(small ? 12 : 24, hi0 - lo0 + 6), lo = v && v.keep ? v.lo : Math.round((lo0 + hi0) / 2 - span / 2), hi = v && v.keep ? v.hi : lo + span, rows2 = hi - lo + 1, rh = small ? 104 / rows2 : Math.max(8, Math.min(26, (opts2.avail && opts2.avail() || Math.max(300, window.innerHeight - 470)) / rows2)), steps2 = len(), vh = small ? 0 : VH2, [g, w] = fit(cv, top + rows2 * rh + (vh ? vh + 6 : 0)), cw = (w - kw) / steps2, line = css2(cv, "--line", "#3b3e48"), mute = css2(cv, "--mute", "#888"), ink = css2(cv, "--ink", "#eee"), rootRow = css2(cv, "--pbRootRow", "rgba(255,95,69,0.10)"), keyDark = css2(cv, "--pbKeyDark", "rgba(0,0,0,0.12)"), edge = css2(cv, "--pbNoteEdge", "");
       v = { lo, hi, rh, cw, keep: v && v.keep, vt: top + rows2 * rh + 6 };
@@ -86815,16 +87210,18 @@ html.os-darwin.native-menu #menubar .mproj {
       hit2.forEach((n) => n.v = val);
       if (hit2.length) draw2();
     }
-    function drag(e, move, up) {
+    function drag(e, move, up, select) {
       cv.setPointerCapture(e.pointerId);
       const end = () => {
         cv.removeEventListener("pointermove", move);
         cv.removeEventListener("pointerup", end);
+        cv.removeEventListener("pointercancel", end);
         if (up) up();
-        edit2();
+        if (!select) edit2();
       };
       cv.addEventListener("pointermove", move);
       cv.addEventListener("pointerup", end);
+      cv.addEventListener("pointercancel", end);
     }
     function grab3(e, hit2, x) {
       if (e.shiftKey) {
@@ -86839,7 +87236,7 @@ html.os-darwin.native-menu #menubar .mproj {
           if (resize) n.l = Math.max(0.5, Math.min(len() - n.s, l + ds));
           else {
             n.s = Math.max(0, Math.min(len() - n.l, s + ds));
-            n.n = ev.altKey ? nn + dp : snapKey(nn + dp, ctx2.root, ctx2.mode);
+            n.n = Math.max(0, Math.min(127, ev.altKey ? nn + dp : snapKey(nn + dp, ctx2.root, ctx2.mode)));
           }
         }
         draw2();
@@ -86859,7 +87256,8 @@ html.os-darwin.native-menu #menubar .mproj {
           }
           draw2();
         },
-        () => (marquee = null, draw2())
+        () => (marquee = null, draw2()),
+        true
       );
     }
     function key(e) {
@@ -86876,7 +87274,13 @@ html.os-darwin.native-menu #menubar .mproj {
       else if (k2 === "ArrowUp" || k2 === "ArrowDown") {
         const d = k2 === "ArrowUp" ? 1 : -1;
         list4.forEach(
-          (n) => n.n = e.shiftKey ? n.n + 12 * d : snapKey(n.n + d, ctx2.root, ctx2.mode) === n.n ? snapKey(n.n + 2 * d, ctx2.root, ctx2.mode) : snapKey(n.n + d, ctx2.root, ctx2.mode)
+          (n) => n.n = Math.max(
+            0,
+            Math.min(
+              127,
+              e.shiftKey ? n.n + 12 * d : snapKey(n.n + d, ctx2.root, ctx2.mode) === n.n ? snapKey(n.n + 2 * d, ctx2.root, ctx2.mode) : snapKey(n.n + d, ctx2.root, ctx2.mode)
+            )
+          )
         );
       } else if (k2 === "ArrowLeft" || k2 === "ArrowRight") {
         const d = (k2 === "ArrowRight" ? 1 : -1) * (e.shiftKey ? 4 : 1);
@@ -86892,7 +87296,7 @@ html.os-darwin.native-menu #menubar .mproj {
       e.preventDefault();
       e.stopPropagation();
       draw2();
-      if (k2 !== "Escape" && !(e.ctrlKey && k2.toLowerCase() === "a")) edit2();
+      if (k2 !== "Escape" && !((e.ctrlKey || e.metaKey) && k2.toLowerCase() === "a")) edit2();
     }
     return { wrap, draw: draw2, ph, cv };
   }
@@ -87361,7 +87765,7 @@ html.os-darwin.native-menu #menubar .mproj {
           "header",
           {},
           el("i", { class: "pbMark", "aria-hidden": "true" }, ty[5]),
-          el("div", {}, el("b", {}, ty[1]), el("small", {}, "Track " + (tr + 1) + " · " + S.tracks[tr].name)),
+          el("div", {}, el("b", {}, ty[1]), el("small", {}, "Track " + devNum(tr) + " · " + S.tracks[tr].name)),
           src ? el("span", { class: "pbTag" }, "Your Part") : el(
             "div",
             { class: "pbCardBtns" },
@@ -87455,7 +87859,7 @@ html.os-darwin.native-menu #menubar .mproj {
     if (PB.withChords && PB.type !== "chords") out2.push(p("chords", make("chords")));
     return out2;
   }
-  var opts = () => ({ bpm: PB.ctx.bpm, swing: PB.ctx.swing });
+  var opts = () => ({ bpm: PB.ctx.bpm, swing: 50 + Math.max(0, Math.min(75, +PB.ctx.swing || 0)) / 75 * 25 });
   function play2() {
     const ps = parts4();
     if (!ps.length) return;
@@ -87537,7 +87941,7 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   function newIdea() {
     const ts = [current()];
-    ts.forEach((t) => make(t, true));
+    ts.forEach((t) => (remember3(t), make(t, true)));
     keep4();
     render4();
     replay();
@@ -87659,17 +88063,17 @@ html.os-darwin.native-menu #menubar .mproj {
     );
     W4.box.dataset.screen = sc2;
     if (W4.ro) W4.ro.disconnect();
-    const redraw = () => W4.displays.forEach((d) => d.draw());
+    const redraw2 = () => W4.displays.forEach((d) => d.draw());
     requestAnimationFrame(() => {
-      redraw();
-      requestAnimationFrame(redraw);
+      redraw2();
+      requestAnimationFrame(redraw2);
     });
     if (window.ResizeObserver) {
       let raf3 = 0, first = true;
       W4.ro = new ResizeObserver(() => {
         if (first) return void (first = false);
         cancelAnimationFrame(raf3);
-        raf3 = requestAnimationFrame(redraw);
+        raf3 = requestAnimationFrame(redraw2);
       });
       W4.box.querySelectorAll(".pbStage, .pbBand").forEach((x) => W4.ro.observe(x));
     }
@@ -87767,6 +88171,8 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     UI.sel = null;
     afterReplaceKeepUndo();
+    projDetach();
+    if (document.body.dataset.mode !== "song") setMode("song");
   }
   function startOpen(last3 = true) {
     if ($("#startOv")) return;
@@ -87964,7 +88370,14 @@ html.os-darwin.native-menu #menubar .mproj {
             { class: "stShow", title: "You can open it again from File › Start screen" },
             el("input", {
               type: "checkbox",
-              checked: true,
+              /* as it is set (opened from the menu, it may be off) */
+              checked: (() => {
+                try {
+                  return localStorage.getItem(KEY11) !== "0";
+                } catch (er) {
+                  return true;
+                }
+              })(),
               onchange: (e) => {
                 try {
                   localStorage.setItem(KEY11, e.target.checked ? "1" : "0");
@@ -88041,7 +88454,7 @@ html.os-darwin.native-menu #menubar .mproj {
       S.scale = st.scale || "minor";
       S.tracks.forEach((t, i) => {
         t.name = trackLabel(st, i);
-        t.vol = LEVELS[i];
+        t.vol = LEVELS[slotOf(i)];
         t.mute = false;
         t.solo = false;
       });
@@ -88189,11 +88602,14 @@ html.os-darwin.native-menu #menubar .mproj {
   async function restore(b) {
     try {
       const text2 = await HOST.backupRead(b.name);
-      if (projLoadText(text2, "Recovered song", ""))
+      if (projLoadText(text2, "Recovered song", "")) {
         toast("Brought back the song from " + when(b.at) + ". Undo takes it back.");
+        return true;
+      }
     } catch (e) {
       toast("Could not read that backup");
     }
+    return false;
   }
   async function backupsOpen() {
     if (!backupsOn()) return toast("Backups are kept by the desktop app");
@@ -88251,7 +88667,10 @@ html.os-darwin.native-menu #menubar .mproj {
       ok: "Bring it back",
       cancel: "Start fresh"
     });
-    if (ok) await restore(b);
+    if (ok && await restore(b) && document.getElementById("startOv")) {
+      document.getElementById("startOv").remove();
+      startOpen(true);
+    }
     backupsResume();
   }
   function backupsResume() {
@@ -88280,7 +88699,11 @@ html.os-darwin.native-menu #menubar .mproj {
   function autoConnectSet(on3) {
     put5(KEY12, on3 ? "1" : "0");
     toast(on3 ? "The app connects to the MC-707 by itself" : "Connect to the MC-707 with the Connect button");
-    if (on3) autoConnectAtLaunch(true);
+    if (!on3) return;
+    MIDI.picked = false;
+    MIDI.inNone = false;
+    if (MIDI.access) refreshOuts();
+    else autoConnectAtLaunch(true);
   }
   async function allowed(sysex) {
     if (HOST) return true;
@@ -89106,7 +89529,7 @@ html.os-darwin.native-menu #menubar .mproj {
         )
       );
     };
-    const chooseLib = (t, k2) => pickTone(
+    const chooseLib = (t, k2) => (draw2(), pickTone(
       t,
       "Track " + devNum(t) + " clip " + (k2 + 1),
       (tone2) => {
@@ -89114,7 +89537,7 @@ html.os-darwin.native-menu #menubar .mproj {
         draw2();
       },
       plan2[t][k2].item ? itemName(plan2[t][k2].item) : ""
-    );
+    ));
     const holdsNotes = async (t, k2) => {
       const b = await zxRead(paramAddr(t, k2), 3, 400, true), p = decodeParams(Array.isArray(b) ? b : null);
       if (!p) return false;
@@ -89194,7 +89617,7 @@ html.os-darwin.native-menu #menubar .mproj {
       box
     );
     const close3 = () => (ov.remove(), after2 && after2());
-    const trackFor3 = (r) => DEVS[DEV].tracks.find((t) => S.tracks[t].type === "drum" === (r === "drums")) ?? DEVS[DEV].tracks[0];
+    const trackFor3 = (r) => DEVS[DEV].tracks.find((t) => S.tracks[t].type === "drum" === (r === "drums")) ?? null;
     const draw2 = () => {
       const list4 = poolOf2(gid, role), edited = !!(pools()[gid] && pools()[gid][role]);
       box.replaceChildren(
@@ -89277,7 +89700,7 @@ html.os-darwin.native-menu #menubar .mproj {
             {
               type: "button",
               class: "btn sm",
-              onclick: () => pickTone(trackFor3(role), "Add to the " + ctInfo(role)[1] + " pool", (tone2) => {
+              onclick: () => trackFor3(role) == null ? toast("No " + (role === "drums" ? "drum" : "tone") + " track to pick a sound for (Track Setup)") : pickTone(trackFor3(role), "Add to the " + ctInfo(role)[1] + " pool", (tone2) => {
                 if (!tone2) return;
                 const it = { name: tone2.name, kind: tone2.kind, d: tone2.d };
                 if (!list4.some((x) => itemKey(x) === itemKey(it))) setPool(gid, role, [...list4, it]);
@@ -89550,13 +89973,14 @@ html.os-darwin.native-menu #menubar .mproj {
       ]
     ];
     let openB = null, byMouse = false;
-    const closeAll = () => {
+    const closeAll = (keepMenu) => {
       nav.querySelectorAll(".mdrop").forEach((d) => d.hidden = true);
       nav.querySelectorAll(".mb").forEach((b) => {
         b.classList.remove("open");
         b.setAttribute("aria-expanded", "false");
       });
       openB = null;
+      if (keepMenu !== true) closeMenu();
     };
     const show = (b, d) => {
       closeAll();
@@ -89693,8 +90117,8 @@ html.os-darwin.native-menu #menubar .mproj {
     let connWas = null;
     const connDraw = () => {
       const name2 = MIDI.out ? MIDI.out.name : "";
-      if (name2 === connWas) return;
-      connWas = name2;
+      if (name2 + "|" + DEV === connWas) return;
+      connWas = name2 + "|" + DEV;
       conn.classList.toggle("on", !!name2);
       conn.textContent = name2 ? "● " + (isMcName(name2) ? DEVS[DEV].name : name2) + " connected" : "⚠ Not connected";
       conn.title = name2 ? "Sending to " + name2 + ". Click for MIDI and sound." : "No " + DEVS[DEV].name + " connected: the app plays with its own sound. Plug it in by USB and click to connect.";
@@ -89705,7 +90129,7 @@ html.os-darwin.native-menu #menubar .mproj {
     document.addEventListener(
       "pointerdown",
       (e) => {
-        if (openB && !e.target.closest("#menubar")) closeAll();
+        if (openB && !e.target.closest("#menubar")) closeAll(!!e.target.closest(".cmenu"));
       },
       true
     );
@@ -89852,7 +90276,7 @@ html.os-darwin.native-menu #menubar .mproj {
               }
               ensureAudio();
               CLIPPIN[t] = k2;
-              sendClip(t, k2, AU.ctx.currentTime);
+              sendClip(t, k2, AU.ctx ? AU.ctx.currentTime : 0);
             },
             "Back to automatic"
           )
@@ -89867,8 +90291,7 @@ html.os-darwin.native-menu #menubar .mproj {
       const j = i + d;
       if (j < 0 || j >= LV.scenes.length) return;
       [LV.scenes[i], LV.scenes[j]] = [LV.scenes[j], LV.scenes[i]];
-      if (LV.cur === i) LV.cur = j;
-      else if (LV.cur === j) LV.cur = i;
+      lvScenesMoved(lvSwapAt(i, j));
       lvSaveScenes();
       liveRenderCards();
       liveRenderPads();
@@ -89963,6 +90386,7 @@ html.os-darwin.native-menu #menubar .mproj {
         disabled: LV.scenes.length >= 7,
         action: () => {
           LV.scenes.splice(i + 1, 0, JSON.parse(JSON.stringify({ ...sc2, name: (sc2.name + " copy").slice(0, 24) })));
+          lvScenesMoved(lvInsertAt(i));
           lvSaveScenes();
           liveRenderCards();
           liveRenderPads();
@@ -89998,9 +90422,8 @@ html.os-darwin.native-menu #menubar .mproj {
         disabled: LV.scenes.length <= 1,
         action: () => {
           LV.scenes.splice(i, 1);
-          if (LV.cur >= LV.scenes.length) LV.cur = LV.scenes.length - 1;
+          lvScenesMoved(lvDeleteAt(i));
           LV.edIdx = -1;
-          LV.cues = LV.cues.filter((c) => c.type !== "scene");
           lvSaveScenes();
           liveRenderCards();
           liveRenderPads();
@@ -90442,6 +90865,7 @@ html.os-darwin.native-menu #menubar .mproj {
     let scenes = true, nSounds = 0;
     const total = song.sections.reduce((a, s) => a + s.bars, 0);
     edit((q) => {
+      q.done = { c: {}, s: {}, p: {} };
       S.clips = [];
       S.patterns = {};
       S.markers = [];
@@ -90831,9 +91255,18 @@ html.os-darwin.native-menu #menubar .mproj {
   var CT_OF = { kit: "drums", hats: "drums", perc: "drums", bass: "bass", keys: "chords", pads: "pad", leads: "lead" };
   var ctOf = (role, t) => drumT(t) ? "drums" : CT_OF[role] || { pluck: "pluck", fx: "fx" }[role] || "lead";
   function pick7(force) {
-    const st = lvStyle(), sig4 = [st.id, LT2.drums, LT2.tones, LT2.seed].join("|");
+    const st = lvStyle(), roles = appRoles(), sig4 = [
+      st.id,
+      LT2.drums,
+      LT2.tones,
+      LT2.seed,
+      roles.join(","),
+      S.tracks.map((x) => x.type[0]).join(""),
+      srcs().join(","),
+      ZS.list.length
+    ].join("|");
     if (!force && LT2.sig === sig4 && LT2.names.length === 8) return;
-    const roles = appRoles(), genre = tplGenreOf(st), used = { drum: /* @__PURE__ */ new Set(), tone: /* @__PURE__ */ new Set() }, r = mulberry(LT2.seed + 7);
+    const genre = tplGenreOf(st), used = { drum: /* @__PURE__ */ new Set(), tone: /* @__PURE__ */ new Set() }, r = mulberry(LT2.seed + 7);
     LT2.names = roles.map((role, t) => {
       const kind = drumT(t) ? "drum" : "tone", picks = tplPick(genre, role, nOf(t), srcs(), used[kind], LT2.seed ? Math.floor(r() * 1e6) + t : 0);
       picks.forEach((e) => used[kind].add(e.name));
@@ -90975,8 +91408,8 @@ html.os-darwin.native-menu #menubar .mproj {
     label2
   );
   function liveTemplateSection(b) {
-    if (DEV !== "707") {
-      b.append(el("p", { class: "hint" }, "Live template projects are for the MC-707, with its 8 tracks."));
+    if (!devProj()) {
+      b.append(el("p", { class: "hint" }, "Live template projects are for the MC-707 and MC-107, with 8 tracks."));
       return;
     }
     if (!ZS.ready) {
@@ -91149,12 +91582,13 @@ html.os-darwin.native-menu #menubar .mproj {
     await reselect(t, PCLAST[t]);
   }
   var flushed = () => Promise.race([zxFlush(), pause6(8e3)]);
-  async function sendMfx(jobs, r) {
+  async function sendMfx(jobs, r, check2 = true) {
     for (const j2 of jobs) await sendSound(mfxSound(j2.kind, r), j2.base, HEAD2);
     await flushed();
     await pause6(MFX_RESET_MS);
     for (const j2 of jobs) sendSound(mfxSound(j2.kind, r), j2.base, new Set(MFX_PARAMS));
     await flushed();
+    if (!check2) return;
     const j = jobs[jobs.length - 1], copy = mfxSound(j.kind, r);
     const back = await Promise.race([readSound(copy, j.base, new Set(MFX_PARAMS)), pause6(6e3).then(() => null)]);
     if (back && back.ok && MFX_PARAMS.some((k2, i) => copy.v[k2] !== r.vals[i])) {
@@ -91197,7 +91631,8 @@ html.os-darwin.native-menu #menubar .mproj {
     FXN.master = {
       rev: rev ? { sw: rev[0], type: rev[1], level: rev[2] } : null,
       cho: cho ? { sw: cho[0], type: cho[1], level: cho[2], send: cho[3] } : null,
-      mfx: mfx ? { type: mfx[0], sw: mfx[1], id: mfx[1] ? "t" + mfx[0] : "off" } : null,
+      /* (type 0 is Thru: off, whatever the switch) */
+      mfx: mfx ? { type: mfx[0], sw: mfx[1], id: mfx[1] && mfx[0] ? "t" + mfx[0] : "off" } : null,
       comp: comp2 ? comp2[0] : null,
       eq: eq ? eq[0] : null
     };
@@ -91231,7 +91666,7 @@ html.os-darwin.native-menu #menubar .mproj {
     } else if (what === "mfx") {
       const r = resolve2(v);
       m.mfx = { type: r.type, sw: r.sw, id: v, label: labelOf(v) };
-      await sendMfx([{ kind: "tone", base: PRJ.mfx[0] - MFX_AT }], r);
+      await sendMfx([{ kind: "tone", base: PRJ.mfx[0] - MFX_AT }], r, false);
     }
     await zxFlush();
     return true;

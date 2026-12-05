@@ -7,19 +7,38 @@ let closing = false;
 
 // Only one copy at a time (two copies would fight over the MIDI port).
 /* (exit, not quit: a second copy must never get as far as making a window) */
-if (!app.requestSingleInstanceLock()) { app.exit(0); }
-else {
+if (!app.requestSingleInstanceLock()) {
+  app.exit(0);
+} else {
   /* opening it again brings the window forward, and shows it if it somehow never appeared */
-  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
+  app.on('second-instance', () => {
+    if (win) {
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.focus();
+    }
+  });
 }
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 /* the app was called MC-707 Toolbox: its saved songs, sounds and settings stay where they were (the folder
    is named after the app, and would otherwise move with the new name) */
 app.setPath('userData', path.join(app.getPath('appData'), 'MC-707 Toolbox'));
 
-function configPath() { return path.join(app.getPath('userData'), 'toolbox-folders.json'); }
-function readCfg() { try { return JSON.parse(fs.readFileSync(configPath(), 'utf8')); } catch (e) { return {}; } }
-function writeCfg(c) { try { fs.writeFileSync(configPath(), JSON.stringify(c)); } catch (e) {} }
+function configPath() {
+  return path.join(app.getPath('userData'), 'toolbox-folders.json');
+}
+function readCfg() {
+  try {
+    return JSON.parse(fs.readFileSync(configPath(), 'utf8'));
+  } catch (e) {
+    return {};
+  }
+}
+function writeCfg(c) {
+  try {
+    fs.writeFileSync(configPath(), JSON.stringify(c));
+  } catch (e) {}
+}
 /* the folders the app keeps things in: recordings, the Kit builder's drum recordings, projects */
 const FOLDERS = { recordings: 'Recordings', drums: 'Drum Instruments', projects: 'Projects' };
 const folderKey = kind => (FOLDERS[kind] ? kind : 'projects');
@@ -28,7 +47,9 @@ function folderFor(kind) {
   const key = folderKey(kind);
   const def = path.join(app.getPath('documents'), 'MC-707 Toolbox', FOLDERS[key]);
   const dir = cfg[key] || def;
-  try { fs.mkdirSync(dir, { recursive: true }); } catch (e) {}
+  try {
+    fs.mkdirSync(dir, { recursive: true });
+  } catch (e) {}
   return dir;
 }
 
@@ -40,7 +61,11 @@ function lastBounds() {
     if (!w || !(w.width > 300) || !(w.height > 200)) return def;
     if (!Number.isFinite(w.x) || !Number.isFinite(w.y)) return { width: w.width, height: w.height, max: !!w.max };
     const area = screen.getDisplayMatching({ x: w.x, y: w.y, width: w.width, height: w.height }).workArea;
-    const on = w.x < area.x + area.width - 80 && w.x + w.width > area.x + 80 && w.y >= area.y - 10 && w.y < area.y + area.height - 80;
+    const on =
+      w.x < area.x + area.width - 80 &&
+      w.x + w.width > area.x + 80 &&
+      w.y >= area.y - 10 &&
+      w.y < area.y + area.height - 80;
     return on ? w : { width: w.width, height: w.height, max: !!w.max };
   } catch (e) {
     return def;
@@ -50,10 +75,13 @@ let saveT = null;
 function keepBounds() {
   if (!win || win.isDestroyed() || win.isFullScreen() || win.isMinimized()) return;
   const cfg = readCfg();
-  cfg.win = { ...(win.isMaximized() ? (cfg.win || {}) : win.getBounds()), max: win.isMaximized() };
+  cfg.win = { ...(win.isMaximized() ? cfg.win || {} : win.getBounds()), max: win.isMaximized() };
   writeCfg(cfg);
 }
-const keepSoon = () => { clearTimeout(saveT); saveT = setTimeout(keepBounds, 600); };
+const keepSoon = () => {
+  clearTimeout(saveT);
+  saveT = setTimeout(keepBounds, 600);
+};
 
 function createWindow() {
   const b = lastBounds();
@@ -80,14 +108,24 @@ function createWindow() {
         ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 12, y: 11 } }
         : {};
   win = new BrowserWindow({
-    x: b.x, y: b.y, width: b.width, height: b.height, minWidth: 700, minHeight: 500,
+    x: b.x,
+    y: b.y,
+    width: b.width,
+    height: b.height,
+    minWidth: 700,
+    minHeight: 500,
     title: 'MC707 / 101 Toolbox',
     icon: path.join(__dirname, 'icon.png'),
     /* no white flash: the window shows once the page has drawn, in the app's own colour */
     show: false,
     backgroundColor: bg,
     ...chrome,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, backgroundThrottling: false, preload: path.join(__dirname, 'preload.js') }
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      backgroundThrottling: false,
+      preload: path.join(__dirname, 'preload.js')
+    }
   });
   /* the window appears with the page's first draw (the loading box), or once the app says it is ready, or
      after a few seconds whatever happens: never stays hidden (a page that fails to start, a slow machine) */
@@ -163,20 +201,30 @@ function createWindow() {
     }
     child.setMenu(null);
     onScreen(child);
-    child.webContents.on('will-navigate', (e) => e.preventDefault());
+    child.webContents.on('will-navigate', e => e.preventDefault());
     child.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   });
-  win.webContents.on('will-navigate', (e) => e.preventDefault());
+  win.webContents.on('will-navigate', e => e.preventDefault());
   // Let the app send "all notes off" to the MC-707 before the window closes.
-  win.on('close', (e) => {
+  win.on('close', e => {
     keepBounds();
     if (closing) return;
     e.preventDefault();
     for (const w of BrowserWindow.getAllWindows()) if (w !== win) w.destroy();
     win.webContents.send('app-closing');
-    setTimeout(() => { closing = true; if (win) win.close(); }, 900);
+    closeT = setTimeout(() => {
+      closeT = 0;
+      closing = true;
+      if (win && !win.isDestroyed()) win.close();
+    }, 900);
+  });
+  win.on('closed', () => {
+    clearTimeout(closeT);
+    closeT = 0;
+    win = null;
   });
 }
+let closeT = 0;
 
 // the tool windows by name (mc707-song-mixer…), for their own pin, minimise and close buttons
 const tools = new Map();
@@ -196,7 +244,12 @@ function onScreen(w) {
     const a = screen.getDisplayMatching(win ? win.getBounds() : b).workArea;
     const width = Math.min(b.width, a.width),
       height = Math.min(b.height, a.height);
-    w.setBounds({ x: Math.round(a.x + (a.width - width) / 2), y: Math.round(a.y + (a.height - height) / 2), width, height });
+    w.setBounds({
+      x: Math.round(a.x + (a.width - width) / 2),
+      y: Math.round(a.y + (a.height - height) / 2),
+      width,
+      height
+    });
   } catch (e) {}
 }
 ipcMain.handle('pop-win', (_e, name, act, on) => {
@@ -209,8 +262,7 @@ ipcMain.handle('pop-win', (_e, name, act, on) => {
     onScreen(w);
     w.show();
     w.focus();
-  }
-  else if (act === 'close') w.close();
+  } else if (act === 'close') w.close();
   else if (act === 'top') w.setAlwaysOnTop(!!on, 'floating');
   return w.isAlwaysOnTop();
 });
@@ -267,24 +319,46 @@ ipcMain.on('mac-menu', (_e, menus) => {
 let blocker = null;
 ipcMain.on('keep-awake', (_e, on) => {
   if (on && blocker === null) blocker = powerSaveBlocker.start('prevent-display-sleep');
-  if (!on && blocker !== null) { powerSaveBlocker.stop(blocker); blocker = null; }
+  if (!on && blocker !== null) {
+    powerSaveBlocker.stop(blocker);
+    blocker = null;
+  }
 });
-ipcMain.handle('toggle-fullscreen', () => { if (!win) return false; win.setFullScreen(!win.isFullScreen()); return win.isFullScreen(); });
+ipcMain.handle('toggle-fullscreen', () => {
+  if (!win) return false;
+  win.setFullScreen(!win.isFullScreen());
+  return win.isFullScreen();
+});
 ipcMain.handle('is-fullscreen', () => !!(win && win.isFullScreen()));
-ipcMain.on('close-now', () => { closing = true; if (win) win.close(); });
-ipcMain.on('quit-now', () => { closing = true; app.quit(); });
+ipcMain.on('close-now', () => {
+  clearTimeout(closeT);
+  closeT = 0;
+  closing = true;
+  if (win && !win.isDestroyed()) win.close();
+});
+ipcMain.on('quit-now', () => {
+  closing = true;
+  app.quit();
+});
 /* the project files the page may read and write: only .json, and writes only to ones the user picked in
    a save or open window or opened this session (not any path the page names) */
 const OK_FILES = new Set();
 const isProject = p => typeof p === 'string' && path.isAbsolute(p) && /\.json$/i.test(p);
 ipcMain.handle('save-dialog', async (_e, name) => {
-  const r = await dialog.showSaveDialog(win, { defaultPath: path.join(folderFor('projects'), name || 'project.json'), filters: [{ name: 'MC707 / 101 Toolbox project', extensions: ['json'] }] });
+  const r = await dialog.showSaveDialog(win, {
+    defaultPath: path.join(folderFor('projects'), name || 'project.json'),
+    filters: [{ name: 'MC707 / 101 Toolbox project', extensions: ['json'] }]
+  });
   if (r.canceled) return null;
   OK_FILES.add(path.resolve(r.filePath));
   return r.filePath;
 });
 ipcMain.handle('open-dialog', async () => {
-  const r = await dialog.showOpenDialog(win, { defaultPath: folderFor('projects'), properties: ['openFile'], filters: [{ name: 'MC707 / 101 Toolbox project', extensions: ['json'] }] });
+  const r = await dialog.showOpenDialog(win, {
+    defaultPath: folderFor('projects'),
+    properties: ['openFile'],
+    filters: [{ name: 'MC707 / 101 Toolbox project', extensions: ['json'] }]
+  });
   if (r.canceled || !r.filePaths[0]) return null;
   const p = r.filePaths[0];
   OK_FILES.add(path.resolve(p));
@@ -301,18 +375,24 @@ ipcMain.handle('read-file', async (_e, p) => {
 function writeSafe(p, text, bak = true) {
   const tmp = p + '.tmp';
   fs.writeFileSync(tmp, text, 'utf8');
-  try { if (bak && fs.existsSync(p)) fs.copyFileSync(p, p + '.bak'); } catch (e) {}
+  try {
+    if (bak && fs.existsSync(p)) fs.copyFileSync(p, p + '.bak');
+  } catch (e) {}
   fs.renameSync(tmp, p);
 }
 ipcMain.handle('write-file', async (_e, p, text) => {
-  if (!isProject(p) || !OK_FILES.has(path.resolve(p))) throw new Error('not a project file this session opened or saved');
+  if (!isProject(p) || !OK_FILES.has(path.resolve(p)))
+    throw new Error('not a project file this session opened or saved');
   writeSafe(p, text);
   return true;
 });
 /* a file that is not text (an MC-707 project, .mpj): asks where, then writes it whole; the path, or null */
 ipcMain.handle('save-binary', async (_e, name, data, ext) => {
   const kinds = { mpj: { name: 'MC-707 project', extensions: ['mpj'] } };
-  const r = await dialog.showSaveDialog(win, { defaultPath: path.join(folderFor('projects'), name || 'project'), filters: [kinds[ext] || { name: 'File', extensions: [ext || '*'] }] });
+  const r = await dialog.showSaveDialog(win, {
+    defaultPath: path.join(folderFor('projects'), name || 'project'),
+    filters: [kinds[ext] || { name: 'File', extensions: [ext || '*'] }]
+  });
   if (r.canceled || !r.filePath) return null;
   const tmp = r.filePath + '.tmp';
   fs.writeFileSync(tmp, Buffer.from(data));
@@ -323,33 +403,54 @@ ipcMain.handle('save-binary', async (_e, name, data, ext) => {
 /* Backups of the song, beside the browser's own autosave (which has a size limit and goes if the app's data
    is cleared): latest.json on every autosave, and a dated copy at most every ten minutes, the newest 30 kept.
    File › Recover a backup lists them, and a song that will not load at start is offered back from them. */
-const BACKUPS = () => { const d = path.join(app.getPath('userData'), 'Backups'); fs.mkdirSync(d, { recursive: true }); return d; };
+const BACKUPS = () => {
+  const d = path.join(app.getPath('userData'), 'Backups');
+  fs.mkdirSync(d, { recursive: true });
+  return d;
+};
 let lastSnap = 0;
 ipcMain.handle('backup-write', async (_e, text) => {
   const dir = BACKUPS();
   writeSafe(path.join(dir, 'latest.json'), text, false);
   if (Date.now() - lastSnap > 10 * 60 * 1000) {
     lastSnap = Date.now();
-    const d = new Date(), z = n => String(n).padStart(2, '0');
+    const d = new Date(),
+      z = n => String(n).padStart(2, '0');
     const name = `song-${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}.json`;
     writeSafe(path.join(dir, name), text, false);
-    const old = fs.readdirSync(dir).filter(f => /^song-.*\.json$/.test(f)).sort().reverse().slice(30);
-    for (const f of old) try { fs.unlinkSync(path.join(dir, f)); } catch (e) {}
+    const old = fs
+      .readdirSync(dir)
+      .filter(f => /^song-.*\.json$/.test(f))
+      .sort()
+      .reverse()
+      .slice(30);
+    for (const f of old)
+      try {
+        fs.unlinkSync(path.join(dir, f));
+      } catch (e) {}
   }
   return true;
 });
 ipcMain.handle('backup-list', async () => {
   const dir = BACKUPS();
-  return fs.readdirSync(dir).filter(f => /^(latest|song-.*)\.json$/.test(f)).map(f => {
-    const st = fs.statSync(path.join(dir, f));
-    return { name: f, at: st.mtimeMs, size: st.size };
-  }).sort((a, b) => b.at - a.at);
+  return fs
+    .readdirSync(dir)
+    .filter(f => /^(latest|song-.*)\.json$/.test(f))
+    .map(f => {
+      const st = fs.statSync(path.join(dir, f));
+      return { name: f, at: st.mtimeMs, size: st.size };
+    })
+    .sort((a, b) => b.at - a.at);
 });
 ipcMain.handle('backup-read', async (_e, name) => {
   if (!/^(latest|song-[\d_-]+)\.json$/.test(String(name))) throw new Error('not a backup');
   return fs.readFileSync(path.join(BACKUPS(), name), 'utf8');
 });
-ipcMain.handle('backup-folder', async () => { const d = BACKUPS(); await shell.openPath(d); return d; });
+ipcMain.handle('backup-folder', async () => {
+  const d = BACKUPS();
+  await shell.openPath(d);
+  return d;
+});
 ipcMain.handle('open-folder', async (_e, kind) => {
   const dir = folderFor(kind);
   const err = await shell.openPath(dir);
@@ -358,15 +459,24 @@ ipcMain.handle('open-folder', async (_e, kind) => {
 });
 ipcMain.handle('folder-path', async (_e, kind) => folderFor(kind));
 ipcMain.handle('choose-folder', async (_e, kind) => {
-  const r = await dialog.showOpenDialog(win, { defaultPath: folderFor(kind), properties: ['openDirectory', 'createDirectory'] });
+  const r = await dialog.showOpenDialog(win, {
+    defaultPath: folderFor(kind),
+    properties: ['openDirectory', 'createDirectory']
+  });
   if (r.canceled || !r.filePaths[0]) return null;
-  const cfg = readCfg(); cfg[folderKey(kind)] = r.filePaths[0]; writeCfg(cfg);
+  const cfg = readCfg();
+  cfg[folderKey(kind)] = r.filePaths[0];
+  writeCfg(cfg);
   return r.filePaths[0];
 });
 ipcMain.handle('save-recording', async (_e, files, sub, kind) => {
   const base = folderFor(kind === 'drums' ? 'drums' : 'recordings');
   /* a folder name of its own (not . or ..), and every file inside it */
-  const name = sub ? String(sub).replace(/[^\w.\- ]+/g, '-').replace(/^\.+$/, '') : '';
+  const name = sub
+    ? String(sub)
+        .replace(/[^\w.\- ]+/g, '-')
+        .replace(/^\.+$/, '')
+    : '';
   const dir = name ? path.join(base, name) : base;
   fs.mkdirSync(dir, { recursive: true });
   for (const f of files) {
@@ -383,18 +493,24 @@ app.whenReady().then(() => {
   // The app draws its own menus. A Mac still needs its menu bar for the app name, Quit (⌘Q), and copy
   // and paste (⌘C, ⌘V) in text boxes; Windows and Linux need none.
   if (process.platform === 'darwin')
-    Menu.setApplicationMenu(Menu.buildFromTemplate([
-      { role: 'appMenu' },
-      { label: 'Edit', submenu: [{ role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
-      { role: 'windowMenu' }
-    ]));
+    Menu.setApplicationMenu(
+      Menu.buildFromTemplate([
+        { role: 'appMenu' },
+        { label: 'Edit', submenu: [{ role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
+        { role: 'windowMenu' }
+      ])
+    );
   else Menu.setApplicationMenu(null);
   // Web MIDI (MC-707 over USB) and audio capture (recording from your interfaces).
   const ok = new Set(['midi', 'midiSysex', 'media', 'audioCapture']);
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(ok.has(permission)));
   session.defaultSession.setPermissionCheckHandler((wc, permission) => ok.has(permission));
   createWindow();
-  app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+  });
 });
 
-app.on('window-all-closed', () => { app.quit(); });
+app.on('window-all-closed', () => {
+  app.quit();
+});

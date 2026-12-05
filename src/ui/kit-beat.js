@@ -73,6 +73,8 @@ export const KBEAT = { on: '', timer: 0, next: 0, step: 0 };
 export function beatStop() {
   clearInterval(KBEAT.timer);
   KBEAT.on = '';
+  /* (a groove still loading its recordings will not start) */
+  KBEAT.gen = (KBEAT.gen || 0) + 1;
 }
 /**
  * Loop groove id on the pads (pads(): the kit's 16 pads, read each step so changes are heard at once).
@@ -80,7 +82,8 @@ export function beatStop() {
  */
 export async function beatPlay(id, pads) {
   beatStop();
-  const g = GROOVES[id];
+  const gen = KBEAT.gen,
+    g = GROOVES[id];
   if (!g) return 0;
   ensureAudio();
   /* the recordings the groove needs, loaded before it starts */
@@ -89,6 +92,8 @@ export async function beatPlay(id, pads) {
     const p = pads()[pad - 1];
     if (p && p.inst > 1 && !recs.has(p.inst)) recs.set(p.inst, await kbRecOf(p.inst));
   }
+  /* stopped, closed or another groove asked for while these loaded */
+  if (gen !== KBEAT.gen) return 0;
   const heard = g.lines.filter(([pad]) => recs.get(pads()[pad - 1].inst)).length;
   if (!heard) return 0;
   const steps = g.bars * 16,

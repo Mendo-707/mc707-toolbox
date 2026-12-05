@@ -125,6 +125,11 @@ function take(o, c, r) {
       let n = scale[Math.max(0, Math.min(scale.length - 1, idx))];
       while (n > hi) n -= 12;
       while (n < lo) n += 12;
+      /* a range under an octave can leave no octave of the note inside it: the nearest scale note in it */
+      if (n > hi) {
+        const inside = scale.filter(x => x >= lo && x <= hi);
+        if (inside.length) n = inside.reduce((a, x) => (Math.abs(x - n) < Math.abs(a - n) ? x : a), inside[0]);
+      }
       out.push({ s, l: 1, n, v: 90 });
     });
   });

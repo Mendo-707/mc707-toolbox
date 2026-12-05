@@ -79,8 +79,13 @@ export function ownCopy(t, k) {
 }
 
 function head(t, k, c) {
+  /* (a button marked off is disabled too, so Enter or Space on it does nothing either) */
   const b = (label, fn, title, cls = '') =>
-    el('button', { type: 'button', class: 'btn sm ' + cls, title: title || label, onclick: fn }, label);
+    el(
+      'button',
+      { type: 'button', class: 'btn sm ' + cls, title: title || label, disabled: /\boff\b/.test(cls), onclick: fn },
+      label
+    );
   const tn = toneOf(c),
     tr = c.tr || 0,
     [others, songClips] = uses(c.pat, t, k),
@@ -208,10 +213,24 @@ export function dock(changed) {
     shown = key;
   }
   let tm = 0;
-  const later = () => (clearTimeout(tm), (tm = setTimeout(changed, 150)));
+  /* a moment after an edit in the editor: the board redraws, and Auto-write sends it (when the scenes are
+     still there: an undo may have taken them away meanwhile) */
+  const after = () => {
+    if (!box.isConnected || !S.scn) return;
+    changed();
+    if (SC.changed) SC.changed();
+  };
+  const later = () => (clearTimeout(tm), (tm = setTimeout(after, 150)));
   const box = el(
     'div',
-    { class: 'scnDock', style: '--tc:' + TRACK_COLORS[t], onchange: later, onpointerup: later },
+    {
+      class: 'scnDock',
+      style: '--tc:' + TRACK_COLORS[t],
+      onchange: later,
+      onpointerup: later,
+      /* the keys that change notes (Delete, Backspace, arrows, pastes) count as edits too */
+      onkeyup: e => /^(Delete|Backspace|Arrow|[vVxXdD]$)/.test(e.key) && later()
+    },
     head(t, k, c),
     editorEl()
   );

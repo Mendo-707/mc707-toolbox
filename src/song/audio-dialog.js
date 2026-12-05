@@ -3,7 +3,7 @@
 //
 // Reads: S, AU, AUD, AUDREC.
 import { $, clamp, el, toast } from '../core/dom.js';
-import { TRACK_COLORS, devOn } from '../core/device.js';
+import { TRACK_COLORS, devNum, devOn } from '../core/device.js';
 import { HOST, S } from '../core/state.js';
 import { AU } from '../services/synth.js';
 import {
@@ -560,17 +560,20 @@ export function renderAudio() {
     cb(AUD.mix, 'Mix', v => (AUD.mix = v), 'var(--hot)')
   );
   if (m === 'mc707') {
-    S.tracks.forEach((t, i) =>
-      tk.append(
-        cb(
-          AUD.stemPairs[i] >= 0,
-          i + 1 + '. ' + t.name,
-          v => {
-            AUD.stemPairs[i] = v ? (AUD.stemPairs[i] >= 0 ? AUD.stemPairs[i] : i + 1) : -1;
-          },
-          TRACK_COLORS[i]
+    S.tracks.forEach(
+      (t, i) =>
+        /* (only the tracks the device has) */
+        devOn(i) &&
+        tk.append(
+          cb(
+            AUD.stemPairs[i] >= 0,
+            devNum(i) + '. ' + t.name,
+            v => {
+              AUD.stemPairs[i] = v ? (AUD.stemPairs[i] >= 0 ? AUD.stemPairs[i] : i + 1) : -1;
+            },
+            TRACK_COLORS[i]
+          )
         )
-      )
     );
     tk.append(cb(!!AUD.extIn, 'Ext In', v => (AUD.extIn = v), 'var(--mute)'));
     wh.append(

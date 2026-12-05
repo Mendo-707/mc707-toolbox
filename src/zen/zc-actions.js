@@ -27,6 +27,7 @@ import {
   zeSendAll,
   zeSetRefresh,
   zeUndo,
+  zeUndoPos,
   zenClose,
   zenOpen
 } from './zc-editor.js';
@@ -147,7 +148,7 @@ function deviceMenu(dn) {
     '-',
     {
       label: 'Refresh Its Screen After Each Change',
-      check: zeRefreshOn(),
+      checked: zeRefreshOn(),
       action: () => {
         zeSetRefresh(!zeRefreshOn());
         zeRender();
@@ -188,7 +189,7 @@ export function headerBar() {
     clip.append(el('option', { value: k, selected: k === ZE.k }, targetName(k).replace(/^c/, 'C').replace(/^t/, 'T')))
   );
   const ab = abNow(),
-    edited = ZE.undo.length > (ZE.savedAt || 0);
+    edited = zeUndoPos() > (ZE.savedAt || 0);
   const sep = () => el('i', { class: 'zcSep', 'aria-hidden': 'true' });
   return el(
     'div',
@@ -208,7 +209,7 @@ export function headerBar() {
     el(
       'div',
       { class: 'zcActs' },
-      btn('↶', () => zeUndo(false), { off: !ZE.undo.length, title: 'Undo (Ctrl+Z)', label: 'Undo' }),
+      btn('↶', () => zeUndo(false), { off: !zeUndoPos(), title: 'Undo (Ctrl+Z)', label: 'Undo' }),
       btn('↷', () => zeUndo(true), { off: !ZE.redo.length, title: 'Redo (Ctrl+Shift+Z)', label: 'Redo' }),
       sep(),
       btn(ab ? 'A/B · ' + ab.side : 'A/B', () => abToggle(), {

@@ -11,13 +11,14 @@ import { S } from '../core/state.js';
 import { oneKit } from '../core/device.js';
 import { rollNotes } from '../core/rolls.js';
 import { FACMAP, facById } from '../library/index.js';
-import { LV, mkEnv } from './state.js';
+import { LV, envAt, mkEnv } from './state.js';
 import { lvFadeOut } from './fades.js';
 import { lvTrapRolls } from './extreme.js';
 import { lvFilterAway, lvMove } from './moves.js';
 import { liveReplace, liveScene, liveStart, liveStop, lvClear, lvHistMark, lvLog, lvTop } from './engine.js';
 import { lvBoundary, lvOn, lvSortCues } from './cues.js';
 import { bySlot, slotOf, toneTracksAll, tracksOf } from '../core/tracks.js';
+import { sched } from '../services/transport.js';
 
 const HATS = [1, 4, 5, 10, 11],
   SNARE = [2, 3];
@@ -187,12 +188,13 @@ function outroLoops(cells) {
 /** Start Jam: intro loops, then the first scene. Shift-click (now) skips the intro. */
 export function liveJamStart(now) {
   if (lvOn()) return;
-  liveStart(0);
+  /* Scene 1 is not planned yet: the intro takes its place before a note of it is sent */
+  liveStart(0, !now);
   if (now) return;
   const sc = LV.scenes[LV.cur];
-  if (!sc) return;
+  if (!sc) return void sched();
   const { name, loops } = introLoops(sc.cells);
-  if (loops.length < 2) return;
+  if (loops.length < 2) return void sched();
   LV.jam = { kind: 'in', name, loops, i: -1, next: 0, to: LV.cur };
   for (let t = 0; t < 8; t++) LV.voices[t] = [];
   LV.hist = [];
@@ -217,6 +219,7 @@ export function liveJamStart(now) {
     LV.cues.push({ type: 'moves', tick: lastAt, end: len });
     lvSortCues();
   }
+  sched();
   toast('Intro: ' + name + ', ' + len / 32 + ' bars into ' + sc.name);
 }
 /** End Jam: outro loops from the scene playing, then a last hit and stop. Pressed again, it stops now. */
@@ -287,7 +290,8 @@ export function lvJamStep(tick) {
     });
     if (j.fade)
       for (let t = 0; t < 8; t++) {
-        LV.tg[t] = mkEnv(1, 0, tick, l.bars * 32);
+        /* from where the track is now (a muted one stays silent, not back to full first) */
+        LV.tg[t] = mkEnv(envAt(LV.tg[t], tick), 0, tick, l.bars * 32);
         if (LV.voices[t].length) lvFadeOut(t, tick, l.bars * 32);
       }
   }

@@ -16,8 +16,9 @@ export function closeMenu() {
  * @param {number} x
  * @param {number} y
  * @param {Array<import('../core/types.js').MenuItem|string|null>} items  '-' = separator, null = skipped
+ * @param {Document} [doc]  the document it opens in (a popped-out window's own; the app's by default)
  */
-export function showMenu(x, y, items) {
+export function showMenu(x, y, items, doc = document) {
   closeMenu();
   const m = el('div', { class: 'cmenu', role: 'menu' });
   const build = (list, host) => {
@@ -76,10 +77,24 @@ export function showMenu(x, y, items) {
     });
   };
   build(items, m);
-  document.body.append(m);
+  doc.body.append(m);
   CM = m;
-  const r = m.getBoundingClientRect();
-  m.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 6)) + 'px';
-  m.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 6)) + 'px';
-  if (x + r.width * 2 > innerWidth) m.classList.add('flip');
+  const w = doc.defaultView || window,
+    r = m.getBoundingClientRect();
+  m.style.left = Math.max(4, Math.min(x, w.innerWidth - r.width - 6)) + 'px';
+  m.style.top = Math.max(4, Math.min(y, w.innerHeight - r.height - 6)) + 'px';
+  if (x + r.width * 2 > w.innerWidth) m.classList.add('flip');
+  /* in another window, a click outside it (or Escape) there closes it */
+  if (doc !== document) {
+    const off = e => {
+      if (e.type === 'keydown' && e.key !== 'Escape') return;
+      if (CM === m && (e.type === 'keydown' || !m.contains(e.target))) closeMenu();
+      if (CM !== m) {
+        doc.removeEventListener('pointerdown', off, true);
+        doc.removeEventListener('keydown', off, true);
+      }
+    };
+    doc.addEventListener('pointerdown', off, true);
+    doc.addEventListener('keydown', off, true);
+  }
 }

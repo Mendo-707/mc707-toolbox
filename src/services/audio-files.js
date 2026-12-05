@@ -134,7 +134,14 @@ export function loadLame() {
         }
         const s = document.createElement('script');
         s.src = srcs[i];
-        s.onload = () => (window.lamejs ? res() : rej(new Error('The MP3 encoder did not start. Use WAV instead.')));
+        /* loaded but no encoder in it: the next source, and a later try starts afresh */
+        s.onload = () => {
+          if (window.lamejs) return res();
+          s.remove();
+          if (i + 1 < srcs.length) return tryNext(i + 1);
+          LAME_P = null;
+          rej(new Error('The MP3 encoder did not start. Use WAV instead.'));
+        };
         s.onerror = () => {
           s.remove();
           tryNext(i + 1);

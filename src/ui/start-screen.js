@@ -5,7 +5,7 @@
 // Reads: S, PROJ.
 // Owns: localStorage 'mc707-start' ('0' = do not show at start).
 import { $, el } from '../core/dom.js';
-import { PROJ, S, UI, pushUndo, replaceState, newState } from '../core/state.js';
+import { PROJ, S, UI, pushUndo, replaceState, newState, projDetach } from '../core/state.js';
 import { afterReplaceKeepUndo } from './controls.js';
 import { openWiz } from '../song/wizard-ui.js';
 import { setMode } from './mode.js';
@@ -48,6 +48,9 @@ function fresh(template) {
   }
   UI.sel = null;
   afterReplaceKeepUndo();
+  projDetach();
+  /* a new song is made in Song Mode */
+  if (document.body.dataset.mode !== 'song') setMode('song');
 }
 /**
  * Show the start screen. `last` is true when the app opened with the session it saved last time
@@ -271,7 +274,14 @@ export function startOpen(last = true) {
           { class: 'stShow', title: 'You can open it again from File › Start screen' },
           el('input', {
             type: 'checkbox',
-            checked: true,
+            /* as it is set (opened from the menu, it may be off) */
+            checked: (() => {
+              try {
+                return localStorage.getItem(KEY) !== '0';
+              } catch (er) {
+                return true;
+              }
+            })(),
             onchange: e => {
               try {
                 localStorage.setItem(KEY, e.target.checked ? '1' : '0');

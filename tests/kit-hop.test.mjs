@@ -76,7 +76,9 @@ test('Three full kits: the beat stays on a kit and moves now and then, on the be
       const n0 = window.__out.length;
       a.processTick(a.TR.tick, a.TR.nextTime);
       for (const m of window.__out.slice(n0))
-        if ((m[0] & 0xf0) === 0x90 && m[1] === 36 && m[2] > 0) at.push([a.TR.tick, ks.indexOf(m[0] & 15)]);
+        /* (on the three kits' channels: a bassline's C2 is not a kick) */
+        if ((m[0] & 0xf0) === 0x90 && m[1] === 36 && m[2] > 0 && ks.includes(m[0] & 15))
+          at.push([a.TR.tick, ks.indexOf(m[0] & 15)]);
       a.advance();
     }
     a.stopAll();

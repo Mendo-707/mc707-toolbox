@@ -3,7 +3,7 @@
 //
 // Reads: S, ED, ROWH.
 import { $, clamp, el } from '../core/dom.js';
-import { devCount } from '../core/device.js';
+import { devCount, devOn } from '../core/device.js';
 import { ED, S, curClip, pushUndo, scheduleSave } from '../core/state.js';
 import { ROWH, RULERH, renderArr, setRowHeight } from './arrangement.js';
 import { carve, ensureBars, loopLen, q16, qBar, wrapOff } from '../core/song-model.js';
@@ -67,7 +67,7 @@ export function clipArrow(e) {
     const type = S.tracks[c.t].type;
     const dir = k === 'ArrowUp' ? -1 : 1;
     let t = c.t + dir;
-    while (t >= 0 && t < 8 && S.tracks[t].type !== type) t += dir;
+    while (t >= 0 && t < 8 && (S.tracks[t].type !== type || !devOn(t))) t += dir;
     if (t < 0 || t > 7) return true;
     e.preventDefault();
     setGeom(c, { t }, true);
@@ -115,6 +115,7 @@ export function initPro() {
     const up = () => {
       split.removeEventListener('pointermove', mv);
       split.removeEventListener('pointerup', up);
+      split.removeEventListener('pointercancel', up);
       try {
         localStorage.setItem('mc707-edh', String(Math.round(ed.getBoundingClientRect().height)));
       } catch (e) {}
@@ -122,6 +123,7 @@ export function initPro() {
     };
     split.addEventListener('pointermove', mv);
     split.addEventListener('pointerup', up);
+    split.addEventListener('pointercancel', up);
   });
   split.addEventListener('dblclick', () => {
     document.documentElement.style.removeProperty('--edH');

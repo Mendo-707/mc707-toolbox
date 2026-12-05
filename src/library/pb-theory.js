@@ -254,7 +254,8 @@ export function voiceLead(syms, root, mode, { lo = 52, hi = 76, size = 4, spread
           let n = o * 12 + pc;
           while (n <= last) n += 12;
           v.push(n);
-          last = n + (spread && k % 2 === 0 ? 12 * spread - 12 : 0);
+          /* open (spread): the voice above the lowest goes up an octave, so the chord spans more */
+          last = n + (spread && k === 0 ? 12 * spread : 0);
         }
         if (v[0] >= lo && v[v.length - 1] <= hi + (spread ? 12 : 0)) cands.push(v);
       }

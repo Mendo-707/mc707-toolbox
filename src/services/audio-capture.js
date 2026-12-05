@@ -231,6 +231,8 @@ export function capDetach(k) {
     p.proc.onaudioprocess = null;
     return false;
   });
+  /* all of it detached: the meters have stopped too (their button says so) */
+  if (!k || !AUDREC.procs.length) AUDREC.metering = false;
 }
 function capClose(k) {
   capDetach(k);

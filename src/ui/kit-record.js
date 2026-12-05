@@ -239,7 +239,9 @@ export async function kbRecordAll(set, list, progress) {
       loud = -1;
       from = Math.max(0, Math.round((t - AU.ctx.currentTime - 0.01) * sr));
       /* until it has died away (a quarter second of quiet), or nothing came at all */
-      while (got < buf.length && !KR.stop) {
+      /* (and never longer than the hit could ring: a capture that stopped sending would wait for ever) */
+      const until = performance.now() + (MAX_S + TAIL_S + 2) * 1000;
+      while (got < buf.length && !KR.stop && performance.now() < until) {
         await sleep(50);
         if (loud >= 0 ? got - loud > sr * TAIL_S : got > sr * 0.8) break;
       }

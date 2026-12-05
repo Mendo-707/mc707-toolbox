@@ -12,7 +12,14 @@ import { cmPickItems } from '../clips/clip-map.js';
 import { LV, LV_ACTS, LV_ACTS_KBD, NOTEN, envAt, lvRand, mkEnv, saveLive } from '../live/state.js';
 import { actLabel, lvIsFlash } from '../live/themes.js';
 import { LV_SCFX } from '../live/moves.js';
-import { liveRenderSceneEd, lvSaveScenes } from '../live/scene-editor.js';
+import {
+  liveRenderSceneEd,
+  lvDeleteAt,
+  lvInsertAt,
+  lvSaveScenes,
+  lvScenesMoved,
+  lvSwapAt
+} from '../live/scene-editor.js';
 import { LV_BRK, LV_BRKLEN } from '../live/breaks.js';
 import { lvProg } from '../library/pools.js';
 import { liveSwapIds } from '../live/set-builder.js';
@@ -133,7 +140,7 @@ export function lvTrackMenu(t) {
                 }
                 ensureAudio();
                 CLIPPIN[t] = k;
-                sendClip(t, k, AU.ctx.currentTime);
+                sendClip(t, k, AU.ctx ? AU.ctx.currentTime : 0);
               },
               'Back to automatic'
             )
@@ -151,8 +158,7 @@ export function lvSceneMenu(i) {
     const j = i + d;
     if (j < 0 || j >= LV.scenes.length) return;
     [LV.scenes[i], LV.scenes[j]] = [LV.scenes[j], LV.scenes[i]];
-    if (LV.cur === i) LV.cur = j;
-    else if (LV.cur === j) LV.cur = i;
+    lvScenesMoved(lvSwapAt(i, j));
     lvSaveScenes();
     liveRenderCards();
     liveRenderPads();
@@ -247,6 +253,7 @@ export function lvSceneMenu(i) {
       disabled: LV.scenes.length >= 7,
       action: () => {
         LV.scenes.splice(i + 1, 0, JSON.parse(JSON.stringify({ ...sc, name: (sc.name + ' copy').slice(0, 24) })));
+        lvScenesMoved(lvInsertAt(i));
         lvSaveScenes();
         liveRenderCards();
         liveRenderPads();
@@ -283,9 +290,8 @@ export function lvSceneMenu(i) {
       disabled: LV.scenes.length <= 1,
       action: () => {
         LV.scenes.splice(i, 1);
-        if (LV.cur >= LV.scenes.length) LV.cur = LV.scenes.length - 1;
+        lvScenesMoved(lvDeleteAt(i));
         LV.edIdx = -1;
-        LV.cues = LV.cues.filter(c => c.type !== 'scene');
         lvSaveScenes();
         liveRenderCards();
         liveRenderPads();

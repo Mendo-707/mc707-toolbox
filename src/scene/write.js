@@ -153,14 +153,23 @@ export async function writeThese(what, quiet = false) {
         pm = pumpMotion(t, k, p);
       if (was && (!pm || PUMP_LANE[was] !== pm.lane)) {
         ui.set(head + ' · clearing the old pump', (n + 0.92) / N);
-        await writeMotion(t, k, PUMP_LANE[was], Array(MAX_STEPS * MOTION_PER_STEP).fill(MOTION_NONE));
+        await writeMotion(
+          t,
+          k,
+          PUMP_LANE[was],
+          Array(MAX_STEPS * MOTION_PER_STEP).fill(MOTION_NONE),
+          null,
+          () => ui.cancelled
+        );
+        if (ui.cancelled) return void (stopped = true);
         markPump(t, k, null);
       }
       if (pm && !pm.kicks.length)
         bad.push(where + ': the pump has no kicks to follow (put the clip in a scene with a kit clip that has kicks)');
       else if (pm) {
         ui.set(head + ' · pump', (n + 0.95) / N);
-        await writeMotion(t, k, pm.lane, motionThin(pm.vals));
+        await writeMotion(t, k, pm.lane, motionThin(pm.vals), null, () => ui.cancelled);
+        if (ui.cancelled) return void (stopped = true);
         markPump(t, k, c.pump.mode);
       }
       markClip(t, k, !r.checked);

@@ -17,7 +17,14 @@ export const DEVS = {
     tracks: [0, 1, 2, 3, 4, 5, 6, 7],
     ch: { 0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7, 7: 8 }
   },
-  101: { name: 'MC-101', hw: '101', tracks: [0, 3, 4, 6], ch: { 0: 1, 3: 2, 4: 3, 6: 4 } },
+  /* the tracks the MC-101 does not have go to channels 11-14 it does not listen on, so none shares a channel
+     with a track in use (MIDI in, takeover and CCs find tracks by channel) */
+  101: {
+    name: 'MC-101',
+    hw: '101',
+    tracks: [0, 3, 4, 6],
+    ch: { 0: 1, 3: 2, 4: 3, 6: 4, 1: 11, 2: 12, 5: 13, 7: 14 }
+  },
   107: {
     name: 'MC-107',
     hw: '101',

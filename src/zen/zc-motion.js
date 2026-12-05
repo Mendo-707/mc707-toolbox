@@ -145,14 +145,15 @@ export function motionTestOpen() {
   /* run job with the buttons off, after checking the connection and the clip */
   const run = async job => {
     if (busy) return;
-    if (!(await zxConnect())) return toast('The ' + name + ' is not connected (or MIDI with SysEx is not allowed)');
-    const t = +trk.value,
-      k = +clip.value;
-    const p = await clipSteps(t, k);
-    if (!p) return say('', where() + ': the ' + name + ' did not answer for that clip.');
+    /* busy from the first click (the connection and the clip read take a moment: a second click waits) */
     busy = true;
     btns.forEach(b => (b.disabled = true));
     try {
+      if (!(await zxConnect())) return toast('The ' + name + ' is not connected (or MIDI with SysEx is not allowed)');
+      const t = +trk.value,
+        k = +clip.value;
+      const p = await clipSteps(t, k);
+      if (!p) return say('', where() + ': the ' + name + ' did not answer for that clip.');
       await job(t, k, p.steps);
     } finally {
       busy = false;

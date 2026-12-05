@@ -44,6 +44,7 @@ export async function checkClips(list, what) {
 }
 /** Check the clips that are about to be written for the first time. */
 export function checkNew() {
+  if (!S.scn) return void toast('No clips yet: make a scene first');
   const list = [];
   for (const t of DEVS[DEV].tracks)
     for (let k = 0; k < 16; k++) if (clipState(S.scn, S.patterns, t, k) === 'new') list.push([t, k]);

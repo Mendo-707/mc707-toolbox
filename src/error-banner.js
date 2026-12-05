@@ -30,10 +30,13 @@
           )
         )
           return;
+        var k = 'mc707-song-mode-v1';
+        /* the backup copy first, if there is room for it (storage full: no copy, the song is still cleared) */
         try {
-          var k = 'mc707-song-mode-v1',
-            v = localStorage.getItem(k);
+          var v = localStorage.getItem(k);
           if (v) localStorage.setItem(k + '.bak', v);
+        } catch (e) {}
+        try {
           localStorage.removeItem(k);
         } catch (e) {}
         location.reload();

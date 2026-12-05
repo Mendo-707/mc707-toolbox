@@ -7,7 +7,7 @@
 // Owns: LT (the choices, saved in localStorage 'mc707-live-tpl').
 // Reads: S, LV, ZS.
 import { el, toast } from '../core/dom.js';
-import { DEV } from '../core/device.js';
+import { devProj } from '../core/device.js';
 import { S, scheduleSave } from '../core/state.js';
 import { mulberry } from '../core/random.js';
 import { askDlg } from './dialogs.js';
@@ -54,10 +54,21 @@ const ctOf = (role, t) => (drumT(t) ? 'drums' : CT_OF[role] || { pluck: 'pluck',
 /* the sounds: picked again when the style, the counts or the seed change (or a track's own seed) */
 function pick(force) {
   const st = lvStyle(),
-    sig = [st.id, LT.drums, LT.tones, LT.seed].join('|');
+    roles = appRoles(),
+    /* the track setup (roles, drum or tone) and the sounds there are to pick from count too: a kit name cached
+       on what is now a tone track, or "no sound" from before the factory sounds came in, is picked again */
+    sig = [
+      st.id,
+      LT.drums,
+      LT.tones,
+      LT.seed,
+      roles.join(','),
+      S.tracks.map(x => x.type[0]).join(''),
+      srcs().join(','),
+      ZS.list.length
+    ].join('|');
   if (!force && LT.sig === sig && LT.names.length === 8) return;
-  const roles = appRoles(),
-    genre = tplGenreOf(st),
+  const genre = tplGenreOf(st),
     used = { drum: new Set(), tone: new Set() },
     r = mulberry(LT.seed + 7);
   LT.names = roles.map((role, t) => {
@@ -229,8 +240,8 @@ const check = (label, k, title) =>
 
 /** Live Settings › Live Template, drawn into b (hooks.liveTemplate). */
 export function liveTemplateSection(b) {
-  if (DEV !== '707') {
-    b.append(el('p', { class: 'hint' }, 'Live template projects are for the MC-707, with its 8 tracks.'));
+  if (!devProj()) {
+    b.append(el('p', { class: 'hint' }, 'Live template projects are for the MC-707 and MC-107, with 8 tracks.'));
     return;
   }
   if (!ZS.ready) {

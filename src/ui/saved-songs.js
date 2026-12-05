@@ -3,12 +3,13 @@
 //
 // Reads: S, UI, LV, MIDI.
 import { $, clamp, el, toast } from '../core/dom.js';
-import { S, STORE, UI, fixState, pushUndo, replaceState, scheduleSave } from '../core/state.js';
+import { S, STORE, UI, fixState, pushUndo, replaceState, scheduleSave, projDetach } from '../core/state.js';
 import { MIDI } from '../services/midi.js';
 import { mcFind } from '../core/device.js';
 import { stopAll } from '../services/transport.js';
 import { afterReplaceKeepUndo, closePops } from './controls.js';
 import { setMidiIn } from './setup-wizard.js';
+import { askDlg } from './dialogs.js';
 import { recKey } from '../song/recording-midi.js';
 import { closeXpose, openXpose } from '../song/transpose.js';
 import { LV } from '../live/state.js';
@@ -113,6 +114,7 @@ function loadSlot(n) {
     replaceState(fixState(s));
     UI.sel = null;
     afterReplaceKeepUndo();
+    projDetach();
     closePops();
     toast('Loaded "' + n + '"');
   } catch (e) {
@@ -125,8 +127,14 @@ export function refreshIns() {
   const ins = MIDI.access ? [...MIDI.access.inputs.values()] : [];
   sel.textContent = '';
   sel.append(el('option', { value: '' }, 'No input'));
-  ins.forEach(i => sel.append(el('option', { value: i.id }, i.name)));
-  const pick = ins.find(i => i.id === S.midiIn) || mcFind(ins);
+  /* unplugged ports are not offered (the one in use stays, so its return is noticed) */
+  ins
+    .filter(i => i.state !== 'disconnected' || i.id === S.midiIn)
+    .forEach(i => sel.append(el('option', { value: i.id }, i.name)));
+  /* No input, chosen this session, stays chosen */
+  const pick = MIDI.inNone
+    ? null
+    : ins.find(i => i.id === S.midiIn) || mcFind(ins.filter(i => i.state !== 'disconnected'));
   if (pick) {
     sel.value = pick.id;
     /* a port that was unplugged and came back is listened to again (a fresh connection) */
@@ -147,7 +155,10 @@ export function syncExtra() {
 export function initMore() {
   const tr = $('#songTr');
   for (let v = -12; v <= 12; v++) tr.append(el('option', { value: v }, (v > 0 ? '+' : '') + v + ' semitones'));
-  $('#midiIn').addEventListener('change', e => setMidiIn(e.target.value));
+  $('#midiIn').addEventListener('change', e => {
+    MIDI.inNone = !e.target.value;
+    setMidiIn(e.target.value);
+  });
   $('#midiOff').addEventListener('change', e => {
     S.midiOffset = clamp(Math.round(+e.target.value) || 0, -200, 200);
     syncExtra();
@@ -159,6 +170,8 @@ export function initMore() {
   });
   let rs = 0;
   $('#fReset').addEventListener('click', e => {
+    /* from the menu bar: a dialog asks (the hidden button gave no sign it had been clicked) */
+    if (!e.isTrusted || !e.target.offsetParent) return void resetAutosaveAsk();
     const b = e.target;
     if (!rs) {
       rs = 1;
@@ -196,4 +209,18 @@ export function initMore() {
   });
   syncExtra();
   renderSlots();
+}
+
+/** Help › Troubleshooting › Reset Autosave and Reload: asks, then clears the autosaved song and reloads. */
+export async function resetAutosaveAsk() {
+  const ok = await askDlg({
+    title: 'Reset the autosave and reload?',
+    text: 'The song saved in this browser is cleared and the app starts again. Songs saved to files are not touched.',
+    ok: 'Reset and reload'
+  });
+  if (!ok) return;
+  try {
+    localStorage.removeItem(STORE);
+  } catch (err) {}
+  location.reload();
 }
