@@ -190,7 +190,7 @@ export async function fillTonesOpen() {
   $('#ftOv')?.remove();
   let gid = genreNow(),
     plan = makePlan(gid);
-  const box = el('div', { class: 'ptBox ftBox' });
+  const box = el('div', { class: 'ptBox ftBox ftWin' });
   const ov = el(
     'div',
     { id: 'ftOv', class: 'ptOv', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Fill tones' },
@@ -227,6 +227,11 @@ export async function fillTonesOpen() {
     const rows = DEVS[DEV].tracks
       .filter(t => S.tracks[t].type !== 'drum')
       .map(t => {
+        /* the track's job (most of its clips'): shown once in its header, and on a clip only when it differs */
+        const count = new Map();
+        plan[t].forEach(c => count.set(c.role, (count.get(c.role) || 0) + 1));
+        const main = [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+        const sending = plan[t].filter(c => c.on).length;
         const clips = plan[t].map((c, k) => {
           const pool = poolOf(gid, c.role),
             r = c.item && resolve(c.item);
@@ -268,13 +273,18 @@ export async function fillTonesOpen() {
               onchange: e => ((c.on = e.target.checked), draw())
             }),
             el('b', {}, String(k + 1)),
-            el('span', { class: 'ftRole', style: '--rc:' + ctInfo(c.role)[2] }, ctInfo(c.role)[1]),
             pick,
+            el(
+              'span',
+              { class: 'ftRole' + (c.role === main ? ' same' : ''), style: '--rc:' + ctInfo(c.role)[2] },
+              ctInfo(c.role)[1]
+            ),
             el(
               'button',
               {
                 type: 'button',
-                class: 'btn sm',
+                class: 'btn sm ftDice',
+                'aria-label': 'Another suggestion for clip ' + (k + 1),
                 title: 'Another suggestion from the pool',
                 onclick: () => {
                   const ok = pool.filter(resolve);
@@ -295,8 +305,17 @@ export async function fillTonesOpen() {
           el(
             'div',
             { class: 'ftHead' },
-            el('b', {}, devNum(t) + ' ' + S.tracks[t].name),
-            el('span', { class: 'hint' }, plan[t].length + ' clip' + (plan[t].length === 1 ? '' : 's')),
+            el('b', { class: 'ftNum' }, String(devNum(t))),
+            el('b', {}, S.tracks[t].name),
+            main ? el('span', { class: 'ftRole ftMain', style: '--rc:' + ctInfo(main)[2] }, ctInfo(main)[1]) : '',
+            el(
+              'span',
+              { class: 'hint' },
+              plan[t].length +
+                ' clip' +
+                (plan[t].length === 1 ? '' : 's') +
+                (sending === plan[t].length ? '' : ' · ' + sending + ' to send')
+            ),
             el(
               'span',
               { class: 'grp ftSel' },
@@ -322,7 +341,7 @@ export async function fillTonesOpen() {
               )
             )
           ),
-          ...clips
+          el('div', { class: 'ftClips' }, ...clips)
         );
       });
     const n = DEVS[DEV].tracks.reduce((a, t) => a + plan[t].filter(c => c.on).length, 0);
@@ -331,7 +350,15 @@ export async function fillTonesOpen() {
       el(
         'p',
         { class: 'hint' },
-        'Every clip set up on the Your MC-707 clips screen gets a sound for its job, from the genre’s pool. Change any, shuffle with 🎲, or pick from the library; then send them all. Each clip gets its own sound and every track written is set to play its clips’ own sounds (Sound Source CLIP), so each clip can have a different tone. Any other clip of the track that holds notes but has no sound of its own gets one too, so none goes quiet; clips that already have their own sound keep it.'
+        'A sound for every clip set up on the Your MC-707 clips screen, from the genre’s pool. Change any, then send them all. ',
+        el(
+          'details',
+          { class: 'ftHow' },
+          el('summary', {}, 'How it works'),
+          'Each clip gets its own sound and every track written is set to play its clips’ own sounds (Sound Source CLIP), so each clip can have a different tone. Any other clip of the track that holds notes but has no sound of its own gets one too, so none goes quiet; clips that already have their own sound keep it. Tone tracks only: choose drum kits on the ' +
+            DEVS[DEV].name +
+            ' itself, since it doesn’t take new drum sounds over MIDI. Set up how many clips each track has, and their jobs, on the Your MC-707 clips screen.'
+        )
       ),
       el(
         'div',
@@ -395,15 +422,16 @@ export async function fillTonesOpen() {
           ),
       el('div', { class: 'ftTracks' }, ...rows),
       el(
-        'p',
-        { class: 'hint' },
-        'Tone tracks only: choose drum kits on the ' +
-          DEVS[DEV].name +
-          ' itself, since it doesn’t take new drum sounds over MIDI. Set up how many clips each track has, and their jobs, on the Your MC-707 clips screen.'
-      ),
-      el(
         'div',
         { class: 'ftActs' },
+        el(
+          'span',
+          { class: 'hint ftCount' },
+          n +
+            ' of ' +
+            DEVS[DEV].tracks.reduce((a, t) => a + plan[t].filter(c => c.item && resolve(c.item)).length, 0) +
+            ' ticked'
+        ),
         el('button', { type: 'button', class: 'btn', onclick: close }, 'Close'),
         el(
           'button',

@@ -2180,36 +2180,107 @@ input[type='range'] {
 }
 .ftTracks {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 8px;
+  gap: 10px;
+}
+/* the main window: genre and tools on top, the send button below, the tracks scroll between them */
+.ptBox.ftWin {
+  max-width: 1200px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ftWin > * {
+  flex: none;
+}
+.ftWin .ftTracks {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 6px 2px 0;
+  scrollbar-gutter: stable;
+}
+.ftWin .ftActs {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.ftCount {
+  margin-right: auto;
+}
+.ftHow {
+  display: inline;
+}
+.ftHow summary {
+  display: inline;
+  cursor: pointer;
+  color: var(--ink);
+  text-decoration: underline dotted;
+}
+.ftHow[open] {
+  display: block;
+  margin-top: 6px;
 }
 .ftTrk {
   border-left: 3px solid var(--tc);
   background: var(--panel2);
-  border-radius: 6px;
-  padding: 6px 8px;
+  border-radius: 8px;
+  padding: 8px 10px 10px;
 }
 .ftHead {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
+}
+.ftNum {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--tc);
+  color: #111;
+  font-size: 12px;
 }
 .ftHead .ftSel {
   margin-left: auto;
 }
+/* a track's clips: a grid of compact cells, as many across as fit (16 clips make 4 rows of 4) */
+.ftClips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 14px;
+}
+@media (max-width: 1100px) {
+  .ftClips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .ftClip {
   display: grid;
-  grid-template-columns: auto 18px 70px 1fr auto;
+  grid-template-columns: auto 20px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 6px;
-  margin: 3px 0;
+}
+.ftClip > b {
+  font-size: 12px;
+  color: var(--mute);
+  text-align: right;
 }
 .ftClip.off select {
-  opacity: 0.55;
+  opacity: 0.5;
 }
 .ftClip select {
   min-width: 0;
+  width: 100%;
+}
+.ftClip .ftDice {
+  padding: 1px 4px;
+  opacity: 0.55;
+}
+.ftClip:hover .ftDice,
+.ftClip .ftDice:focus-visible {
+  opacity: 1;
 }
 .ftRole {
   font-size: 11px;
@@ -2218,6 +2289,15 @@ input[type='range'] {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* a clip's job shows only when it differs from its track's */
+.ftClip .ftRole.same {
+  display: none;
+}
+.ftRole.ftMain {
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--rc) 16%, transparent);
 }
 .ftWarn {
   background: var(--panel2);
@@ -90186,7 +90266,7 @@ html.os-darwin.native-menu #menubar .mproj {
     await soundsLoad();
     $("#ftOv")?.remove();
     let gid = genreNow(), plan2 = makePlan(gid);
-    const box = el("div", { class: "ptBox ftBox" });
+    const box = el("div", { class: "ptBox ftBox ftWin" });
     const ov = el(
       "div",
       { id: "ftOv", class: "ptOv", role: "dialog", "aria-modal": "true", "aria-label": "Fill tones" },
@@ -90212,6 +90292,10 @@ html.os-darwin.native-menu #menubar .mproj {
     const tick2 = (ts, on3) => ts.forEach((t) => plan2[t].forEach((c) => c.on = on3 && !!(c.item && resolve(c.item))));
     const draw2 = () => {
       const rows2 = DEVS[DEV].tracks.filter((t) => S.tracks[t].type !== "drum").map((t) => {
+        const count = /* @__PURE__ */ new Map();
+        plan2[t].forEach((c) => count.set(c.role, (count.get(c.role) || 0) + 1));
+        const main = [...count].sort((a, b) => b[1] - a[1])[0]?.[0];
+        const sending2 = plan2[t].filter((c) => c.on).length;
         const clips = plan2[t].map((c, k2) => {
           const pool = poolOf2(gid, c.role), r = c.item && resolve(c.item);
           const pick8 = el(
@@ -90250,13 +90334,18 @@ html.os-darwin.native-menu #menubar .mproj {
               onchange: (e) => (c.on = e.target.checked, draw2())
             }),
             el("b", {}, String(k2 + 1)),
-            el("span", { class: "ftRole", style: "--rc:" + ctInfo(c.role)[2] }, ctInfo(c.role)[1]),
             pick8,
+            el(
+              "span",
+              { class: "ftRole" + (c.role === main ? " same" : ""), style: "--rc:" + ctInfo(c.role)[2] },
+              ctInfo(c.role)[1]
+            ),
             el(
               "button",
               {
                 type: "button",
-                class: "btn sm",
+                class: "btn sm ftDice",
+                "aria-label": "Another suggestion for clip " + (k2 + 1),
                 title: "Another suggestion from the pool",
                 onclick: () => {
                   const ok = pool.filter(resolve);
@@ -90277,8 +90366,14 @@ html.os-darwin.native-menu #menubar .mproj {
           el(
             "div",
             { class: "ftHead" },
-            el("b", {}, devNum(t) + " " + S.tracks[t].name),
-            el("span", { class: "hint" }, plan2[t].length + " clip" + (plan2[t].length === 1 ? "" : "s")),
+            el("b", { class: "ftNum" }, String(devNum(t))),
+            el("b", {}, S.tracks[t].name),
+            main ? el("span", { class: "ftRole ftMain", style: "--rc:" + ctInfo(main)[2] }, ctInfo(main)[1]) : "",
+            el(
+              "span",
+              { class: "hint" },
+              plan2[t].length + " clip" + (plan2[t].length === 1 ? "" : "s") + (sending2 === plan2[t].length ? "" : " · " + sending2 + " to send")
+            ),
             el(
               "span",
               { class: "grp ftSel" },
@@ -90304,7 +90399,7 @@ html.os-darwin.native-menu #menubar .mproj {
               )
             )
           ),
-          ...clips
+          el("div", { class: "ftClips" }, ...clips)
         );
       });
       const n = DEVS[DEV].tracks.reduce((a, t) => a + plan2[t].filter((c) => c.on).length, 0);
@@ -90313,7 +90408,13 @@ html.os-darwin.native-menu #menubar .mproj {
         el(
           "p",
           { class: "hint" },
-          "Every clip set up on the Your MC-707 clips screen gets a sound for its job, from the genre’s pool. Change any, shuffle with 🎲, or pick from the library; then send them all. Each clip gets its own sound and every track written is set to play its clips’ own sounds (Sound Source CLIP), so each clip can have a different tone. Any other clip of the track that holds notes but has no sound of its own gets one too, so none goes quiet; clips that already have their own sound keep it."
+          "A sound for every clip set up on the Your MC-707 clips screen, from the genre’s pool. Change any, then send them all. ",
+          el(
+            "details",
+            { class: "ftHow" },
+            el("summary", {}, "How it works"),
+            "Each clip gets its own sound and every track written is set to play its clips’ own sounds (Sound Source CLIP), so each clip can have a different tone. Any other clip of the track that holds notes but has no sound of its own gets one too, so none goes quiet; clips that already have their own sound keep it. Tone tracks only: choose drum kits on the " + DEVS[DEV].name + " itself, since it doesn’t take new drum sounds over MIDI. Set up how many clips each track has, and their jobs, on the Your MC-707 clips screen."
+          )
         ),
         el(
           "div",
@@ -90376,13 +90477,13 @@ html.os-darwin.native-menu #menubar .mproj {
         ),
         el("div", { class: "ftTracks" }, ...rows2),
         el(
-          "p",
-          { class: "hint" },
-          "Tone tracks only: choose drum kits on the " + DEVS[DEV].name + " itself, since it doesn’t take new drum sounds over MIDI. Set up how many clips each track has, and their jobs, on the Your MC-707 clips screen."
-        ),
-        el(
           "div",
           { class: "ftActs" },
+          el(
+            "span",
+            { class: "hint ftCount" },
+            n + " of " + DEVS[DEV].tracks.reduce((a, t) => a + plan2[t].filter((c) => c.item && resolve(c.item)).length, 0) + " ticked"
+          ),
           el("button", { type: "button", class: "btn", onclick: close3 }, "Close"),
           el(
             "button",

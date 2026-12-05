@@ -900,36 +900,107 @@
 }
 .ftTracks {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 8px;
+  gap: 10px;
+}
+/* the main window: genre and tools on top, the send button below, the tracks scroll between them */
+.ptBox.ftWin {
+  max-width: 1200px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ftWin > * {
+  flex: none;
+}
+.ftWin .ftTracks {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 6px 2px 0;
+  scrollbar-gutter: stable;
+}
+.ftWin .ftActs {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.ftCount {
+  margin-right: auto;
+}
+.ftHow {
+  display: inline;
+}
+.ftHow summary {
+  display: inline;
+  cursor: pointer;
+  color: var(--ink);
+  text-decoration: underline dotted;
+}
+.ftHow[open] {
+  display: block;
+  margin-top: 6px;
 }
 .ftTrk {
   border-left: 3px solid var(--tc);
   background: var(--panel2);
-  border-radius: 6px;
-  padding: 6px 8px;
+  border-radius: 8px;
+  padding: 8px 10px 10px;
 }
 .ftHead {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
+}
+.ftNum {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--tc);
+  color: #111;
+  font-size: 12px;
 }
 .ftHead .ftSel {
   margin-left: auto;
 }
+/* a track's clips: a grid of compact cells, as many across as fit (16 clips make 4 rows of 4) */
+.ftClips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 14px;
+}
+@media (max-width: 1100px) {
+  .ftClips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 .ftClip {
   display: grid;
-  grid-template-columns: auto 18px 70px 1fr auto;
+  grid-template-columns: auto 20px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 6px;
-  margin: 3px 0;
+}
+.ftClip > b {
+  font-size: 12px;
+  color: var(--mute);
+  text-align: right;
 }
 .ftClip.off select {
-  opacity: 0.55;
+  opacity: 0.5;
 }
 .ftClip select {
   min-width: 0;
+  width: 100%;
+}
+.ftClip .ftDice {
+  padding: 1px 4px;
+  opacity: 0.55;
+}
+.ftClip:hover .ftDice,
+.ftClip .ftDice:focus-visible {
+  opacity: 1;
 }
 .ftRole {
   font-size: 11px;
@@ -938,6 +1009,15 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+/* a clip's job shows only when it differs from its track's */
+.ftClip .ftRole.same {
+  display: none;
+}
+.ftRole.ftMain {
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--rc) 16%, transparent);
 }
 .ftWarn {
   background: var(--panel2);
