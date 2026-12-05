@@ -4738,13 +4738,13 @@ input[type='number'] {
   align-items: center;
   gap: 8px;
 }
-.riffPanel .riffBtn {
+#live .riffPanel .riffBtn {
   min-width: 84px;
   font-weight: 700;
   color: var(--rec);
   border-color: color-mix(in srgb, var(--rec) 55%, transparent);
 }
-.riffPanel .riffBtn:hover {
+#live .riffPanel .riffBtn:hover {
   background: var(--rec);
   color: #fff;
 }
@@ -5066,8 +5066,21 @@ input[type='number'] {
 .lpTop .lpGap {
   flex: 1;
 }
-.lpTop .lpCap:not(:disabled) {
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+#live .lpTop .lpCap:not(:disabled) {
+  border-color: color-mix(in srgb, #22c55e 55%, transparent);
+  background: color-mix(in srgb, #22c55e 16%, transparent);
+  background-image: none;
+  color: #4ade80;
+  font-weight: 600;
+}
+#live .lpTop .lpCap:not(:disabled):hover {
+  background: color-mix(in srgb, #22c55e 30%, transparent);
+}
+.lpPad.empty:not(.sel) .lpState {
+  opacity: 0.4;
+}
+.lpTop .lpCap:disabled {
+  opacity: 0.55;
 }
 .lpPad {
   --st: color-mix(in srgb, var(--tc) 70%, #888);
@@ -5100,9 +5113,39 @@ input[type='number'] {
 .lpTap:hover {
   background: color-mix(in srgb, var(--st) 18%, transparent);
 }
+/* empty: quiet until you go for it (a wall of red rings says "recording" when nothing is) */
+.lpPad.empty {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--tc) 18%, transparent);
+  border-left-color: color-mix(in srgb, var(--tc) 55%, transparent);
+}
 .lpPad.empty .lpTap {
+  --st: color-mix(in srgb, currentColor 30%, transparent);
+  color: #ef4444;
+  font-size: 14px;
+  border-width: 1.5px;
+}
+.lpPad.empty .lpTap:hover {
   --st: #ef4444;
-  opacity: 0.85;
+  background: color-mix(in srgb, #ef4444 15%, transparent);
+}
+.lpPad.empty .lpName b {
+  opacity: 0.75;
+}
+.lpPad.empty .lpStop {
+  visibility: hidden;
+}
+.lpPad.stop .lpTap {
+  --st: color-mix(in srgb, currentColor 45%, transparent);
+  color: inherit;
+}
+.lpLayers {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tc) 30%, transparent);
+  flex: none;
 }
 .lpPad.wait .lpTap {
   --st: #f59e0b;
@@ -5158,6 +5201,17 @@ input[type='number'] {
   opacity: 0.75;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
+}
+.lpPad.play .lpState {
+  color: #22c55e;
+  opacity: 1;
+}
+.lpPad.rec .lpState,
+.lpPad.dub .lpState,
+.lpPad.wait .lpState {
+  opacity: 1;
+  font-weight: 600;
 }
 .lpMid .riffRoll,
 .lpEmpty {
@@ -5165,7 +5219,7 @@ input[type='number'] {
 }
 .lpEmpty {
   border-radius: 4px;
-  border: 1px dashed color-mix(in srgb, var(--tc) 35%, transparent);
+  background: color-mix(in srgb, var(--tc) 7%, transparent);
 }
 .lpHead {
   position: absolute;
@@ -5200,6 +5254,26 @@ input[type='number'] {
 }
 .riffOpts[open] > .riffRow {
   margin-top: 6px;
+}
+/* the choices: labels in one column, lists in the other */
+.riffOpts > .riffRow {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.riffOpts .lvf {
+  display: grid;
+  grid-template-columns: 9.5em 1fr;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.riffOpts .lvf select {
+  width: 100%;
+  min-width: 0;
+}
+.riffOpts .lcKeep {
+  display: flex;
 }
 </style>
     <style>
@@ -69719,6 +69793,7 @@ html.os-darwin.native-menu #menubar .mproj {
     FACMAP.set(f.id, f);
     keep2(f);
     RIFF2.last = f.id;
+    RIFF2.card = false;
     RIFF2.pads[t] = f.id;
     saveOpts();
     return f;
@@ -70217,13 +70292,14 @@ html.os-darwin.native-menu #menubar .mproj {
         );
         main = card3;
       } else {
-        const last3 = RIFF2.last && FACMAP.get(RIFF2.last);
+        const lastF = RIFF2.last && FACMAP.get(RIFF2.last), last3 = lastF && (RIFF2.card || riffPlaying(lastF.track) !== lastF.id) ? lastF : null;
+        const hint = (own ? own.hint : lvOn() ? "Records from the next bar. " : "Starts the jam, then records after a bar. ") + (RIFF2.track >= 0 ? `Play ${trackName(RIFF2.track)} on a keyboard, or on the MC-707 with ${trackName(RIFF2.track)} selected.` : "Play any melody track on the MC-707, or a keyboard.");
         const rec = el(
           "button",
           {
             type: "button",
             class: "btn riffBtn",
-            title: own ? own.title : lvOn() ? "Record from the next bar" : "Start the jam and record after a bar",
+            title: (own ? own.title + ". " : "") + hint,
             onclick: () => own ? own.fn() : riffArm()
           },
           own ? own.label : "● Rec"
@@ -70236,11 +70312,8 @@ html.os-darwin.native-menu #menubar .mproj {
             { class: "riffRow" },
             rec,
             sel("Record to", RIFF2.track, trackOpts(), (v) => riffSet("track", +v), going),
-            el(
-              "span",
-              { class: "hint riffStat" },
-              (own ? own.hint : lvOn() ? "Records from the next bar. " : "Starts the jam, then records after a bar. ") + (RIFF2.track >= 0 ? `Play ${trackName(RIFF2.track)} on a keyboard, or on the MC-707 with ${trackName(RIFF2.track)} selected.` : "Play any melody track on the MC-707, or a keyboard.")
-            )
+            /* (LoopCompose's: what its ● Rec will do) */
+            own ? el("span", { class: "hint riffStat" }, own.hint) : null
           ),
           last3 ? el(
             "div",
@@ -70261,7 +70334,8 @@ html.os-darwin.native-menu #menubar .mproj {
               { class: "riffRow" },
               takeBtn(last3),
               btn3("↺ Again", () => riffArm(), "Record it again (this take stays in the list)"),
-              btn3("✕ Discard", () => riffDelete(last3.id), "Throw this take away")
+              btn3("✕ Discard", () => riffDelete(last3.id), "Throw this take away"),
+              RIFF2.card ? btn3("Hide", () => (RIFF2.card = false, changed()), "Close this card") : null
             ),
             el(
               "div",
@@ -70324,7 +70398,7 @@ html.os-darwin.native-menu #menubar .mproj {
                     role: "button",
                     tabindex: 0,
                     title: "Show this take’s card: overdub, vary, speed and save it",
-                    onclick: () => (RIFF2.last = f.id, changed())
+                    onclick: () => (RIFF2.last = f.id, RIFF2.card = true, changed())
                   },
                   el("b", {}, f.name),
                   el("span", { class: "hint" }, trackName(f.track) + " · " + bars2(f.bars) + (on3 ? " · playing" : ""))
@@ -70584,6 +70658,7 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   function pad2(t, chosen) {
     const st = padState(t), f = take(t), [sym, word2] = LABEL[st], rec = RIFF2.state !== "off" && RIFF2.t === t;
+    const beats = st === "wait" ? Math.max(1, Math.ceil((RIFF2.start - riffHeard()) / 8)) : 0;
     const tap = el(
       "button",
       {
@@ -70593,9 +70668,10 @@ html.os-darwin.native-menu #menubar .mproj {
         title: TAP_TIP[st] + (chosen ? " (key L)" : ""),
         onclick: () => loopTap(t)
       },
-      sym
+      st === "wait" && beats <= 4 ? String(beats) : sym
     );
-    const info = word2 + (f && !rec ? " · " + f.bars + (f.bars > 1 ? " bars" : " bar") : "") + (f && riffDubs(f) ? " · " + (riffDubs(f) + 1) + " layers" : "") + (rec && RIFF2.open ? " · tap to close" : "");
+    const info = (st === "empty" ? chosen ? "Tap to record · key L" : "Empty" : word2) + (f && !rec ? " · " + f.bars + (f.bars > 1 ? " bars" : " bar") : "") + (rec && RIFF2.open ? " · tap to close" : "");
+    const layers = f && riffDubs(f) ? riffDubs(f) + 1 : 0;
     const notes = rec && !RIFF2.dub ? RIFF2.notes : f ? f.notes : [];
     const bars3 = rec && !RIFF2.dub ? RIFF2.take || 8 : f ? f.bars : 1;
     return el(
@@ -70611,7 +70687,13 @@ html.os-darwin.native-menu #menubar .mproj {
       el(
         "div",
         { class: "lpMid" },
-        el("div", { class: "lpName" }, el("b", {}, name(t)), el("span", { class: "lpState" }, info)),
+        el(
+          "div",
+          { class: "lpName" },
+          el("b", {}, name(t)),
+          el("span", { class: "lpState" }, info),
+          layers ? el("span", { class: "lpLayers", title: layers + " layers (↶ takes the last overdub off)" }, "×" + layers) : null
+        ),
         notes.length || rec ? riffRoll(notes, bars3, { cls: "mini" }) : el("div", { class: "lpEmpty" }),
         el("i", { class: "lpHead", style: "display:none" })
       ),
@@ -70659,8 +70741,9 @@ html.os-darwin.native-menu #menubar .mproj {
     h.style.left = x >= 0 ? Math.min(100, x * 100) + "%" : "";
     h.style.display = x >= 0 ? "" : "none";
     if (st === "wait") {
-      const span = Math.max(1, RIFF2.start - RIFF2.from);
+      const span = Math.max(1, RIFF2.start - RIFF2.from), b = Math.max(1, Math.ceil((RIFF2.start - now2) / 8)), tap = p.querySelector(".lpTap");
       p.style.setProperty("--fill", Math.min(1, Math.max(0, (now2 - RIFF2.from) / span)));
+      if (tap && b <= 4 && tap.textContent !== String(b)) tap.textContent = String(b);
     }
   }
   function menu(t, x, y) {
@@ -70674,6 +70757,11 @@ html.os-darwin.native-menu #menubar .mproj {
         label: cw ? `⟲ Capture the last ${cw.bars} bar${cw.bars > 1 ? "s" : ""} played here` : "⟲ Capture (play here first)",
         disabled: !cw,
         action: () => loopCapture(t)
+      },
+      {
+        label: "Vary, speed, save… (its card)",
+        disabled: !f,
+        action: () => f && (RIFF2.last = f.id, RIFF2.card = true, riffSet("pads", RIFF2.pads))
       },
       { label: "Clear the pad", disabled: !f, action: () => loopClear(t) },
       { label: "Delete this take", disabled: !f, action: () => f && (loopClear(t), riffDelete(f.id)) }

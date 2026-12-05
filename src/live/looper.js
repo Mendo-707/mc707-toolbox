@@ -248,6 +248,8 @@ function pad(t, chosen) {
     f = take(t),
     [sym, word] = LABEL[st],
     rec = RIFF.state !== 'off' && RIFF.t === t;
+  /* counting in: the beats left, in the button */
+  const beats = st === 'wait' ? Math.max(1, Math.ceil((RIFF.start - riffHeard()) / 8)) : 0;
   const tap = el(
     'button',
     {
@@ -257,13 +259,14 @@ function pad(t, chosen) {
       title: TAP_TIP[st] + (chosen ? ' (key L)' : ''),
       onclick: () => loopTap(t)
     },
-    sym
+    st === 'wait' && beats <= 4 ? String(beats) : sym
   );
+  /* an empty pad says what it would do only when it is the one the keys work on */
   const info =
-    word +
+    (st === 'empty' ? (chosen ? 'Tap to record · key L' : 'Empty') : word) +
     (f && !rec ? ' · ' + f.bars + (f.bars > 1 ? ' bars' : ' bar') : '') +
-    (f && riffDubs(f) ? ' · ' + (riffDubs(f) + 1) + ' layers' : '') +
     (rec && RIFF.open ? ' · tap to close' : '');
+  const layers = f && riffDubs(f) ? riffDubs(f) + 1 : 0;
   const notes = rec && !RIFF.dub ? RIFF.notes : f ? f.notes : [];
   const bars = rec && !RIFF.dub ? RIFF.take || 8 : f ? f.bars : 1;
   return el(
@@ -279,7 +282,15 @@ function pad(t, chosen) {
     el(
       'div',
       { class: 'lpMid' },
-      el('div', { class: 'lpName' }, el('b', {}, name(t)), el('span', { class: 'lpState' }, info)),
+      el(
+        'div',
+        { class: 'lpName' },
+        el('b', {}, name(t)),
+        el('span', { class: 'lpState' }, info),
+        layers
+          ? el('span', { class: 'lpLayers', title: layers + ' layers (↶ takes the last overdub off)' }, '×' + layers)
+          : null
+      ),
       notes.length || rec ? riffRoll(notes, bars, { cls: 'mini' }) : el('div', { class: 'lpEmpty' }),
       el('i', { class: 'lpHead', style: 'display:none' })
     ),
@@ -329,8 +340,11 @@ function head(p, t) {
   h.style.left = x >= 0 ? Math.min(100, x * 100) + '%' : '';
   h.style.display = x >= 0 ? '' : 'none';
   if (st === 'wait') {
-    const span = Math.max(1, RIFF.start - RIFF.from);
+    const span = Math.max(1, RIFF.start - RIFF.from),
+      b = Math.max(1, Math.ceil((RIFF.start - now) / 8)),
+      tap = p.querySelector('.lpTap');
     p.style.setProperty('--fill', Math.min(1, Math.max(0, (now - RIFF.from) / span)));
+    if (tap && b <= 4 && tap.textContent !== String(b)) tap.textContent = String(b);
   }
 }
 function menu(t, x, y) {
@@ -347,6 +361,11 @@ function menu(t, x, y) {
         : '⟲ Capture (play here first)',
       disabled: !cw,
       action: () => loopCapture(t)
+    },
+    {
+      label: 'Vary, speed, save… (its card)',
+      disabled: !f,
+      action: () => f && ((RIFF.last = f.id), (RIFF.card = true), riffSet('pads', RIFF.pads))
     },
     { label: 'Clear the pad', disabled: !f, action: () => loopClear(t) },
     { label: 'Delete this take', disabled: !f, action: () => f && (loopClear(t), riffDelete(f.id)) }

@@ -437,6 +437,7 @@ function makeTake(t, bars, played, key, mode) {
   FACMAP.set(f.id, f);
   keep(f);
   RIFF.last = f.id;
+  RIFF.card = false;
   /* the newest take on a track is its loop pad's */
   RIFF.pads[t] = f.id;
   saveOpts();
@@ -1094,13 +1095,21 @@ export function riffPanel(ext = {}) {
       );
       main = card;
     } else {
-      const last = RIFF.last && FACMAP.get(RIFF.last);
+      /* the take's card: a take that waits for ▶ Play, or one you opened (its pad's ⋯, or History); a loop
+         playing on its pad needs none */
+      const lastF = RIFF.last && FACMAP.get(RIFF.last),
+        last = lastF && (RIFF.card || riffPlaying(lastF.track) !== lastF.id) ? lastF : null;
+      const hint =
+        (own ? own.hint : lvOn() ? 'Records from the next bar. ' : 'Starts the jam, then records after a bar. ') +
+        (RIFF.track >= 0
+          ? `Play ${trackName(RIFF.track)} on a keyboard, or on the MC-707 with ${trackName(RIFF.track)} selected.`
+          : 'Play any melody track on the MC-707, or a keyboard.');
       const rec = el(
         'button',
         {
           type: 'button',
           class: 'btn riffBtn',
-          title: own ? own.title : lvOn() ? 'Record from the next bar' : 'Start the jam and record after a bar',
+          title: (own ? own.title + '. ' : '') + hint,
           onclick: () => (own ? own.fn() : riffArm())
         },
         own ? own.label : '● Rec'
@@ -1113,14 +1122,8 @@ export function riffPanel(ext = {}) {
           { class: 'riffRow' },
           rec,
           sel('Record to', RIFF.track, trackOpts(), v => riffSet('track', +v), going),
-          el(
-            'span',
-            { class: 'hint riffStat' },
-            (own ? own.hint : lvOn() ? 'Records from the next bar. ' : 'Starts the jam, then records after a bar. ') +
-              (RIFF.track >= 0
-                ? `Play ${trackName(RIFF.track)} on a keyboard, or on the MC-707 with ${trackName(RIFF.track)} selected.`
-                : 'Play any melody track on the MC-707, or a keyboard.')
-          )
+          /* (LoopCompose's: what its ● Rec will do) */
+          own ? el('span', { class: 'hint riffStat' }, own.hint) : null
         ),
         last
           ? el(
@@ -1145,7 +1148,8 @@ export function riffPanel(ext = {}) {
                 { class: 'riffRow' },
                 takeBtn(last),
                 btn('↺ Again', () => riffArm(), 'Record it again (this take stays in the list)'),
-                btn('✕ Discard', () => riffDelete(last.id), 'Throw this take away')
+                btn('✕ Discard', () => riffDelete(last.id), 'Throw this take away'),
+                RIFF.card ? btn('Hide', () => ((RIFF.card = false), changed()), 'Close this card') : null
               ),
               el(
                 'div',
@@ -1215,7 +1219,7 @@ export function riffPanel(ext = {}) {
                       role: 'button',
                       tabindex: 0,
                       title: 'Show this take’s card: overdub, vary, speed and save it',
-                      onclick: () => ((RIFF.last = f.id), changed())
+                      onclick: () => ((RIFF.last = f.id), (RIFF.card = true), changed())
                     },
                     el('b', {}, f.name),
                     el('span', { class: 'hint' }, trackName(f.track) + ' · ' + bars(f.bars) + (on ? ' · playing' : ''))

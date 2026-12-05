@@ -1796,13 +1796,13 @@ input[type='number'] {
   align-items: center;
   gap: 8px;
 }
-.riffPanel .riffBtn {
+#live .riffPanel .riffBtn {
   min-width: 84px;
   font-weight: 700;
   color: var(--rec);
   border-color: color-mix(in srgb, var(--rec) 55%, transparent);
 }
-.riffPanel .riffBtn:hover {
+#live .riffPanel .riffBtn:hover {
   background: var(--rec);
   color: #fff;
 }
@@ -2124,8 +2124,21 @@ input[type='number'] {
 .lpTop .lpGap {
   flex: 1;
 }
-.lpTop .lpCap:not(:disabled) {
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+#live .lpTop .lpCap:not(:disabled) {
+  border-color: color-mix(in srgb, #22c55e 55%, transparent);
+  background: color-mix(in srgb, #22c55e 16%, transparent);
+  background-image: none;
+  color: #4ade80;
+  font-weight: 600;
+}
+#live .lpTop .lpCap:not(:disabled):hover {
+  background: color-mix(in srgb, #22c55e 30%, transparent);
+}
+.lpPad.empty:not(.sel) .lpState {
+  opacity: 0.4;
+}
+.lpTop .lpCap:disabled {
+  opacity: 0.55;
 }
 .lpPad {
   --st: color-mix(in srgb, var(--tc) 70%, #888);
@@ -2158,9 +2171,39 @@ input[type='number'] {
 .lpTap:hover {
   background: color-mix(in srgb, var(--st) 18%, transparent);
 }
+/* empty: quiet until you go for it (a wall of red rings says "recording" when nothing is) */
+.lpPad.empty {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--tc) 18%, transparent);
+  border-left-color: color-mix(in srgb, var(--tc) 55%, transparent);
+}
 .lpPad.empty .lpTap {
+  --st: color-mix(in srgb, currentColor 30%, transparent);
+  color: #ef4444;
+  font-size: 14px;
+  border-width: 1.5px;
+}
+.lpPad.empty .lpTap:hover {
   --st: #ef4444;
-  opacity: 0.85;
+  background: color-mix(in srgb, #ef4444 15%, transparent);
+}
+.lpPad.empty .lpName b {
+  opacity: 0.75;
+}
+.lpPad.empty .lpStop {
+  visibility: hidden;
+}
+.lpPad.stop .lpTap {
+  --st: color-mix(in srgb, currentColor 45%, transparent);
+  color: inherit;
+}
+.lpLayers {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tc) 30%, transparent);
+  flex: none;
 }
 .lpPad.wait .lpTap {
   --st: #f59e0b;
@@ -2216,6 +2259,17 @@ input[type='number'] {
   opacity: 0.75;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
+}
+.lpPad.play .lpState {
+  color: #22c55e;
+  opacity: 1;
+}
+.lpPad.rec .lpState,
+.lpPad.dub .lpState,
+.lpPad.wait .lpState {
+  opacity: 1;
+  font-weight: 600;
 }
 .lpMid .riffRoll,
 .lpEmpty {
@@ -2223,7 +2277,7 @@ input[type='number'] {
 }
 .lpEmpty {
   border-radius: 4px;
-  border: 1px dashed color-mix(in srgb, var(--tc) 35%, transparent);
+  background: color-mix(in srgb, var(--tc) 7%, transparent);
 }
 .lpHead {
   position: absolute;
@@ -2258,4 +2312,24 @@ input[type='number'] {
 }
 .riffOpts[open] > .riffRow {
   margin-top: 6px;
+}
+/* the choices: labels in one column, lists in the other */
+.riffOpts > .riffRow {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+.riffOpts .lvf {
+  display: grid;
+  grid-template-columns: 9.5em 1fr;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+.riffOpts .lvf select {
+  width: 100%;
+  min-width: 0;
+}
+.riffOpts .lcKeep {
+  display: flex;
 }

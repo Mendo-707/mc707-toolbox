@@ -439,6 +439,9 @@ test('Loop rec: overdub layers (and undo), Vary, half and double speed, and keep
     __to(t1 + 40);
     const f = LV.voices[t][0].f,
       out = { first: f.notes.map(n => n.n - __key0()).join() };
+    /* a take playing on its loop pad has its card on the pad's ⋯ menu */
+    document.querySelector('.lpPad[data-t="6"] .lpMore').click();
+    [...document.querySelectorAll('.cmenu .cmi')].find(x => x.textContent.startsWith('Vary, speed')).click();
     /* ＋ Overdub: one time round from the next bar, the take still playing; a note at beat 3 */
     __btn('＋ Overdub').click();
     const d = Math.ceil((a.TR.tick + 2) / 32) * 32;
