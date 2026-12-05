@@ -70679,7 +70679,8 @@ html.os-darwin.native-menu #menubar .mproj {
         },
         el(
           "summary",
-          { onclick: reveal },
+          /* kept at once (the toggle event comes later, after a redraw may have built the panel again) */
+          { onclick: (e) => (optsOpen = !e.currentTarget.parentElement.open, reveal(e)) },
           "⚙ " + [
             RIFF2.bars ? bars2(RIFF2.bars) : "Auto length",
             RIFF2.quant === "off" ? "not quantized" : "quantize " + RIFF2.quant.replace("t", "T"),
@@ -70813,7 +70814,7 @@ html.os-darwin.native-menu #menubar .mproj {
           { class: "riffHist", open: histOpen, ontoggle: (e) => histOpen = e.target.open },
           el(
             "summary",
-            { class: "riffH", onclick: reveal },
+            { class: "riffH", onclick: (e) => (histOpen = !e.currentTarget.parentElement.open, reveal(e)) },
             "History · " + riffTakes().length + (riffTakes().length === 1 ? " take" : " takes")
           ),
           takes.length ? el(

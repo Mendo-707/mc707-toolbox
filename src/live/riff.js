@@ -1048,7 +1048,8 @@ export function riffPanel(ext = {}) {
       },
       el(
         'summary',
-        { onclick: reveal },
+        /* kept at once (the toggle event comes later, after a redraw may have built the panel again) */
+        { onclick: e => ((optsOpen = !e.currentTarget.parentElement.open), reveal(e)) },
         '⚙ ' +
           [
             RIFF.bars ? bars(RIFF.bars) : 'Auto length',
@@ -1205,7 +1206,7 @@ export function riffPanel(ext = {}) {
         { class: 'riffHist', open: histOpen, ontoggle: e => (histOpen = e.target.open) },
         el(
           'summary',
-          { class: 'riffH', onclick: reveal },
+          { class: 'riffH', onclick: e => ((histOpen = !e.currentTarget.parentElement.open), reveal(e)) },
           'History · ' + riffTakes().length + (riffTakes().length === 1 ? ' take' : ' takes')
         ),
         takes.length
