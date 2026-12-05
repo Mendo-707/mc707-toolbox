@@ -32340,9 +32340,7 @@ html.os-darwin.native-menu #menubar .mproj {
       act(
         "Quantize",
         () => edDo((p2) => {
-          const keep5 = new Set(
-            p2.type === "drum" ? stepHits(p2).flatMap((h2) => h2.roll === 1 ? [] : h2.ns) : []
-          );
+          const keep5 = new Set(p2.type === "drum" ? stepHits(p2).flatMap((h2) => h2.roll === 1 ? [] : h2.ns) : []);
           p2.notes.forEach((n) => {
             if (keep5.has(n)) return;
             n.s = Math.min(Math.round(n.s), p2.bars * 16 - 1);

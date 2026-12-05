@@ -26,12 +26,20 @@ test('Open in Pattern Builder brings a clip in and sends it back', async () => {
   await page.locator('#pbOv').waitFor();
   const pb = await page.evaluate(() => {
     const { PB } = window.__app.pb;
-    return { screen: PB.screen, type: PB.type, notes: (PB.pats[PB.type] || []).map(n => n.s + ':' + n.n), edited: PB.edited[PB.type] };
+    return {
+      screen: PB.screen,
+      type: PB.type,
+      notes: (PB.pats[PB.type] || []).map(n => n.s + ':' + n.n),
+      edited: PB.edited[PB.type]
+    };
   });
   assert.equal(pb.screen, 'tone');
   assert.equal(pb.type, 'bass');
   assert.equal(pb.edited, true);
-  assert.deepEqual(pb.notes, before.notes.filter(x => +x.split(':')[0] < before.bars * 16));
+  assert.deepEqual(
+    pb.notes,
+    before.notes.filter(x => +x.split(':')[0] < before.bars * 16)
+  );
   /* change it in the builder, then send it back */
   await page.evaluate(() => window.__app.pb.PB.pats.bass.push({ s: 2, l: 1, n: 40, v: 99 }));
   await page.locator('#pbOv button', { hasText: 'Back to the clip' }).click();

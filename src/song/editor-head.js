@@ -279,9 +279,7 @@ export function renderEdHead() {
       () =>
         edDo(p => {
           /* a drum roll's or flam's notes are already on their step: they stay as they are */
-          const keep = new Set(
-            p.type === 'drum' ? stepHits(p).flatMap(h => (h.roll === 1 ? [] : h.ns)) : []
-          );
+          const keep = new Set(p.type === 'drum' ? stepHits(p).flatMap(h => (h.roll === 1 ? [] : h.ns)) : []);
           p.notes.forEach(n => {
             if (keep.has(n)) return;
             n.s = Math.min(Math.round(n.s), p.bars * 16 - 1);
