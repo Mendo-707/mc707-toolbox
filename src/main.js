@@ -109,6 +109,7 @@ import { $ } from './core/dom.js';
 import { FAC } from './library/factory.js';
 import {
   BACKUP,
+  ED,
   HOST,
   PROJ,
   S,
@@ -380,6 +381,7 @@ PROJ.t = projTitle;
     get S() {
       return S;
     },
+    ED,
     autosave: scheduleSave,
     undoSong: undo,
     get LV() {

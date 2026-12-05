@@ -239,6 +239,8 @@ export const edClip = () => curClip() || UI.view || null;
 export const ED = {
   mode: 'steps',
   snap: 1,
+  /* the Steps view's roll brush for drums: 0 (off), 2-4 or 'flam' */
+  rollBrush: 0,
   zoom: 26,
   lo: 36,
   clipboard: null,

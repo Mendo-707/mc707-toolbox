@@ -16156,6 +16156,8 @@ html.os-darwin.native-menu #menubar .mproj {
   var ED = {
     mode: "steps",
     snap: 1,
+    /* the Steps view's roll brush for drums: 0 (off), 2-4 or 'flam' */
+    rollBrush: 0,
     zoom: 26,
     lo: 36,
     clipboard: null,
@@ -24290,9 +24292,9 @@ html.os-darwin.native-menu #menubar .mproj {
   };
   function leadPart(sg, bars3, R5, mode, rh) {
     const notes = scaleIn(R5, mode, 64, 86), color = (R5 + MODE[mode].color) % 12;
-    const near = (n, set2) => set2.reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a, set2[0]);
+    const near2 = (n, set2) => set2.reduce((a, b) => Math.abs(b - n) < Math.abs(a - n) ? b : a, set2[0]);
     const chordTones = (g) => notes.filter((n) => QUAL[g.q].some((x) => (g.pc + x) % 12 === n % 12));
-    let cur2 = near(74, chordTones(sg[0]));
+    let cur2 = near2(74, chordTones(sg[0]));
     const motif2 = [];
     const out2 = [];
     for (let b = 0; b < bars3; b++) {
@@ -24300,11 +24302,11 @@ html.os-darwin.native-menu #menubar .mproj {
       hits.forEach(([s, l], i) => {
         const at2 = b * 16 + s, g = segAt(sg, at2), ct = chordTones(g);
         if (call && b > 0 && motif2[i] != null) {
-          cur2 = notes[Math.max(0, Math.min(notes.length - 1, notes.indexOf(near(cur2, notes)) + motif2[i]))];
-          if (s % 4 === 0) cur2 = near(cur2, ct);
-        } else if (s % 4 === 0 || i === 0) cur2 = near(cur2 + (rnd2() < 0.5 ? 2 : -2), ct);
+          cur2 = notes[Math.max(0, Math.min(notes.length - 1, notes.indexOf(near2(cur2, notes)) + motif2[i]))];
+          if (s % 4 === 0) cur2 = near2(cur2, ct);
+        } else if (s % 4 === 0 || i === 0) cur2 = near2(cur2 + (rnd2() < 0.5 ? 2 : -2), ct);
         else {
-          const idx = notes.indexOf(near(cur2, notes)), step2 = rnd2() < 0.2 ? notes.findIndex((n) => n % 12 === color && Math.abs(n - cur2) < 7) - idx : [1, -1, 2, -1, 1, -2][Math.floor(rnd2() * 6)];
+          const idx = notes.indexOf(near2(cur2, notes)), step2 = rnd2() < 0.2 ? notes.findIndex((n) => n % 12 === color && Math.abs(n - cur2) < 7) - idx : [1, -1, 2, -1, 1, -2][Math.floor(rnd2() * 6)];
           const ni = Math.max(0, Math.min(notes.length - 1, idx + (Number.isFinite(step2) ? step2 : 1)));
           if (b === 0) motif2[i] = ni - idx;
           cur2 = notes[ni];
@@ -24314,7 +24316,7 @@ html.os-darwin.native-menu #menubar .mproj {
       });
       if (last3) {
         const g = segAt(sg, b * 16 + 12);
-        out2.push({ s: b * 16 + 12, l: 4, n: near(cur2, chordTones(g)), v: hum2(92) });
+        out2.push({ s: b * 16 + 12, l: 4, n: near2(cur2, chordTones(g)), v: hum2(92) });
       }
     }
     return out2;
@@ -25547,6 +25549,281 @@ html.os-darwin.native-menu #menubar .mproj {
   var loopLen = (c) => c.ll || S.patterns[c.pat].bars;
   var wrapOff = (o, L3) => qBar((o % L3 + L3) % L3);
 
+  // src/song/step-rolls.js
+  var GRACE = 0.1;
+  var near = (a, b) => Math.abs(a - b) < 0.04;
+  var ROLLS = [
+    [1, "Off (one hit)"],
+    [2, "Roll ×2"],
+    [3, "Roll ×3 (triplet)"],
+    [4, "Roll ×4"],
+    ["flam", "Flam"]
+  ];
+  var isGrace = (x, row2) => x.l <= GRACE * 1.6 && row2.some((y) => y !== x && y.s > x.s && y.s - x.s <= GRACE * 2 + 1e-3 && near(y.s, Math.round(y.s)));
+  function stepOfNote(x, row2) {
+    if (isGrace(x, row2)) return Math.round(x.s + GRACE * 2);
+    return Math.floor(x.s + 0.05);
+  }
+  function stepNotes(p, id, st) {
+    const row2 = p.notes.filter((n) => n.n === id);
+    return row2.filter((n) => stepOfNote(n, row2) === st);
+  }
+  function rollOf(ns) {
+    if (!ns.length) return { roll: 0, v: 0 };
+    const v = Math.max(...ns.map((n) => n.v));
+    if (ns.length === 2) {
+      const [a, b] = [...ns].sort((x, y) => x.s - y.s);
+      if (b.s - a.s <= GRACE * 2 + 1e-3 && near(b.s, Math.round(b.s))) return { roll: "flam", v };
+    }
+    const st = Math.floor(Math.min(...ns.map((n) => n.s)) + 0.05), k2 = ns.length, offs = ns.map((n) => n.s - st).sort((a, b) => a - b);
+    if (k2 >= 2 && k2 <= 4 && offs.every((o, i) => near(o, i / k2))) return { roll: k2, v };
+    return { roll: 1, v };
+  }
+  function setRoll(p, id, st, kind, v) {
+    const old = stepNotes(p, id, st);
+    const vel = v || (old.length ? rollOf(old).v : 100);
+    if (kind === "flam" && st - GRACE < 0) return false;
+    p.notes = p.notes.filter((n) => !old.includes(n));
+    if (kind === "flam") {
+      p.notes.push({ s: Math.round((st - GRACE) * 1e3) / 1e3, l: GRACE, n: id, v: Math.max(1, Math.round(vel * 0.6)) });
+      p.notes.push({ s: st, l: 1, n: id, v: vel });
+    } else {
+      const k2 = Math.max(1, Math.min(4, kind | 0));
+      for (let j = 0; j < k2; j++)
+        p.notes.push({ s: Math.round((st + j / k2) * 1e3) / 1e3, l: Math.round(1 / k2 * 1e3) / 1e3, n: id, v: vel });
+    }
+    p.notes.sort((a, b) => a.s - b.s || a.n - b.n);
+    return true;
+  }
+  function clearStep(p, id, st) {
+    const old = stepNotes(p, id, st);
+    p.notes = p.notes.filter((n) => !old.includes(n));
+    return old.length;
+  }
+  function stepHits(p) {
+    const rows2 = /* @__PURE__ */ new Map();
+    for (const n of p.notes) (rows2.get(n.n) || rows2.set(n.n, []).get(n.n)).push(n);
+    const out2 = [];
+    for (const [id, row2] of rows2) {
+      const by = /* @__PURE__ */ new Map();
+      for (const n of row2) {
+        const st = stepOfNote(n, row2);
+        (by.get(st) || by.set(st, []).get(st)).push(n);
+      }
+      for (const [st, ns] of by) out2.push({ id, st, ns, ...rollOf(ns) });
+    }
+    return out2;
+  }
+  function drawRoll(x, roll3, px, y, w, h, ink) {
+    if (roll3 === "flam") {
+      x.fillStyle = ink;
+      x.beginPath();
+      x.arc(px + 6, y + h / 2, Math.min(2.5, h / 5), 0, Math.PI * 2);
+      x.fill();
+      return;
+    }
+    if (!(roll3 >= 2)) return;
+    x.fillStyle = ink;
+    x.globalAlpha = 0.85;
+    for (let j = 1; j < roll3; j++) x.fillRect(Math.round(px + w * j / roll3) - 0.5, y + 2, 1.5, h - 4);
+    x.globalAlpha = 1;
+  }
+
+  // src/song/editor-ops.js
+  var clamp2 = (v, a, b) => Math.max(a, Math.min(b, v));
+  var r3 = (v) => Math.round(v * 1e3) / 1e3;
+  var rollNotes2 = (p) => new Set(p.type === "drum" ? stepHits(p).flatMap((h) => h.roll === 1 || h.roll === 0 ? [] : h.ns) : []);
+  function rampSel(ns, up, lo = 45, hi = 122) {
+    const by = [...ns].sort((a2, b) => a2.s - b.s);
+    const a = by[0]?.s ?? 0, span = by.length && by[by.length - 1].s - a || 1;
+    by.forEach((n) => {
+      const f = (n.s - a) / span;
+      n.v = Math.round(up ? lo + (hi - lo) * f : hi - (hi - lo) * f);
+    });
+  }
+  function legato(p, ns) {
+    const end = p.bars * 16, starts = [...new Set(p.notes.map((n) => n.s))].sort((a, b) => a - b);
+    ns.forEach((n) => {
+      const nx = starts.find((s) => s > n.s + 1e-3);
+      n.l = r3(Math.max(0.25, (nx ?? end) - n.s));
+    });
+  }
+  var staccato = (ns) => ns.forEach((n) => n.l = r3(Math.max(0.25, n.l / 2)));
+  function quantizeSel(p, ns) {
+    const keep5 = rollNotes2(p);
+    ns.forEach((n) => {
+      if (keep5.has(n)) return;
+      n.s = clamp2(Math.round(n.s), 0, p.bars * 16 - 1);
+    });
+  }
+  function nudgeSel(p, ns, d) {
+    const end = p.bars * 16;
+    ns.forEach((n) => n.s = r3(clamp2(n.s + d, 0, end - Math.min(n.l, 0.25))));
+  }
+  function sprinkleRolls(p, id, amount = 0.3, rnd6 = Math.random) {
+    for (const h of stepHits(p).filter((x) => x.id === id && x.roll === 1)) {
+      const late = h.st % 4 === 3 ? 1.8 : h.st % 2 ? 1.1 : 0.6;
+      if (rnd6() > amount * late) continue;
+      const x = rnd6();
+      setRoll(p, id, h.st, x < 0.45 ? 2 : x < 0.8 ? 3 : 4);
+    }
+  }
+  function rollRow(p, id, k2) {
+    for (const h of stepHits(p).filter((x) => x.id === id)) if (h.roll !== k2) setRoll(p, id, h.st, k2);
+  }
+  function ghostNotes(p, id, amount = 0.35, rnd6 = Math.random) {
+    const N = p.bars * 16, hits = new Set(
+      stepHits(p).filter((x) => x.id === id).map((x) => x.st)
+    );
+    const add2 = [];
+    for (const st of hits)
+      for (const d of [-1, 1]) {
+        const s = st + d;
+        if (s < 0 || s >= N || hits.has(s) || add2.includes(s)) continue;
+        if (rnd6() < amount) add2.push(s);
+      }
+    add2.forEach((s) => p.notes.push({ s, l: 1, n: id, v: 34 + Math.round(rnd6() * 12) }));
+  }
+  function rowTo(p, from, to, copy) {
+    const ns = p.notes.filter((n) => n.n === from);
+    if (!copy) p.notes = p.notes.filter((n) => n.n !== from);
+    p.notes = p.notes.filter((n) => n.n !== to);
+    p.notes.push(...ns.map((n) => ({ ...n, n: to })));
+  }
+  function swingNotes(p, amt) {
+    const keep5 = rollNotes2(p);
+    p.notes.forEach((n) => {
+      if (keep5.has(n)) return;
+      const st = Math.round(n.s);
+      if (Math.abs(n.s - st) < 0.02 && st % 2 === 1) n.s = r3(st + amt);
+    });
+  }
+  function humanizeTime(p, amt = 0.04, rnd6 = Math.random) {
+    const keep5 = rollNotes2(p), end = p.bars * 16;
+    p.notes.forEach((n) => {
+      if (keep5.has(n)) return;
+      n.s = r3(clamp2(n.s + (rnd6() * 2 - 1) * amt, 0, end - 0.05));
+    });
+  }
+  function unrollAll(p) {
+    for (const h of stepHits(p)) if (h.roll !== 1) setRoll(p, h.id, h.st, 1);
+  }
+  var BAR = null;
+  var inBar = (n, i) => n.s >= i * 16 && n.s < (i + 1) * 16;
+  function barToAll(p, i) {
+    const src = p.notes.filter((n) => inBar(n, i));
+    p.notes = p.notes.filter((n) => inBar(n, i));
+    for (let b = 0; b < p.bars; b++) if (b !== i) p.notes.push(...src.map((n) => ({ ...n, s: r3(n.s + (b - i) * 16) })));
+  }
+  function barToNext(p, i) {
+    if (i + 1 >= p.bars) return false;
+    const src = p.notes.filter((n) => inBar(n, i));
+    p.notes = p.notes.filter((n) => !inBar(n, i + 1));
+    p.notes.push(...src.map((n) => ({ ...n, s: r3(n.s + 16) })));
+    return true;
+  }
+  var barClear = (p, i) => p.notes = p.notes.filter((n) => !inBar(n, i));
+  function barCopy(p, i) {
+    BAR = { type: p.type, notes: p.notes.filter((n) => inBar(n, i)).map((n) => ({ ...n, s: n.s - i * 16 })) };
+  }
+  var barCanPaste = (p) => !!BAR && BAR.type === p.type;
+  function barPaste(p, i) {
+    if (!barCanPaste(p)) return;
+    p.notes = p.notes.filter((n) => !inBar(n, i));
+    p.notes.push(...BAR.notes.map((n) => ({ ...n, s: r3(n.s + i * 16) })));
+  }
+  var hasRolls = (p) => p.type === "drum" && stepHits(p).some((h) => h.roll !== 1);
+
+  // src/ui/menu.js
+  var CM = null;
+  function closeMenu() {
+    if (CM) {
+      CM.remove();
+      CM = null;
+    }
+  }
+  function showMenu(x, y, items, doc = document) {
+    closeMenu();
+    const m = el("div", { class: "cmenu", role: "menu" });
+    const build3 = (list4, host2) => {
+      list4.forEach((it) => {
+        if (!it) return;
+        if (it === "-") {
+          host2.append(el("div", { class: "csep" }));
+          return;
+        }
+        if (it.sub) {
+          const fit2 = () => requestAnimationFrame(() => {
+            sm.style.top = "-5px";
+            sm.style.maxHeight = sm.style.overflowY = "";
+            const h = innerHeight - 12;
+            if (sm.getBoundingClientRect().height > h) sm.style.maxHeight = h + "px", sm.style.overflowY = "auto";
+            const r2 = sm.getBoundingClientRect();
+            let dy = 0;
+            if (r2.bottom > innerHeight - 6) dy = r2.bottom - (innerHeight - 6);
+            if (r2.top - dy < 6) dy = r2.top - 6;
+            sm.style.top = -5 - dy + "px";
+          });
+          const row2 = el(
+            "div",
+            {
+              class: "cmi sub",
+              onclick: (e) => {
+                e.stopPropagation();
+                row2.classList.toggle("open");
+                fit2();
+              },
+              onmouseenter: () => fit2()
+            },
+            el("span", {}, it.label),
+            ...it.hint ? [el("span", { class: "hint", style: "margin-left:auto" }, it.hint)] : [],
+            el("span", { class: "arr" }, "▸")
+          );
+          const sm = el("div", { class: "cmenu subm" });
+          build3(it.sub, sm);
+          row2.append(sm);
+          host2.append(row2);
+          return;
+        }
+        host2.append(
+          el(
+            "button",
+            {
+              class: "cmi" + (it.danger ? " danger" : ""),
+              disabled: !!it.disabled,
+              onclick: (e) => {
+                e.stopPropagation();
+                closeMenu();
+                if (it.action) it.action();
+              }
+            },
+            el("span", {}, (it.checked ? "✓ " : "") + it.label),
+            ...it.hint ? [el("span", { class: "hint" }, it.hint)] : []
+          )
+        );
+      });
+    };
+    build3(items, m);
+    doc.body.append(m);
+    CM = m;
+    const w = doc.defaultView || window, r = m.getBoundingClientRect();
+    m.style.left = Math.max(4, Math.min(x, w.innerWidth - r.width - 6)) + "px";
+    m.style.top = Math.max(4, Math.min(y, w.innerHeight - r.height - 6)) + "px";
+    if (x + r.width * 2 > w.innerWidth) m.classList.add("flip");
+    if (doc !== document) {
+      const off = (e) => {
+        if (e.type === "keydown" && e.key !== "Escape") return;
+        if (CM === m && (e.type === "keydown" || !m.contains(e.target))) closeMenu();
+        if (CM !== m) {
+          doc.removeEventListener("pointerdown", off, true);
+          doc.removeEventListener("keydown", off, true);
+        }
+      };
+      doc.addEventListener("pointerdown", off, true);
+      doc.addEventListener("keydown", off, true);
+    }
+  }
+
   // src/services/mc-controls.js
   var curveFn = { lin: (t) => t, exp: (t) => t * t, log: (t) => Math.sqrt(t), s: (t) => t * t * (3 - 2 * t) };
   function envInterp(pts, x, def2) {
@@ -26703,95 +26980,6 @@ html.os-darwin.native-menu #menubar .mproj {
   var FAMCOLOR = { dnb: "#2ee6c8", hh: "#ffb02e", edm: "#ff3d8b", heavy: "#ff5f45", song: "#5aa9ff" };
   var FAMS = ["dnb", "hh", "edm", "heavy", "song"];
   var NK = (n, sc2) => NOTE_NAMES[n] + ((sc2 || "minor") === "minor" ? "m" : "");
-
-  // src/ui/menu.js
-  var CM = null;
-  function closeMenu() {
-    if (CM) {
-      CM.remove();
-      CM = null;
-    }
-  }
-  function showMenu(x, y, items, doc = document) {
-    closeMenu();
-    const m = el("div", { class: "cmenu", role: "menu" });
-    const build3 = (list4, host2) => {
-      list4.forEach((it) => {
-        if (!it) return;
-        if (it === "-") {
-          host2.append(el("div", { class: "csep" }));
-          return;
-        }
-        if (it.sub) {
-          const fit2 = () => requestAnimationFrame(() => {
-            sm.style.top = "-5px";
-            sm.style.maxHeight = sm.style.overflowY = "";
-            const h = innerHeight - 12;
-            if (sm.getBoundingClientRect().height > h) sm.style.maxHeight = h + "px", sm.style.overflowY = "auto";
-            const r2 = sm.getBoundingClientRect();
-            let dy = 0;
-            if (r2.bottom > innerHeight - 6) dy = r2.bottom - (innerHeight - 6);
-            if (r2.top - dy < 6) dy = r2.top - 6;
-            sm.style.top = -5 - dy + "px";
-          });
-          const row2 = el(
-            "div",
-            {
-              class: "cmi sub",
-              onclick: (e) => {
-                e.stopPropagation();
-                row2.classList.toggle("open");
-                fit2();
-              },
-              onmouseenter: () => fit2()
-            },
-            el("span", {}, it.label),
-            el("span", { class: "arr" }, "▸")
-          );
-          const sm = el("div", { class: "cmenu subm" });
-          build3(it.sub, sm);
-          row2.append(sm);
-          host2.append(row2);
-          return;
-        }
-        host2.append(
-          el(
-            "button",
-            {
-              class: "cmi" + (it.danger ? " danger" : ""),
-              disabled: !!it.disabled,
-              onclick: (e) => {
-                e.stopPropagation();
-                closeMenu();
-                if (it.action) it.action();
-              }
-            },
-            el("span", {}, (it.checked ? "✓ " : "") + it.label),
-            ...it.hint ? [el("span", { class: "hint" }, it.hint)] : []
-          )
-        );
-      });
-    };
-    build3(items, m);
-    doc.body.append(m);
-    CM = m;
-    const w = doc.defaultView || window, r = m.getBoundingClientRect();
-    m.style.left = Math.max(4, Math.min(x, w.innerWidth - r.width - 6)) + "px";
-    m.style.top = Math.max(4, Math.min(y, w.innerHeight - r.height - 6)) + "px";
-    if (x + r.width * 2 > w.innerWidth) m.classList.add("flip");
-    if (doc !== document) {
-      const off = (e) => {
-        if (e.type === "keydown" && e.key !== "Escape") return;
-        if (CM === m && (e.type === "keydown" || !m.contains(e.target))) closeMenu();
-        if (CM !== m) {
-          doc.removeEventListener("pointerdown", off, true);
-          doc.removeEventListener("keydown", off, true);
-        }
-      };
-      doc.addEventListener("pointerdown", off, true);
-      doc.addEventListener("keydown", off, true);
-    }
-  }
 
   // src/clips/clips-screen.js
   var CMAP = { t: 3, k: 0 };
@@ -32012,6 +32200,32 @@ html.os-darwin.native-menu #menubar .mproj {
           )
         )
       );
+    } else if (isDrum2) {
+      h.append(
+        el(
+          "div",
+          { class: "grp" },
+          el(
+            "span",
+            { class: "hint", title: "Right-click a hit for its roll, or pick a brush and click along a row" },
+            "Roll"
+          ),
+          seg4(
+            [
+              [0, "Off", "Clicks add and change hits as usual"],
+              [2, "×2", "Click hits to play them twice in their step (MC-707 sub step 1/2)"],
+              [3, "×3", "Click hits to play them three times: triplet rolls (sub step 1/3)"],
+              [4, "×4", "Click hits to play them four times (sub step 1/4)"],
+              ["flam", "Flam", "Click hits to give them a grace note just before (FLAM)"]
+            ],
+            ED.rollBrush,
+            (v) => {
+              ED.rollBrush = v;
+              renderEdHead();
+            }
+          )
+        )
+      );
     } else if (!isDrum2) {
       h.append(
         el(
@@ -32125,13 +32339,17 @@ html.os-darwin.native-menu #menubar .mproj {
       ),
       act(
         "Quantize",
-        () => edDo(
-          (p2) => p2.notes.forEach((n) => {
+        () => edDo((p2) => {
+          const keep5 = new Set(
+            p2.type === "drum" ? stepHits(p2).flatMap((h2) => h2.roll === 1 ? [] : h2.ns) : []
+          );
+          p2.notes.forEach((n) => {
+            if (keep5.has(n)) return;
             n.s = Math.min(Math.round(n.s), p2.bars * 16 - 1);
             n.l = Math.max(1, Math.round(n.l));
-          })
-        ),
-        "Snap notes to the 1/16 grid"
+          });
+        }),
+        "Snap notes to the 1/16 grid (drum rolls and flams stay as they are)"
       ),
       act("◀", () => edDo((p2) => shiftNotes(p2, -1)), "Shift left one step"),
       act("▶", () => edDo((p2) => shiftNotes(p2, 1)), "Shift right one step"),
@@ -32580,6 +32798,33 @@ html.os-darwin.native-menu #menubar .mproj {
       b.addEventListener("click", (e) => {
         if (e.detail === 0) bsPick(i, e.shiftKey);
       });
+      b.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        const op = (fn, msg) => () => {
+          pushUndo();
+          if (fn(p) === false) return;
+          touch(p);
+          layoutEditor();
+          refreshBarSel();
+          if (msg) toast(msg);
+        };
+        showMenu(e.clientX, e.clientY, [
+          { label: "Copy Bar " + (i + 1), action: () => (barCopy(p, i), toast("Bar " + (i + 1) + " copied")) },
+          { label: "Paste Over Bar " + (i + 1), disabled: !barCanPaste(p), action: op((pp) => barPaste(pp, i)) },
+          "-",
+          {
+            label: "Duplicate to Bar " + (i + 2),
+            disabled: i + 1 >= p.bars,
+            action: op((pp) => barToNext(pp, i))
+          },
+          {
+            label: "Copy to Every Bar",
+            action: op((pp) => barToAll(pp, i), "Bar " + (i + 1) + " is in every bar")
+          },
+          "-",
+          { label: "Clear Bar " + (i + 1), danger: true, disabled: !has2, action: op((pp) => barClear(pp, i)) }
+        ]);
+      });
       host2.append(b);
     }
     host2.append(
@@ -32798,7 +33043,31 @@ html.os-darwin.native-menu #menubar .mproj {
         x.fillRect(px + g.cw / 2, 0, 1, g.H);
       }
     }
-    for (const n of p.notes) {
+    if (p.type === "drum" && !roll3)
+      for (const h of stepHits(p)) {
+        const ri = g.idx.get(h.id);
+        if (ri === void 0 || h.st < 0 || h.st >= g.N) continue;
+        const y = ri * g.rh, px = h.st * g.cw, gh = h.v <= 55, ac = h.v >= 115;
+        x.fillStyle = col;
+        x.globalAlpha = gh ? 0.38 : 1;
+        rr(x, px + 2, y + 3, g.cw - 4, g.rh - 6, 4);
+        x.fill();
+        x.globalAlpha = 1;
+        if (ac) {
+          x.strokeStyle = ink;
+          x.lineWidth = 1.5;
+          rr(x, px + 3.5, y + 4.5, g.cw - 7, g.rh - 9, 3);
+          x.stroke();
+        }
+        drawRoll(x, h.roll, px + 2, y + 3, g.cw - 4, g.rh - 6, bg);
+        if (h.ns.some((n) => ED.selNotes.has(n))) {
+          x.strokeStyle = ink;
+          x.lineWidth = 1.5;
+          rr(x, px + 0.5, y + 1, g.cw - 1, g.rh - 2, 2.5);
+          x.stroke();
+        }
+      }
+    for (const n of p.type === "drum" && !roll3 ? [] : p.notes) {
       const ri = g.idx.get(n.n);
       if (ri === void 0) continue;
       const y = ri * g.rh, px = n.s * g.cw, sel3 = ED.selNotes.has(n);
@@ -32921,25 +33190,40 @@ html.os-darwin.native-menu #menubar .mproj {
       if (ED.mode === "steps") {
         const st = Math.floor(pos);
         if (st < 0 || st >= g.N) return;
+        if (isDrum2) {
+          const ns = stepNotes(p, r.id, st), now2 = rollOf(ns);
+          pushUndo();
+          if (ED.rollBrush) {
+            const kind = now2.roll === ED.rollBrush ? 1 : ED.rollBrush;
+            if (!setRoll(p, r.id, st, kind)) toast("A flam needs a step before it for its grace note");
+            else audition(c.t, r.id, now2.v || 100);
+            ED.drag = { type: "paint", mode: "roll", kind, last: st + ":" + r.id };
+          } else if (ns.length) {
+            if (now2.v <= 55) clearStep(p, r.id, st);
+            else {
+              setRoll(p, r.id, st, now2.roll, now2.v >= 115 ? 42 : 127);
+              audition(c.t, r.id, now2.v >= 115 ? 42 : 127);
+            }
+          } else {
+            p.notes.push({ s: st, l: 1, n: r.id, v: 100 });
+            audition(c.t, r.id, 100);
+            ED.drag = { type: "paint", mode: "add", last: st + ":" + r.id };
+          }
+          touch(p);
+          drawEditor();
+          gc.setPointerCapture(e.pointerId);
+          return;
+        }
         const hit3 = p.notes.find((n) => n.n === r.id && st >= Math.floor(n.s) && st < Math.ceil(n.s + n.l - 1e-3));
         if (hit3) {
           pushUndo();
-          if (isDrum2) {
-            if (hit3.v >= 115) hit3.v = 42;
-            else if (hit3.v <= 55) p.notes.splice(p.notes.indexOf(hit3), 1);
-            else hit3.v = 127;
-            if (p.notes.includes(hit3)) audition(c.t, r.id, hit3.v);
-            touch(p);
-            drawEditor();
-            return;
-          }
           p.notes.splice(p.notes.indexOf(hit3), 1);
           touch(p);
           drawEditor();
           ED.drag = { type: "paint", mode: "remove", last: st + ":" + r.id };
         } else {
           pushUndo();
-          const n = { s: st, l: isDrum2 ? 1 : Math.max(1, ED.snap >= 1 ? ED.snap : 1), n: r.id, v: 100 };
+          const n = { s: st, l: Math.max(1, ED.snap >= 1 ? ED.snap : 1), n: r.id, v: 100 };
           p.notes.push(n);
           audition(c.t, r.id, 100);
           touch(p);
@@ -33018,6 +33302,19 @@ html.os-darwin.native-menu #menubar .mproj {
         if (key === d.last) return;
         d.last = key;
         const isDrum2 = p.type === "drum";
+        if (isDrum2) {
+          const ns = stepNotes(p, r.id, st);
+          if (d.mode === "roll") {
+            if (rollOf(ns).roll === d.kind || !setRoll(p, r.id, st, d.kind)) return;
+          } else if (d.mode === "add" && !ns.length) {
+            p.notes.push({ s: st, l: 1, n: r.id, v: 100 });
+            audition(c.t, r.id, 100);
+          } else if (d.mode === "remove" && ns.length) clearStep(p, r.id, st);
+          else return;
+          touch(p);
+          drawEditor();
+          return;
+        }
         const hit2 = p.notes.find((n) => n.n === r.id && st >= Math.floor(n.s) && st < Math.ceil(n.s + n.l - 1e-3));
         if (d.mode === "add" && !hit2) {
           p.notes.push({ s: st, l: isDrum2 ? 1 : Math.max(1, ED.snap >= 1 ? ED.snap : 1), n: r.id, v: 100 });
@@ -43708,7 +44005,7 @@ html.os-darwin.native-menu #menubar .mproj {
   var SUB = { half: 1, third: 2, quarter: 3, flam: 4 };
   var SUB_HITS = { 1: 2, 2: 3, 3: 4 };
   function ratchets(notes, k2) {
-    const near = (a, b) => Math.abs(a - b) < 0.06;
+    const near2 = (a, b) => Math.abs(a - b) < 0.06;
     const groups2 = /* @__PURE__ */ new Map();
     for (const x of notes) {
       const key = x.n + ":" + Math.floor(x.s / k2 + 0.02);
@@ -43719,7 +44016,7 @@ html.os-darwin.native-menu #menubar .mproj {
     for (const g of groups2.values()) {
       if (g.length < 2 || g.length > 4) continue;
       const f = Math.floor(g[0].s / k2 + 0.02), offs = g.map((x) => x.s / k2 - f), n = g.length;
-      if (!offs.every((o, i) => near(o, i / n))) continue;
+      if (!offs.every((o, i) => near2(o, i / n))) continue;
       g.forEach((x) => gone.add(x));
       out2.push({ s: f * k2, l: Math.min(...g.map((x) => x.l)), n: g[0].n, v: Math.max(...g.map((x) => x.v)), sub: n - 1 });
     }
@@ -48517,7 +48814,7 @@ html.os-darwin.native-menu #menubar .mproj {
   // src/zen/zc-lab-knobs.js
   var num = (v, k2, d = 0) => typeof v[k2] === "number" ? v[k2] : d;
   var avg = (ps, f) => ps.reduce((s, i) => s + f(i), 0) / ps.length;
-  var clamp2 = (x) => Math.max(0, Math.min(1, x));
+  var clamp3 = (x) => Math.max(0, Math.min(1, x));
   var LFO_KEYS = ["1_PIT", "1_TVF", "1_TVA", "2_PIT", "2_TVF", "2_TVA"];
   function mean(b, f) {
     let t = 0;
@@ -48566,9 +48863,9 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   function readShape(v, ps) {
     const t1 = avg(ps, (i) => num(v, "AENV" + i + ".T1")), l3 = avg(ps, (i) => num(v, "AENV" + i + ".L3", 1023));
-    if (t1 > 40) return clamp2(0.4 - 0.4 * Math.min(1, (t1 - 60) / 600));
-    if (l3 >= 980) return clamp2(0.4 + 0.2 * (1023 - l3) / 43);
-    return clamp2(0.6 + 0.4 * (1 - Math.sqrt(Math.max(0, l3) / 980)));
+    if (t1 > 40) return clamp3(0.4 - 0.4 * Math.min(1, (t1 - 60) / 600));
+    if (l3 >= 980) return clamp3(0.4 + 0.2 * (1023 - l3) / 43);
+    return clamp3(0.6 + 0.4 * (1 - Math.sqrt(Math.max(0, l3) / 980)));
   }
   var KNOBS = [
     {
@@ -48577,7 +48874,7 @@ html.os-darwin.native-menu #menubar .mproj {
       c: "#ffd23f",
       ends: ["Dark", "Open"],
       page: "filter",
-      read: (v, ps) => clamp2(avg(ps, (i) => num(v, "PTL" + i + ".FILTER_TYPE", 1) === 0 ? 1 : num(v, "PTL" + i + ".CUTOFF") / 1023)),
+      read: (v, ps) => clamp3(avg(ps, (i) => num(v, "PTL" + i + ".FILTER_TYPE", 1) === 0 ? 1 : num(v, "PTL" + i + ".CUTOFF") / 1023)),
       /* relative: every partial's cutoff moves by the same amount, so their differences stay */
       set: (b, x) => {
         const now2 = mean(b, (p) => b.get(p("PTL") + ".CUTOFF")), d = x * 1023 - now2;
@@ -48597,7 +48894,7 @@ html.os-darwin.native-menu #menubar .mproj {
       ends: ["Thin", "Fat"],
       page: "osc",
       /* fat, widened by unison, a SuperSAW's detune and partials tuned apart */
-      read: (v, ps) => clamp2(
+      read: (v, ps) => clamp3(
         avg(ps, (i) => {
           const fat = num(v, "SPTL" + i + ".FAT", 64) / 127, ssaw = num(v, "SPTL" + i + ".OSC_TYPE") === 3 ? (num(v, "SPTL" + i + ".SSAW_DETUNE", 70) - 20) / 100 : 0, spread = Math.abs(num(v, "PTL" + i + ".PIT_FINE")) / 20;
           return Math.max(fat, ssaw, Math.min(1, fat + spread * 0.5)) + (num(v, "SCMN.UNISON_SW") ? 0.15 : 0);
@@ -48634,7 +48931,7 @@ html.os-darwin.native-menu #menubar .mproj {
       c: "#36e0c8",
       ends: ["Still", "Moving"],
       page: "motion",
-      read: (v, ps) => clamp2(
+      read: (v, ps) => clamp3(
         avg(
           ps,
           (i) => Math.max(
@@ -48665,7 +48962,7 @@ html.os-darwin.native-menu #menubar .mproj {
       c: "#7fa7c9",
       ends: ["Dry", "Distant"],
       page: "fx",
-      read: (v, ps) => clamp2(avg(ps, (i) => (num(v, "PTL" + i + ".REV_SEND") + num(v, "PTL" + i + ".CHO_SEND") * 0.7) / 140)),
+      read: (v, ps) => clamp3(avg(ps, (i) => (num(v, "PTL" + i + ".REV_SEND") + num(v, "PTL" + i + ".CHO_SEND") * 0.7) / 140)),
       set: (b, x) => {
         const now2 = mean(b, (p) => (b.get(p("PTL") + ".REV_SEND") + b.get(p("PTL") + ".CHO_SEND") * 0.7) / 140), d = x - now2;
         b.each((p) => {
@@ -48714,7 +49011,7 @@ html.os-darwin.native-menu #menubar .mproj {
     );
     let x = 0;
     const show = (nx) => {
-      x = clamp2(nx);
+      x = clamp3(nx);
       const a = A0 + SPAN * x;
       svg2.querySelector(".lkFill").setAttribute("d", x > 3e-3 ? arc(A0, a, 40) : "");
       svg2.querySelector(".lkTick").setAttribute("transform", `rotate(${a + 90} 50 50)`);
@@ -61776,8 +62073,8 @@ html.os-darwin.native-menu #menubar .mproj {
   ];
   var moodName = (m) => {
     if (!m) return "Off";
-    const near = MOODS.find((x) => x[2] === m.i && x[3] === m.c);
-    return near ? near[1] : "Custom";
+    const near2 = MOODS.find((x) => x[2] === m.i && x[3] === m.c);
+    return near2 ? near2[1] : "Custom";
   };
   var BRIGHT = {
     major: 1,
@@ -64848,9 +65145,9 @@ html.os-darwin.native-menu #menubar .mproj {
   var lvHue = (e) => Math.round(215 - e * 19);
 
   // src/live/kit-hop.js
-  var BAR = 32;
+  var BAR2 = 32;
   var BEAT = 8;
-  var SPAN2 = 16 * BAR;
+  var SPAN2 = 16 * BAR2;
   var RATE = {
     fast: { turn: 0.55, flick: 0.22, sw: 0.5 },
     mid: { turn: 0.3, flick: 0.08, sw: 0.35 },
@@ -64863,12 +65160,12 @@ html.os-darwin.native-menu #menubar .mproj {
   var hopTracks = () => [0, 1, 2].map(trackOf).filter((t) => t >= 0 && S.tracks[t].type === "drum");
   function hopMake(kind, gr, base, rand = Math.random) {
     const R5 = RATE[tierOf(gr)], m = KIND2[kind] ?? 0.5, segs = [];
-    let kit2 = base, last3 = -2 * BAR;
+    let kit2 = base, last3 = -2 * BAR2;
     const other = (k2) => (k2 + 1 + Math.floor(rand() * 2)) % 3;
     for (let bar2 = 0; bar2 < 16; bar2++) {
-      const at2 = bar2 * BAR, free = at2 - last3 >= 2 * BAR;
+      const at2 = bar2 * BAR2, free = at2 - last3 >= 2 * BAR2;
       if (bar2 === 7 && rand() < R5.sw * m) {
-        const to = other(kit2), from = rand() < 0.5 ? at2 + BAR : at2 + 2 * BEAT;
+        const to = other(kit2), from = rand() < 0.5 ? at2 + BAR2 : at2 + 2 * BEAT;
         segs.push([from, SPAN2, to, "switch"]);
         last3 = from;
         kit2 = to;
@@ -64877,7 +65174,7 @@ html.os-darwin.native-menu #menubar .mproj {
       if (!free) continue;
       if (bar2 % 4 === 3 && rand() < R5.turn * m) {
         const n = rand() < 0.6 ? 2 : 1;
-        segs.push([at2 + (4 - n) * BEAT, at2 + BAR, other(kit2), "turn"]);
+        segs.push([at2 + (4 - n) * BEAT, at2 + BAR2, other(kit2), "turn"]);
         last3 = at2;
       } else if (bar2 % 2 === 1 && bar2 % 4 !== 3 && rand() < R5.flick * m) {
         const b = rand() < 0.5 ? 2 : 3;
@@ -64921,7 +65218,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const ks = hopTracks(), i = ks.indexOf(t);
     if (i < 0 || ks.length < 2) return null;
     const used = /* @__PURE__ */ new Set();
-    for (let r = bar2 * BAR; r < bar2 * BAR + BAR; r += BEAT) used.add(hopKit(sc2.hop, r) % ks.length);
+    for (let r = bar2 * BAR2; r < bar2 * BAR2 + BAR2; r += BEAT) used.add(hopKit(sc2.hop, r) % ks.length);
     return { on: used.has(i), chop: used.size > 1 };
   }
 
@@ -69972,8 +70269,8 @@ html.os-darwin.native-menu #menubar .mproj {
     const span = Math.max(1, (end - Math.floor((first + 4) / 32) * 32) / 32);
     let L3 = bars3 || RIFF_BARS.find((b) => b >= span);
     if (!L3) {
-      const inBar = (a, b) => ns.filter((x) => x.at >= a && x.at < b);
-      L3 = RIFF_BARS.find((b) => alike(inBar(end - b * 32, end), inBar(end - 2 * b * 32, end - b * 32), b * 32) >= 0.7) || 8;
+      const inBar2 = (a, b) => ns.filter((x) => x.at >= a && x.at < b);
+      L3 = RIFF_BARS.find((b) => alike(inBar2(end - b * 32, end), inBar2(end - 2 * b * 32, end - b * 32), b * 32) >= 0.7) || 8;
     }
     return { t, bars: L3, ws: end - L3 * 32, end };
   }
@@ -72020,8 +72317,8 @@ html.os-darwin.native-menu #menubar .mproj {
     });
     pad3.addEventListener("pointerup", () => {
       if (!drag) return;
-      const near = MOODS.find((x) => Math.hypot(x[2] - drag.i, x[3] - drag.c) < 9);
-      lvMoodSet(near ? { i: near[2], c: near[3] } : drag);
+      const near2 = MOODS.find((x) => Math.hypot(x[2] - drag.i, x[3] - drag.c) < 9);
+      lvMoodSet(near2 ? { i: near2[2], c: near2[3] } : drag);
       drag = null;
     });
     return el("span", { class: "lvf" }, "Mood", menu2, pad3);
@@ -81085,6 +81382,7 @@ html.os-darwin.native-menu #menubar .mproj {
           "data-pad": i,
           onpointerdown: (e) => e.button === 0 && full && o.hit(i),
           onclick: () => o.pick(i),
+          oncontextmenu: (e) => o.menu && (e.preventDefault(), o.menu(i, e)),
           ondragstart: (e) => {
             e.dataTransfer.setData("text/x-kit-pad", String(i));
             e.dataTransfer.effectAllowed = "copyMove";
@@ -81800,6 +82098,29 @@ html.os-darwin.native-menu #menubar .mproj {
     keep3();
     drawPads();
   }
+  var PADCLIP = null;
+  function padMenu(i, e) {
+    const p = KB2.pads[i], full = p.inst > 1, at2 = (d) => () => (KB2.sel = i, step(d));
+    showMenu(e.clientX, e.clientY, [
+      { label: "Play", disabled: !full, action: () => hit(i) },
+      { label: "Next Sound in Its Group", disabled: !full, action: at2(1) },
+      { label: "Previous Sound in Its Group", disabled: !full, action: at2(-1) },
+      "-",
+      { label: "Copy Pad", disabled: !full, action: () => PADCLIP = { ...p } },
+      {
+        label: "Paste Onto This Pad",
+        disabled: !PADCLIP,
+        action: () => (snap(), KB2.pads[i] = { ...PADCLIP }, KB2.sel = i, keep3(), drawPads(), hit(i))
+      },
+      "-",
+      {
+        label: "Clear Pad",
+        danger: true,
+        disabled: !full,
+        action: () => (snap(), KB2.pads[i] = blankPad(), keep3(), drawPads())
+      }
+    ]);
+  }
   function step(d) {
     const p = KB2.pads[KB2.sel], list4 = groupList(group2(p.inst), W3.set.count), i = list4.indexOf(p.inst);
     if (i < 0 || !list4.length) return;
@@ -81987,7 +82308,8 @@ html.os-darwin.native-menu #menubar .mproj {
         pick: (i) => (KB2.sel = i, keep3(), drawPads()),
         drop: (i, no) => put4(no, i),
         swap,
-        hit
+        hit,
+        menu: padMenu
       }),
       kitPadPanel({
         pad: KB2.pads[KB2.sel],
@@ -83886,6 +84208,31 @@ html.os-darwin.native-menu #menubar .mproj {
           action: () => edOp((p) => euclidRow(p, r.id, k2))
         }))
       },
+      ...patOf(c).type === "drum" ? [
+        {
+          label: "Rolls",
+          sub: [
+            { label: "Sprinkle Rolls (trap hats)", action: () => edOp((p) => sprinkleRolls(p, r.id)) },
+            "-",
+            ...ROLLS.slice(1).map(([k2, l]) => ({
+              label: "Every Hit: " + l,
+              action: () => edOp((p) => rollRow(p, r.id, k2))
+            })),
+            { label: "Every Hit Back to One", action: () => edOp((p) => rollRow(p, r.id, 1)) }
+          ]
+        },
+        { label: "Add Ghost Notes", action: () => edOp((p) => ghostNotes(p, r.id)) }
+      ] : [],
+      ...ED.geom && patOf(c).notes.some((n) => n.n === r.id) ? [
+        {
+          label: "Move Row To",
+          sub: ED.geom.rows.filter((x) => x.id !== r.id).map((x) => ({ label: x.label, action: () => edOp((p) => rowTo(p, r.id, x.id)) }))
+        },
+        {
+          label: "Copy Row To",
+          sub: ED.geom.rows.filter((x) => x.id !== r.id).map((x) => ({ label: x.label, action: () => edOp((p) => rowTo(p, r.id, x.id, true)) }))
+        }
+      ] : [],
       "-",
       {
         label: "Randomize Row",
@@ -83906,12 +84253,23 @@ html.os-darwin.native-menu #menubar .mproj {
     ];
   }
   function patternSub() {
+    const p = curPat();
     return [
       { label: "Random Variation", action: () => edOp(randomize) },
       {
+        label: "Swing (in the notes)",
+        sub: [
+          ["Light", 0.1],
+          ["Medium", 0.2],
+          ["Heavy (triplet feel)", 0.33]
+        ].map(([l, a]) => ({ label: l, action: () => edOp((pp) => swingNotes(pp, a)) }))
+      },
+      { label: "Humanize Timing", action: () => edOp((pp) => humanizeTime(pp)) },
+      ...p && hasRolls(p) ? [{ label: "Every Roll and Flam Back to One Hit", action: () => edOp(unrollAll) }] : [],
+      {
         label: "Humanize Velocities",
         action: () => edOp(
-          (p) => p.notes.forEach((n) => {
+          (p2) => p2.notes.forEach((n) => {
             n.v = clamp(n.v + Math.round(Math.random() * 24 - 12), 20, 127);
           })
         )
@@ -83919,8 +84277,8 @@ html.os-darwin.native-menu #menubar .mproj {
       {
         label: "Quantize To 1/16",
         action: () => edOp(
-          (p) => p.notes.forEach((n) => {
-            n.s = Math.min(Math.round(n.s), p.bars * 16 - 1);
+          (p2) => p2.notes.forEach((n) => {
+            n.s = Math.min(Math.round(n.s), p2.bars * 16 - 1);
             n.l = Math.max(1, Math.round(n.l));
           })
         )
@@ -83928,20 +84286,20 @@ html.os-darwin.native-menu #menubar .mproj {
       {
         label: "Reverse",
         action: () => edOp(
-          (p) => p.notes.forEach((n) => {
-            n.s = Math.max(0, p.bars * 16 - n.s - n.l);
+          (p2) => p2.notes.forEach((n) => {
+            n.s = Math.max(0, p2.bars * 16 - n.s - n.l);
           })
         )
       },
-      { label: "Shift Left One Step", action: () => edOp((p) => shiftNotes(p, -1)) },
-      { label: "Shift Right One Step", action: () => edOp((p) => shiftNotes(p, 1)) },
+      { label: "Shift Left One Step", action: () => edOp((p2) => shiftNotes(p2, -1)) },
+      { label: "Shift Right One Step", action: () => edOp((p2) => shiftNotes(p2, 1)) },
       {
         label: "Double Length",
         disabled: (curPat() || { bars: 8 }).bars >= 8,
-        action: () => edOp((p) => {
-          const L3 = p.bars * 16;
-          p.notes.push(...p.notes.map((n) => ({ ...n, s: n.s + L3 })));
-          p.bars *= 2;
+        action: () => edOp((p2) => {
+          const L3 = p2.bars * 16;
+          p2.notes.push(...p2.notes.map((n) => ({ ...n, s: n.s + L3 })));
+          p2.bars *= 2;
           ED.fit = false;
         })
       },
@@ -83949,8 +84307,8 @@ html.os-darwin.native-menu #menubar .mproj {
       {
         label: "Clear Whole Pattern",
         danger: true,
-        action: () => edOp((p) => {
-          p.notes = [];
+        action: () => edOp((p2) => {
+          p2.notes = [];
         })
       }
     ];
@@ -83974,6 +84332,37 @@ html.os-darwin.native-menu #menubar .mproj {
       return;
     }
     const items = [];
+    if (ED.mode !== "shape" && (drum || hit2)) {
+      const st = hit2 ? stepOfNote(
+        hit2,
+        p.notes.filter((x) => x.n === hit2.n)
+      ) : Math.floor(pos), here = stepNotes(p, r.id, st), now2 = rollOf(here).roll;
+      const steps2 = () => {
+        const sel3 = [...ED.selNotes];
+        if (!here.length || !here.some((n) => ED.selNotes.has(n))) return [[r.id, st]];
+        const keys2 = /* @__PURE__ */ new Map();
+        for (const n of sel3) {
+          const row2 = p.notes.filter((x) => x.n === n.n);
+          keys2.set(n.n + ":" + stepOfNote(n, row2), [n.n, stepOfNote(n, row2)]);
+        }
+        return [...keys2.values()];
+      };
+      items.push(
+        {
+          label: here.length ? "Roll" : "Add a roll here",
+          hint: here.length && now2 !== 1 ? now2 === "flam" ? "flam" : "×" + now2 : "",
+          sub: ROLLS.map(([k2, l]) => ({
+            label: l,
+            checked: here.length > 0 && now2 === k2,
+            disabled: k2 === "flam" && st === 0,
+            action: () => edOp((pp) => {
+              for (const [id, s] of steps2()) setRoll(pp, id, s, k2);
+            })
+          }))
+        },
+        "-"
+      );
+    }
     if (hit2) {
       if (!ED.selNotes.has(hit2)) {
         ED.selNotes.clear();
@@ -84005,6 +84394,17 @@ html.os-darwin.native-menu #menubar .mproj {
         })
       });
       items.push({
+        label: "Timing",
+        sub: [
+          { label: "Quantize to 1/16", action: () => edOp((pp) => quantizeSel(pp, tg())) },
+          "-",
+          { label: "One 16th Earlier", action: () => edOp((pp) => nudgeSel(pp, tg(), -1)) },
+          { label: "One 16th Later", action: () => edOp((pp) => nudgeSel(pp, tg(), 1)) },
+          { label: "Push (a little early)", action: () => edOp((pp) => nudgeSel(pp, tg(), -0.1)) },
+          { label: "Lay Back (a little late)", action: () => edOp((pp) => nudgeSel(pp, tg(), 0.1)) }
+        ]
+      });
+      items.push({
         label: "Velocity",
         sub: [
           ["Ghost", 42],
@@ -84020,6 +84420,10 @@ html.os-darwin.native-menu #menubar .mproj {
           )
         })).concat([
           "-",
+          ...cnt > 1 ? [
+            { label: "Ramp Up Across Them", action: () => edOp(() => rampSel(tg(), true)) },
+            { label: "Ramp Down Across Them", action: () => edOp(() => rampSel(tg(), false)) }
+          ] : [],
           {
             label: "+10",
             action: () => edOp(
@@ -84055,7 +84459,11 @@ html.os-darwin.native-menu #menubar .mproj {
                 n.l = Math.max(0.5, Math.min(v, pp.bars * 16 - n.s));
               })
             )
-          }))
+          })).concat([
+            "-",
+            { label: "Legato (to the next note)", action: () => edOp((pp) => legato(pp, tg())) },
+            { label: "Staccato (half as long)", action: () => edOp(() => staccato(tg())) }
+          ])
         });
       if (!drum)
         items.push({
@@ -86850,8 +87258,8 @@ html.os-darwin.native-menu #menubar .mproj {
     let out2;
     if (which === "pitches")
       out2 = a.flatMap(({ s, g }) => {
-        const near = b.reduce((x, y) => Math.abs(y.s - s) < Math.abs(x.s - s) ? y : x, b[0]).g;
-        return g.map((n, i) => ({ ...n, n: near[i % near.length].n }));
+        const near2 = b.reduce((x, y) => Math.abs(y.s - s) < Math.abs(x.s - s) ? y : x, b[0]).g;
+        return g.map((n, i) => ({ ...n, n: near2[i % near2.length].n }));
       });
     else
       out2 = b.flatMap(({ s, g }, i) => {
@@ -87133,9 +87541,9 @@ html.os-darwin.native-menu #menubar .mproj {
     const ty = pbType(t), tr = trackOf(ty[3]);
     if (tr >= 0 && S.tracks[tr].type === ty[2] && devOn(tr)) return tr;
     if (ty[2] === "drum") return Math.max(0, kitTrack());
-    const near = { pad: "chords", pluck: "lead" }[t];
-    if (near) {
-      const n = trackOf(pbType(near)[3]);
+    const near2 = { pad: "chords", pluck: "lead" }[t];
+    if (near2) {
+      const n = trackOf(pbType(near2)[3]);
       if (n >= 0 && devOn(n) && S.tracks[n].type === "tone") return n;
     }
     return toneTracksAll().find((x) => devOn(x)) ?? toneTracksAll()[0] ?? 3;
@@ -87868,14 +88276,15 @@ html.os-darwin.native-menu #menubar .mproj {
         g.fillRect(LAB2 + q * 4 * cw, RUL, 4 * cw, gh);
       }
       grid(g, LAB2, RUL, w - LAB2, gh, steps2, line);
-      for (const n of notes) {
-        const i = L3.indexOf(n.n);
-        if (i < 0 || n.s < from || n.s >= from + steps2) continue;
-        const half = n.s % 1 !== 0 || n.l < 1, x = LAB2 + (n.s - from) * cw + 1.5, y = RUL + i * R5 + 2.5, wd = (half ? cw / 2 : cw) - 3;
-        g.globalAlpha = 0.3 + 0.7 * (n.v / 127);
+      for (const h of stepHits({ notes })) {
+        const i = L3.indexOf(h.id);
+        if (i < 0 || h.st < from || h.st >= from + steps2) continue;
+        const x = LAB2 + (h.st - from) * cw + 1.5, y = RUL + i * R5 + 2.5, wd = Math.max(2, cw - 3);
+        g.globalAlpha = 0.3 + 0.7 * (h.v / 127);
         g.fillStyle = opts2.color;
-        rr2(g, x, y, Math.max(2, wd), R5 - 5, 3);
+        rr2(g, x, y, wd, R5 - 5, 3);
         g.globalAlpha = 1;
+        drawRoll(g, h.roll, x, y, wd, R5 - 5, css2(cv, "--bg", "#16171a"));
       }
       const vt = geo.vt;
       g.fillStyle = "rgba(127,127,127,0.08)";
@@ -87899,11 +88308,40 @@ html.os-darwin.native-menu #menubar .mproj {
       const c = cell(e);
       if (!c) return;
       e.preventDefault();
-      const hit2 = notes.find((n) => n.n === c[0] && Math.floor(n.s) === c[1]);
-      if (hit2) hit2.v = hit2.v < 60 ? 84 : hit2.v < 100 ? 118 : 44;
-      else notes.push({ s: c[1], l: 0.5, n: c[0], v: 76 }, { s: c[1] + 0.5, l: 0.5, n: c[0], v: 90 });
-      draw2();
-      opts2.onEdit(sorted2(notes));
+      const [lane, st] = c, here = stepNotes({ notes }, lane, st), now2 = rollOf(here);
+      const ed = (f) => () => {
+        const P2 = { notes };
+        f(P2);
+        notes = P2.notes;
+        draw2();
+        opts2.onEdit(sorted2(notes));
+      };
+      const r = cv.getBoundingClientRect(), a = el("span", { class: "pbAnchor", style: `left:${e.clientX - r.left}px;top:${e.clientY - r.top}px` });
+      wrap.querySelector(".pbCvIn").append(a);
+      const vel = (l, hint, v, on3) => [l, hint, ed((P2) => setRoll(P2, lane, st, now2.roll, v)), on3];
+      popover(
+        a,
+        laneName(lane) + " · step " + (st % 16 + 1) + " of bar " + (Math.floor(st / 16) + 1),
+        [
+          ["Hit"],
+          ...here.length ? [
+            vel("Soft", "A ghost note", 44, now2.v < 60),
+            vel("Medium", "", 84, now2.v >= 60 && now2.v < 100),
+            vel("Loud", "An accent", 118, now2.v >= 100),
+            ["Take It Out", "", ed((P2) => clearStep(P2, lane, st)), false, "danger"]
+          ] : [["Add a Hit", "", ed((P2) => setRoll(P2, lane, st, 1, 104))]],
+          ["Roll"],
+          ...ROLLS.map(([k2, l]) => [
+            l,
+            k2 === "flam" ? st === 0 ? "Needs a step before it" : "A grace note just before" : k2 === 1 ? "" : "MC-707 sub step 1/" + k2,
+            ed((P2) => setRoll(P2, lane, st, k2, here.length ? 0 : 104)),
+            here.length > 0 && now2.roll === k2
+          ])
+        ],
+        cv,
+        true
+      );
+      setTimeout(() => a.remove(), 50);
     });
     const laneAt = (y) => y < RUL || y >= RUL + geo.gh ? null : geo.L[Math.floor((y - RUL) / geo.R)];
     function cell(ev) {
@@ -87928,12 +88366,14 @@ html.os-darwin.native-menu #menubar .mproj {
       const first = cell(e);
       if (!first) return;
       cv.setPointerCapture(e.pointerId);
-      const steps2 = opts2.bars * 16, adding = !notes.some((n) => n.n === first[0] && Math.floor(n.s) === first[1]), soft = e.shiftKey, done3 = /* @__PURE__ */ new Set();
+      const steps2 = opts2.bars * 16, adding = !stepNotes({ notes }, first[0], first[1]).length, soft = e.shiftKey, done3 = /* @__PURE__ */ new Set();
       const apply4 = (c) => {
         if (!c || c[1] < geo.from || c[1] >= Math.min(steps2, geo.from + (opts2.span || opts2.bars) * 16) || done3.has(c.join()))
           return;
         done3.add(c.join());
-        notes = notes.filter((n) => !(n.n === c[0] && Math.floor(n.s) === c[1]));
+        const P2 = { notes };
+        clearStep(P2, c[0], c[1]);
+        notes = P2.notes;
         if (adding) notes.push({ s: c[1], l: 1, n: c[0], v: soft ? 44 : 104 });
         draw2();
       };
@@ -87950,7 +88390,7 @@ html.os-darwin.native-menu #menubar .mproj {
       cv.addEventListener("pointercancel", up);
     });
     function setVel(step2, v) {
-      const V = vl(), hit2 = notes.filter((n) => n.n === V && Math.floor(n.s) === step2);
+      const V = vl(), hit2 = stepNotes({ notes }, V, step2);
       hit2.forEach((n) => n.v = v);
       if (hit2.length) draw2();
     }
@@ -88102,10 +88542,69 @@ html.os-darwin.native-menu #menubar .mproj {
         const { x, y } = at2(e), hit2 = noteAt(x, y);
         if (!hit2) return;
         e.preventDefault();
-        notes = notes.filter((n) => n !== hit2);
-        sel3.delete(hit2);
+        if (!sel3.has(hit2)) sel3.clear(), sel3.add(hit2);
         draw2();
-        edit2();
+        const list4 = [...sel3], n1 = list4.length > 1;
+        const act = (f) => () => {
+          f(list4);
+          draw2();
+          edit2();
+        };
+        const r = cv.getBoundingClientRect(), a = el("span", { class: "pbAnchor", style: `left:${e.clientX - r.left}px;top:${e.clientY - r.top}px` });
+        wrap.querySelector(".pbCvIn").append(a);
+        const locked = list4.every((n) => n.lk);
+        popover(
+          a,
+          n1 ? list4.length + " notes" : NOTE_NAMES[hit2.n % 12] + (Math.floor(hit2.n / 12) - 1),
+          [
+            ["Note"],
+            [
+              "Duplicate",
+              "Right after (Ctrl+D)",
+              act((l) => {
+                const lo = Math.min(...l.map((n) => n.s)), hi = Math.max(...l.map((n) => n.s + n.l)), copy = l.map((n) => ({ ...n, s: n.s + (hi - lo), lk: false })).filter((n) => n.s < len());
+                notes = notes.concat(copy);
+                sel3.clear();
+                copy.forEach((n) => sel3.add(n));
+              })
+            ],
+            [locked ? "Unlock" : "Lock", "Kept through New Idea (L)", act((l) => l.forEach((n) => n.lk = !locked)), locked],
+            ["Velocity"],
+            ...[
+              ["Soft", 50],
+              ["Medium", 84],
+              ["Loud", 118]
+            ].map(([l, v2]) => [l, "", act((ls) => ls.forEach((n) => n.v = v2)), list4.every((n) => Math.abs(n.v - v2) < 17)]),
+            ["Length"],
+            ...[
+              ["1/16", 1],
+              ["1/8", 2],
+              ["1/4", 4],
+              ["1/2 bar", 8],
+              ["1 bar", 16]
+            ].map(([l, v2]) => [
+              l,
+              "",
+              act((ls) => ls.forEach((n) => n.l = Math.max(0.25, Math.min(v2, len() - n.s)))),
+              list4.every((n) => n.l === v2)
+            ]),
+            ["Legato", "Held to the next note", act((ls) => legato({ bars: len() / 16, notes }, ls))],
+            ["Staccato", "Half as long", act(staccato)],
+            ["Pitch"],
+            ["Octave Up", "Shift+↑", act((ls) => ls.forEach((n) => n.n = Math.min(127, n.n + 12)))],
+            ["Octave Down", "Shift+↓", act((ls) => ls.forEach((n) => n.n = Math.max(0, n.n - 12)))],
+            [
+              n1 ? "Delete " + list4.length + " Notes" : "Delete",
+              "Delete key",
+              act(() => (notes = notes.filter((n) => !sel3.has(n)), sel3.clear())),
+              false,
+              "danger"
+            ]
+          ],
+          cv,
+          true
+        );
+        setTimeout(() => a.remove(), 50);
       });
       cv.addEventListener("pointerdown", (e) => {
         if (e.button !== 0 || !v) return;
@@ -93277,6 +93776,7 @@ html.os-darwin.native-menu #menubar .mproj {
       get S() {
         return S;
       },
+      ED,
       autosave: scheduleSave,
       undoSong: undo,
       get LV() {

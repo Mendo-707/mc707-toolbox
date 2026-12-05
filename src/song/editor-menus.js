@@ -14,6 +14,22 @@ import { loopClip, setLoop, updLoopUI } from './clip-ops.js';
 import { clipMenuItems, laneMenuItems, rulerMenuItems, trackMenuItems } from './arrangement-menus.js';
 import { edOp, fillRow } from './clip-options.js';
 import { CHORDS, diatonic, euclidRow } from './editor-tools.js';
+import { ROLLS, rollOf, setRoll, stepNotes, stepOfNote } from './step-rolls.js';
+import {
+  ghostNotes,
+  hasRolls,
+  humanizeTime,
+  legato,
+  nudgeSel,
+  quantizeSel,
+  rampSel,
+  rollRow,
+  rowTo,
+  sprinkleRolls,
+  staccato,
+  swingNotes,
+  unrollAll
+} from './editor-ops.js';
 
 function rowSub(c, r) {
   return [
@@ -28,6 +44,39 @@ function rowSub(c, r) {
         action: () => edOp(p => euclidRow(p, r.id, k))
       }))
     },
+    ...(patOf(c).type === 'drum'
+      ? [
+          {
+            label: 'Rolls',
+            sub: [
+              { label: 'Sprinkle Rolls (trap hats)', action: () => edOp(p => sprinkleRolls(p, r.id)) },
+              '-',
+              ...ROLLS.slice(1).map(([k, l]) => ({
+                label: 'Every Hit: ' + l,
+                action: () => edOp(p => rollRow(p, r.id, k))
+              })),
+              { label: 'Every Hit Back to One', action: () => edOp(p => rollRow(p, r.id, 1)) }
+            ]
+          },
+          { label: 'Add Ghost Notes', action: () => edOp(p => ghostNotes(p, r.id)) }
+        ]
+      : []),
+    ...(ED.geom && patOf(c).notes.some(n => n.n === r.id)
+      ? [
+          {
+            label: 'Move Row To',
+            sub: ED.geom.rows
+              .filter(x => x.id !== r.id)
+              .map(x => ({ label: x.label, action: () => edOp(p => rowTo(p, r.id, x.id)) }))
+          },
+          {
+            label: 'Copy Row To',
+            sub: ED.geom.rows
+              .filter(x => x.id !== r.id)
+              .map(x => ({ label: x.label, action: () => edOp(p => rowTo(p, r.id, x.id, true)) }))
+          }
+        ]
+      : []),
     '-',
     {
       label: 'Randomize Row',
@@ -50,8 +99,19 @@ function rowSub(c, r) {
   ];
 }
 function patternSub() {
+  const p = curPat();
   return [
     { label: 'Random Variation', action: () => edOp(randomize) },
+    {
+      label: 'Swing (in the notes)',
+      sub: [
+        ['Light', 0.1],
+        ['Medium', 0.2],
+        ['Heavy (triplet feel)', 0.33]
+      ].map(([l, a]) => ({ label: l, action: () => edOp(pp => swingNotes(pp, a)) }))
+    },
+    { label: 'Humanize Timing', action: () => edOp(pp => humanizeTime(pp)) },
+    ...(p && hasRolls(p) ? [{ label: 'Every Roll and Flam Back to One Hit', action: () => edOp(unrollAll) }] : []),
     {
       label: 'Humanize Velocities',
       action: () =>
@@ -124,6 +184,43 @@ function editorContext(e) {
     return;
   }
   const items = [];
+  /* a step's roll or flam (the MC-707's sub steps), for it or every selected hit: drums anywhere, a tone's note */
+  if (ED.mode !== 'shape' && (drum || hit)) {
+    const st = hit
+        ? stepOfNote(
+            hit,
+            p.notes.filter(x => x.n === hit.n)
+          )
+        : Math.floor(pos),
+      here = stepNotes(p, r.id, st),
+      now = rollOf(here).roll;
+    const steps = () => {
+      const sel = [...ED.selNotes];
+      if (!here.length || !here.some(n => ED.selNotes.has(n))) return [[r.id, st]];
+      const keys = new Map();
+      for (const n of sel) {
+        const row = p.notes.filter(x => x.n === n.n);
+        keys.set(n.n + ':' + stepOfNote(n, row), [n.n, stepOfNote(n, row)]);
+      }
+      return [...keys.values()];
+    };
+    items.push(
+      {
+        label: here.length ? 'Roll' : 'Add a roll here',
+        hint: here.length && now !== 1 ? (now === 'flam' ? 'flam' : '×' + now) : '',
+        sub: ROLLS.map(([k, l]) => ({
+          label: l,
+          checked: here.length > 0 && now === k,
+          disabled: k === 'flam' && st === 0,
+          action: () =>
+            edOp(pp => {
+              for (const [id, s] of steps()) setRoll(pp, id, s, k);
+            })
+        }))
+      },
+      '-'
+    );
+  }
   if (hit) {
     if (!ED.selNotes.has(hit)) {
       ED.selNotes.clear();
@@ -157,6 +254,17 @@ function editorContext(e) {
         })
     });
     items.push({
+      label: 'Timing',
+      sub: [
+        { label: 'Quantize to 1/16', action: () => edOp(pp => quantizeSel(pp, tg())) },
+        '-',
+        { label: 'One 16th Earlier', action: () => edOp(pp => nudgeSel(pp, tg(), -1)) },
+        { label: 'One 16th Later', action: () => edOp(pp => nudgeSel(pp, tg(), 1)) },
+        { label: 'Push (a little early)', action: () => edOp(pp => nudgeSel(pp, tg(), -0.1)) },
+        { label: 'Lay Back (a little late)', action: () => edOp(pp => nudgeSel(pp, tg(), 0.1)) }
+      ]
+    });
+    items.push({
       label: 'Velocity',
       sub: [
         ['Ghost', 42],
@@ -175,6 +283,12 @@ function editorContext(e) {
         }))
         .concat([
           '-',
+          ...(cnt > 1
+            ? [
+                { label: 'Ramp Up Across Them', action: () => edOp(() => rampSel(tg(), true)) },
+                { label: 'Ramp Down Across Them', action: () => edOp(() => rampSel(tg(), false)) }
+              ]
+            : []),
           {
             label: '+10',
             action: () =>
@@ -205,15 +319,21 @@ function editorContext(e) {
           ['1/4', 4],
           ['1/2', 8],
           ['1 bar', 16]
-        ].map(([l, v]) => ({
-          label: l,
-          action: () =>
-            edOp(pp =>
-              tg().forEach(n => {
-                n.l = Math.max(0.5, Math.min(v, pp.bars * 16 - n.s));
-              })
-            )
-        }))
+        ]
+          .map(([l, v]) => ({
+            label: l,
+            action: () =>
+              edOp(pp =>
+                tg().forEach(n => {
+                  n.l = Math.max(0.5, Math.min(v, pp.bars * 16 - n.s));
+                })
+              )
+          }))
+          .concat([
+            '-',
+            { label: 'Legato (to the next note)', action: () => edOp(pp => legato(pp, tg())) },
+            { label: 'Staccato (half as long)', action: () => edOp(() => staccato(tg())) }
+          ])
       });
     if (!drum)
       items.push({

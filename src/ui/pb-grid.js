@@ -1,6 +1,6 @@
 // Pattern Builder's drum grid, one for each drum track: its lanes down the side, the steps across.
 // Click or drag across cells to add or take out hits (Shift for soft ghost notes); right-click a hit to
-// step its velocity soft, medium, loud; right-click an empty cell for a 32nd roll there. Click a lane's
+// set its velocity, or give a step a roll (×2, ×3, ×4) or a flam, as the MC-707's sub steps. Click a lane's
 // name for its tools: show its velocities in the strip underneath (drag to draw them), lock it (it stays
 // through New Idea and every change of settings, as a locked step does in Riffer), clear, nudge left or
 // right, fill it with a Euclidean rhythm, accent the downbeats, humanize, or copy bar 1 to every bar.
@@ -12,6 +12,7 @@ import { LANES } from '../core/theory.js';
 import { euclid } from '../library/pb-rhythm.js';
 import { css, fit, font, grid, rr, velPaint } from './pb-canvas.js';
 import { popover } from './pb-controls.js';
+import { ROLLS, clearStep, drawRoll, rollOf, setRoll, stepHits, stepNotes } from '../song/step-rolls.js';
 
 /** The lanes each drum layer shows, top to bottom. */
 export const LAYER_LANES = {
@@ -150,17 +151,18 @@ export function drumGrid(opts) {
       g.fillRect(LAB + q * 4 * cw, RUL, 4 * cw, gh);
     }
     grid(g, LAB, RUL, w - LAB, gh, steps, line);
-    for (const n of notes) {
-      const i = L.indexOf(n.n);
-      if (i < 0 || n.s < from || n.s >= from + steps) continue;
-      const half = n.s % 1 !== 0 || n.l < 1,
-        x = LAB + (n.s - from) * cw + 1.5,
+    /* each step's hit once, a roll's or flam's notes together, with its ticks or dot */
+    for (const h of stepHits({ notes })) {
+      const i = L.indexOf(h.id);
+      if (i < 0 || h.st < from || h.st >= from + steps) continue;
+      const x = LAB + (h.st - from) * cw + 1.5,
         y = RUL + i * R + 2.5,
-        wd = (half ? cw / 2 : cw) - 3;
-      g.globalAlpha = 0.3 + 0.7 * (n.v / 127);
+        wd = Math.max(2, cw - 3);
+      g.globalAlpha = 0.3 + 0.7 * (h.v / 127);
       g.fillStyle = opts.color;
-      rr(g, x, y, Math.max(2, wd), R - 5, 3);
+      rr(g, x, y, wd, R - 5, 3);
       g.globalAlpha = 1;
+      drawRoll(g, h.roll, x, y, wd, R - 5, css(cv, '--bg', '#16171a'));
     }
     /* the velocity strip for one lane */
     const vt = geo.vt;
@@ -182,15 +184,56 @@ export function drumGrid(opts) {
       g.fillRect(x, vt + VH - h, Math.max(2, Math.min(cw - 3, 6)), h);
     }
   };
+  /* right-click a step: its velocity, and a roll or flam (the MC-707's sub steps) */
   cv.addEventListener('contextmenu', e => {
     const c = cell(e);
     if (!c) return;
     e.preventDefault();
-    const hit = notes.find(n => n.n === c[0] && Math.floor(n.s) === c[1]);
-    if (hit) hit.v = hit.v < 60 ? 84 : hit.v < 100 ? 118 : 44;
-    else notes.push({ s: c[1], l: 0.5, n: c[0], v: 76 }, { s: c[1] + 0.5, l: 0.5, n: c[0], v: 90 });
-    draw();
-    opts.onEdit(sorted(notes));
+    const [lane, st] = c,
+      here = stepNotes({ notes }, lane, st),
+      now = rollOf(here);
+    const ed = f => () => {
+      const P = { notes };
+      f(P);
+      notes = P.notes;
+      draw();
+      opts.onEdit(sorted(notes));
+    };
+    const r = cv.getBoundingClientRect(),
+      a = el('span', { class: 'pbAnchor', style: `left:${e.clientX - r.left}px;top:${e.clientY - r.top}px` });
+    wrap.querySelector('.pbCvIn').append(a);
+    const vel = (l, hint, v, on) => [l, hint, ed(P => setRoll(P, lane, st, now.roll, v)), on];
+    popover(
+      a,
+      laneName(lane) + ' · step ' + ((st % 16) + 1) + ' of bar ' + (Math.floor(st / 16) + 1),
+      [
+        ['Hit'],
+        ...(here.length
+          ? [
+              vel('Soft', 'A ghost note', 44, now.v < 60),
+              vel('Medium', '', 84, now.v >= 60 && now.v < 100),
+              vel('Loud', 'An accent', 118, now.v >= 100),
+              ['Take It Out', '', ed(P => clearStep(P, lane, st)), false, 'danger']
+            ]
+          : [['Add a Hit', '', ed(P => setRoll(P, lane, st, 1, 104))]]),
+        ['Roll'],
+        ...ROLLS.map(([k, l]) => [
+          l,
+          k === 'flam'
+            ? st === 0
+              ? 'Needs a step before it'
+              : 'A grace note just before'
+            : k === 1
+              ? ''
+              : 'MC-707 sub step 1/' + k,
+          ed(P => setRoll(P, lane, st, k, here.length ? 0 : 104)),
+          here.length > 0 && now.roll === k
+        ])
+      ],
+      cv,
+      true
+    );
+    setTimeout(() => a.remove(), 50);
   });
   /* the lane under a y, or null */
   const laneAt = y => (y < RUL || y >= RUL + geo.gh ? null : geo.L[Math.floor((y - RUL) / geo.R)]);
@@ -221,7 +264,7 @@ export function drumGrid(opts) {
     if (!first) return;
     cv.setPointerCapture(e.pointerId);
     const steps = opts.bars * 16,
-      adding = !notes.some(n => n.n === first[0] && Math.floor(n.s) === first[1]),
+      adding = !stepNotes({ notes }, first[0], first[1]).length,
       soft = e.shiftKey,
       done = new Set();
     const apply = c => {
@@ -233,7 +276,10 @@ export function drumGrid(opts) {
       )
         return;
       done.add(c.join());
-      notes = notes.filter(n => !(n.n === c[0] && Math.floor(n.s) === c[1]));
+      /* a step's notes go together (a roll's hits, a flam's grace note) */
+      const P = { notes };
+      clearStep(P, c[0], c[1]);
+      notes = P.notes;
       if (adding) notes.push({ s: c[1], l: 1, n: c[0], v: soft ? 44 : 104 });
       draw();
     };
@@ -251,7 +297,7 @@ export function drumGrid(opts) {
   });
   function setVel(step, v) {
     const V = vl(),
-      hit = notes.filter(n => n.n === V && Math.floor(n.s) === step);
+      hit = stepNotes({ notes }, V, step);
     hit.forEach(n => (n.v = v));
     if (hit.length) draw();
   }

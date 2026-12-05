@@ -11,6 +11,7 @@
 // so the instrument list keeps its place. Keys Q-I and A-K play the pads, Ctrl+Z undoes, Escape closes.
 //
 // Owns: KB (the kit being built; localStorage 'mc707-kitbuilder'). Reads: S, ZS.
+import { showMenu } from './menu.js';
 import { el, toast } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { mpjBlank, mpjFill } from '../core/mpj-write.js';
@@ -187,6 +188,32 @@ function swap(a, b, copy) {
   KB.sel = b;
   keep();
   drawPads();
+}
+/* right-click a pad: play it, its group's next or previous sound, copy and paste it, clear it */
+let PADCLIP = null;
+function padMenu(i, e) {
+  const p = KB.pads[i],
+    full = p.inst > 1,
+    at = d => () => ((KB.sel = i), step(d));
+  showMenu(e.clientX, e.clientY, [
+    { label: 'Play', disabled: !full, action: () => hit(i) },
+    { label: 'Next Sound in Its Group', disabled: !full, action: at(1) },
+    { label: 'Previous Sound in Its Group', disabled: !full, action: at(-1) },
+    '-',
+    { label: 'Copy Pad', disabled: !full, action: () => (PADCLIP = { ...p }) },
+    {
+      label: 'Paste Onto This Pad',
+      disabled: !PADCLIP,
+      action: () => (snap(), (KB.pads[i] = { ...PADCLIP }), (KB.sel = i), keep(), drawPads(), hit(i))
+    },
+    '-',
+    {
+      label: 'Clear Pad',
+      danger: true,
+      disabled: !full,
+      action: () => (snap(), (KB.pads[i] = blankPad()), keep(), drawPads())
+    }
+  ]);
 }
 /* the next or previous sound of the pad's group */
 function step(d) {
@@ -406,7 +433,8 @@ function drawPads() {
       pick: i => ((KB.sel = i), keep(), drawPads()),
       drop: (i, no) => put(no, i),
       swap,
-      hit
+      hit,
+      menu: padMenu
     }),
     kitPadPanel({
       pad: KB.pads[KB.sel],

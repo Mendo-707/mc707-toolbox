@@ -52,6 +52,7 @@ export function kitPads(o) {
         'data-pad': i,
         onpointerdown: e => e.button === 0 && full && o.hit(i),
         onclick: () => o.pick(i),
+        oncontextmenu: e => o.menu && (e.preventDefault(), o.menu(i, e)),
         ondragstart: e => {
           e.dataTransfer.setData('text/x-kit-pad', String(i));
           e.dataTransfer.effectAllowed = 'copyMove';

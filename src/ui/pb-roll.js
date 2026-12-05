@@ -4,13 +4,16 @@
 // The velocity lane underneath draws velocities. With the roll focused: arrows move the selection (a step
 // of the scale, or a 16th; Shift for an octave or a beat), Delete takes it out, Ctrl+A selects all,
 // Ctrl+D duplicates, L locks (locked notes stay through New Idea and every change of settings), + and -
-// change velocity. The chords run along the top. small: a picture only (the band's cards).
+// change velocity. Right-click a note for its menu (duplicate, lock, velocity, length, legato, octave, delete).
+// The chords run along the top. small: a picture only (the band's cards).
 //
 // Owns nothing: each roll is given its notes and calls back with new ones.
 import { el } from '../core/dom.js';
 import { NOTE_NAMES } from '../core/theory.js';
 import { chordName, inMode, snapKey, symShow } from '../library/pb-theory.js';
 import { css, fit, font, grid, rr, velPaint } from './pb-canvas.js';
+import { popover } from './pb-controls.js';
+import { legato, staccato } from '../song/editor-ops.js';
 
 const KW = 46,
   TOP = 24,
@@ -162,10 +165,74 @@ export function toneRoll(opts) {
         hit = noteAt(x, y);
       if (!hit) return;
       e.preventDefault();
-      notes = notes.filter(n => n !== hit);
-      sel.delete(hit);
+      /* a menu for the note (and the rest of the selection, when it's in it) */
+      if (!sel.has(hit)) (sel.clear(), sel.add(hit));
       draw();
-      edit();
+      const list = [...sel],
+        n1 = list.length > 1;
+      const act = f => () => {
+        f(list);
+        draw();
+        edit();
+      };
+      const r = cv.getBoundingClientRect(),
+        a = el('span', { class: 'pbAnchor', style: `left:${e.clientX - r.left}px;top:${e.clientY - r.top}px` });
+      wrap.querySelector('.pbCvIn').append(a);
+      const locked = list.every(n => n.lk);
+      popover(
+        a,
+        n1 ? list.length + ' notes' : NOTE_NAMES[hit.n % 12] + (Math.floor(hit.n / 12) - 1),
+        [
+          ['Note'],
+          [
+            'Duplicate',
+            'Right after (Ctrl+D)',
+            act(l => {
+              const lo = Math.min(...l.map(n => n.s)),
+                hi = Math.max(...l.map(n => n.s + n.l)),
+                copy = l.map(n => ({ ...n, s: n.s + (hi - lo), lk: false })).filter(n => n.s < len());
+              notes = notes.concat(copy);
+              sel.clear();
+              copy.forEach(n => sel.add(n));
+            })
+          ],
+          [locked ? 'Unlock' : 'Lock', 'Kept through New Idea (L)', act(l => l.forEach(n => (n.lk = !locked))), locked],
+          ['Velocity'],
+          ...[
+            ['Soft', 50],
+            ['Medium', 84],
+            ['Loud', 118]
+          ].map(([l, v]) => [l, '', act(ls => ls.forEach(n => (n.v = v))), list.every(n => Math.abs(n.v - v) < 17)]),
+          ['Length'],
+          ...[
+            ['1/16', 1],
+            ['1/8', 2],
+            ['1/4', 4],
+            ['1/2 bar', 8],
+            ['1 bar', 16]
+          ].map(([l, v]) => [
+            l,
+            '',
+            act(ls => ls.forEach(n => (n.l = Math.max(0.25, Math.min(v, len() - n.s))))),
+            list.every(n => n.l === v)
+          ]),
+          ['Legato', 'Held to the next note', act(ls => legato({ bars: len() / 16, notes }, ls))],
+          ['Staccato', 'Half as long', act(staccato)],
+          ['Pitch'],
+          ['Octave Up', 'Shift+↑', act(ls => ls.forEach(n => (n.n = Math.min(127, n.n + 12))))],
+          ['Octave Down', 'Shift+↓', act(ls => ls.forEach(n => (n.n = Math.max(0, n.n - 12))))],
+          [
+            n1 ? 'Delete ' + list.length + ' Notes' : 'Delete',
+            'Delete key',
+            act(() => ((notes = notes.filter(n => !sel.has(n))), sel.clear())),
+            false,
+            'danger'
+          ]
+        ],
+        cv,
+        true
+      );
+      setTimeout(() => a.remove(), 50);
     });
     cv.addEventListener('pointerdown', e => {
       if (e.button !== 0 || !v) return;

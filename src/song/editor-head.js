@@ -14,6 +14,7 @@ import { TR, startPat, stopPlay } from '../services/transport.js';
 import { deleteClip, dupClip } from './arrangement-input.js';
 import { toneTracks } from './library-panel.js';
 import { clipOptionsEl } from './clip-options.js';
+import { stepHits } from './step-rolls.js';
 import { recGroup } from './recording-midi.js';
 import { shapeHead } from './shape-editor.js';
 import { closeView, placeView, saveToMine, viewLabel } from './lib-view.js';
@@ -133,6 +134,33 @@ export function renderEdHead() {
         )
       )
     );
+  } else if (isDrum) {
+    /* the roll brush: clicks (and drags) along a row give its steps that roll, as the MC-707's sub steps */
+    h.append(
+      el(
+        'div',
+        { class: 'grp' },
+        el(
+          'span',
+          { class: 'hint', title: 'Right-click a hit for its roll, or pick a brush and click along a row' },
+          'Roll'
+        ),
+        seg(
+          [
+            [0, 'Off', 'Clicks add and change hits as usual'],
+            [2, '×2', 'Click hits to play them twice in their step (MC-707 sub step 1/2)'],
+            [3, '×3', 'Click hits to play them three times: triplet rolls (sub step 1/3)'],
+            [4, '×4', 'Click hits to play them four times (sub step 1/4)'],
+            ['flam', 'Flam', 'Click hits to give them a grace note just before (FLAM)']
+          ],
+          ED.rollBrush,
+          v => {
+            ED.rollBrush = v;
+            renderEdHead();
+          }
+        )
+      )
+    );
   } else if (!isDrum) {
     h.append(
       el(
@@ -249,13 +277,18 @@ export function renderEdHead() {
     act(
       'Quantize',
       () =>
-        edDo(p =>
+        edDo(p => {
+          /* a drum roll's or flam's notes are already on their step: they stay as they are */
+          const keep = new Set(
+            p.type === 'drum' ? stepHits(p).flatMap(h => (h.roll === 1 ? [] : h.ns)) : []
+          );
           p.notes.forEach(n => {
+            if (keep.has(n)) return;
             n.s = Math.min(Math.round(n.s), p.bars * 16 - 1);
             n.l = Math.max(1, Math.round(n.l));
-          })
-        ),
-      'Snap notes to the 1/16 grid'
+          });
+        }),
+      'Snap notes to the 1/16 grid (drum rolls and flams stay as they are)'
     ),
     act('◀', () => edDo(p => shiftNotes(p, -1)), 'Shift left one step'),
     act('▶', () => edDo(p => shiftNotes(p, 1)), 'Shift right one step'),

@@ -58,6 +58,15 @@ test('Kit builder: read the instruments, build a kit on the pads, hear them, sav
   await page.fill('#kbOv input[type=search]', '100');
   await page.locator('#kbOv .kbItem[data-no="100"]').dblclick();
   assert.match(await page.locator('#kbOv .kbPad').nth(8).textContent(), /Jazz Kick 1/);
+  /* right-click a pad: copy it, paste it onto another, clear that one again */
+  await page.locator('#kbOv .kbPad').nth(8).click({ button: 'right' });
+  await page.locator('.cmenu button', { hasText: 'Copy Pad' }).click();
+  await page.locator('#kbOv .kbPad').nth(15).click({ button: 'right' });
+  await page.locator('.cmenu button', { hasText: 'Paste Onto This Pad' }).click();
+  assert.match(await page.locator('#kbOv .kbPad').nth(15).textContent(), /Jazz Kick 1/);
+  await page.locator('#kbOv .kbPad').nth(15).click({ button: 'right' });
+  await page.locator('.cmenu button', { hasText: 'Clear Pad' }).click();
+  assert.doesNotMatch(await page.locator('#kbOv .kbPad').nth(15).textContent(), /Kick/);
   /* hearing No. 100 on the MC-707: clip 2 (instruments 90-177), key 21 + 10 */
   await page.waitForTimeout(500);
   const n0 = await page.evaluate(() => window.__out.length);

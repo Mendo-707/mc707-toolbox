@@ -2,6 +2,9 @@
 // playhead.
 //
 // Reads: S, ED, REC.
+import { drawRoll, setRoll, stepHits, stepNotes, rollOf, clearStep } from './step-rolls.js';
+import { barCanPaste, barClear, barCopy, barPaste, barToAll, barToNext } from './editor-ops.js';
+import { showMenu } from '../ui/menu.js';
 import { $, clamp, el, toast } from '../core/dom.js';
 import { LANES, SCALES, noteName } from '../core/theory.js';
 import { TRACK_COLORS } from '../core/device.js';
@@ -191,6 +194,34 @@ export function refreshBarSel() {
     });
     b.addEventListener('click', e => {
       if (e.detail === 0) bsPick(i, e.shiftKey);
+    });
+    /* right-click a bar: copy it about, clear it */
+    b.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      const op = (fn, msg) => () => {
+        pushUndo();
+        if (fn(p) === false) return;
+        touch(p);
+        layoutEditor();
+        refreshBarSel();
+        if (msg) toast(msg);
+      };
+      showMenu(e.clientX, e.clientY, [
+        { label: 'Copy Bar ' + (i + 1), action: () => (barCopy(p, i), toast('Bar ' + (i + 1) + ' copied')) },
+        { label: 'Paste Over Bar ' + (i + 1), disabled: !barCanPaste(p), action: op(pp => barPaste(pp, i)) },
+        '-',
+        {
+          label: 'Duplicate to Bar ' + (i + 2),
+          disabled: i + 1 >= p.bars,
+          action: op(pp => barToNext(pp, i))
+        },
+        {
+          label: 'Copy to Every Bar',
+          action: op(pp => barToAll(pp, i), 'Bar ' + (i + 1) + ' is in every bar')
+        },
+        '-',
+        { label: 'Clear Bar ' + (i + 1), danger: true, disabled: !has, action: op(pp => barClear(pp, i)) }
+      ]);
     });
     host.append(b);
   }
@@ -424,8 +455,36 @@ export function drawEditor() {
       x.fillRect(px + g.cw / 2, 0, 1, g.H);
     }
   }
+  /* drum hits in Steps: a step's notes as one hit, with its roll or flam marked */
+  if (p.type === 'drum' && !roll)
+    for (const h of stepHits(p)) {
+      const ri = g.idx.get(h.id);
+      if (ri === undefined || h.st < 0 || h.st >= g.N) continue;
+      const y = ri * g.rh,
+        px = h.st * g.cw,
+        gh = h.v <= 55,
+        ac = h.v >= 115;
+      x.fillStyle = col;
+      x.globalAlpha = gh ? 0.38 : 1;
+      rr(x, px + 2, y + 3, g.cw - 4, g.rh - 6, 4);
+      x.fill();
+      x.globalAlpha = 1;
+      if (ac) {
+        x.strokeStyle = ink;
+        x.lineWidth = 1.5;
+        rr(x, px + 3.5, y + 4.5, g.cw - 7, g.rh - 9, 3);
+        x.stroke();
+      }
+      drawRoll(x, h.roll, px + 2, y + 3, g.cw - 4, g.rh - 6, bg);
+      if (h.ns.some(n => ED.selNotes.has(n))) {
+        x.strokeStyle = ink;
+        x.lineWidth = 1.5;
+        rr(x, px + 0.5, y + 1, g.cw - 1, g.rh - 2, 2.5);
+        x.stroke();
+      }
+    }
   /* notes */
-  for (const n of p.notes) {
+  for (const n of p.type === 'drum' && !roll ? [] : p.notes) {
     const ri = g.idx.get(n.n);
     if (ri === undefined) continue;
     const y = ri * g.rh,
@@ -556,25 +615,43 @@ export function initEditor() {
     if (ED.mode === 'steps') {
       const st = Math.floor(pos);
       if (st < 0 || st >= g.N) return;
+      /* drums: a step's notes (a roll's hits, a flam's grace note) are one hit */
+      if (isDrum) {
+        const ns = stepNotes(p, r.id, st),
+          now = rollOf(ns);
+        pushUndo();
+        if (ED.rollBrush) {
+          const kind = now.roll === ED.rollBrush ? 1 : ED.rollBrush;
+          if (!setRoll(p, r.id, st, kind)) toast('A flam needs a step before it for its grace note');
+          else audition(c.t, r.id, now.v || 100);
+          ED.drag = { type: 'paint', mode: 'roll', kind, last: st + ':' + r.id };
+        } else if (ns.length) {
+          /* loud → ghost → off → loud, the whole roll or flam together */
+          if (now.v <= 55) clearStep(p, r.id, st);
+          else {
+            setRoll(p, r.id, st, now.roll, now.v >= 115 ? 42 : 127);
+            audition(c.t, r.id, now.v >= 115 ? 42 : 127);
+          }
+        } else {
+          p.notes.push({ s: st, l: 1, n: r.id, v: 100 });
+          audition(c.t, r.id, 100);
+          ED.drag = { type: 'paint', mode: 'add', last: st + ':' + r.id };
+        }
+        touch(p);
+        drawEditor();
+        gc.setPointerCapture(e.pointerId);
+        return;
+      }
       const hit = p.notes.find(n => n.n === r.id && st >= Math.floor(n.s) && st < Math.ceil(n.s + n.l - 0.001));
       if (hit) {
         pushUndo();
-        if (isDrum) {
-          if (hit.v >= 115) hit.v = 42;
-          else if (hit.v <= 55) p.notes.splice(p.notes.indexOf(hit), 1);
-          else hit.v = 127;
-          if (p.notes.includes(hit)) audition(c.t, r.id, hit.v);
-          touch(p);
-          drawEditor();
-          return;
-        }
         p.notes.splice(p.notes.indexOf(hit), 1);
         touch(p);
         drawEditor();
         ED.drag = { type: 'paint', mode: 'remove', last: st + ':' + r.id };
       } else {
         pushUndo();
-        const n = { s: st, l: isDrum ? 1 : Math.max(1, ED.snap >= 1 ? ED.snap : 1), n: r.id, v: 100 };
+        const n = { s: st, l: Math.max(1, ED.snap >= 1 ? ED.snap : 1), n: r.id, v: 100 };
         p.notes.push(n);
         audition(c.t, r.id, 100);
         touch(p);
@@ -656,6 +733,19 @@ export function initEditor() {
       if (key === d.last) return;
       d.last = key;
       const isDrum = p.type === 'drum';
+      if (isDrum) {
+        const ns = stepNotes(p, r.id, st);
+        if (d.mode === 'roll') {
+          if (rollOf(ns).roll === d.kind || !setRoll(p, r.id, st, d.kind)) return;
+        } else if (d.mode === 'add' && !ns.length) {
+          p.notes.push({ s: st, l: 1, n: r.id, v: 100 });
+          audition(c.t, r.id, 100);
+        } else if (d.mode === 'remove' && ns.length) clearStep(p, r.id, st);
+        else return;
+        touch(p);
+        drawEditor();
+        return;
+      }
       const hit = p.notes.find(n => n.n === r.id && st >= Math.floor(n.s) && st < Math.ceil(n.s + n.l - 0.001));
       if (d.mode === 'add' && !hit) {
         p.notes.push({ s: st, l: isDrum ? 1 : Math.max(1, ED.snap >= 1 ? ED.snap : 1), n: r.id, v: 100 });

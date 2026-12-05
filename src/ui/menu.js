@@ -53,6 +53,7 @@ export function showMenu(x, y, items, doc = document) {
             onmouseenter: () => fit()
           },
           el('span', {}, it.label),
+          ...(it.hint ? [el('span', { class: 'hint', style: 'margin-left:auto' }, it.hint)] : []),
           el('span', { class: 'arr' }, '▸')
         );
         const sm = el('div', { class: 'cmenu subm' });
