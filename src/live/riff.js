@@ -44,6 +44,19 @@ const STORE = 'mc707-live-riffs',
   OPTS = 'mc707-live-loop-rec',
   KEEP = 24;
 export const RIFF_BARS = [1, 2, 4, 8];
+/** Length choices: 0 is Auto (the loop closes when you tap again, at 1, 2, 4 or 8 bars). */
+export const RIFF_LENGTHS = [
+  [0, 'Auto (tap to close)'],
+  [1, '1 bar'],
+  [2, '2 bars'],
+  [4, '4 bars'],
+  [8, '8 bars']
+];
+/** Overdub: what a new layer does to the notes under it. */
+export const RIFF_DUB = [
+  ['add', 'Add to the loop'],
+  ['replace', 'Replace what it passes over']
+];
 /** Quantize: the grid a take's notes snap to, in 16ths (0: as played, to a 32nd). */
 export const RIFF_QUANT = [
   ['off', 'Off'],
@@ -89,11 +102,17 @@ export const RIFF_COUNT = [
 export const RIFF = {
   state: 'off',
   track: -1,
-  bars: 2,
+  bars: 0,
   quant: '16',
   count: 'bar',
-  auto: false,
+  auto: true,
   quiet: true,
+  /* overdub: 'add' (layers on top) or 'replace' (what it passes over goes) */
+  dubMode: 'add',
+  /* the loop pads: {track: take id} */
+  pads: {},
+  /* recording with no length set yet (Auto): it closes on the next tap */
+  open: false,
   start: 0,
   end: 0,
   t: -1,
@@ -112,7 +131,7 @@ export const RIFF = {
   /* the recording is LoopCompose's (live/loop-compose.js) */
   lc: false
 };
-const SAVED = ['track', 'bars', 'quant', 'count', 'auto', 'quiet'];
+const SAVED = ['track', 'bars', 'quant', 'count', 'auto', 'quiet', 'dubMode', 'pads'];
 try {
   const o = JSON.parse(localStorage.getItem(OPTS) || '{}');
   for (const k of SAVED) if (k in o) RIFF[k] = o[k];
@@ -129,6 +148,8 @@ try {
   kept = JSON.parse(localStorage.getItem(STORE) || '[]').filter(f => f && f.riff && Array.isArray(f.notes));
 } catch (e) {}
 for (const f of kept) FACMAP.set(f.id, f);
+/* (pads whose take is gone are empty) */
+for (const t in RIFF.pads) if (!kept.some(f => f.id === RIFF.pads[t])) delete RIFF.pads[t];
 const storeTakes = () => {
   try {
     localStorage.setItem(STORE, JSON.stringify(kept));
@@ -161,9 +182,18 @@ const changed = () => {
   animate();
 };
 /* the length being recorded: the take's for an overdub, else the panel's Length */
-const recBars = () => (RIFF.dub && FACMAP.get(RIFF.dub) ? FACMAP.get(RIFF.dub).bars : RIFF.bars);
+const recBars = () =>
+  RIFF.dub && FACMAP.get(RIFF.dub)
+    ? FACMAP.get(RIFF.dub).bars
+    : RIFF.open
+      ? RIFF_BARS.find(b => b >= playedBars()) || 8
+      : RIFF.take || RIFF.bars || 8;
+/* bars played so far in a recording (a tap up to a little after a bar line counts as on it) */
+const playedBars = () => Math.max(1, Math.ceil((heard() - RIFF.start - 6) / 32));
 const trackName = t => (t >= 0 && S.tracks[t] ? S.tracks[t].name : 'the track you play');
 /* where the music you hear is, in ticks (the scheduler runs a little ahead) */
+/** Where the music you hear is, in ticks. */
+export const riffHeard = () => heard();
 const heard = () => (lvOn() ? TR.tick - Math.max(0, TR.nextTime - lvNow()) / tickDur() : TR.tick);
 
 /** Settings and the panel's choices: track, bars, quant, count, auto, quiet. */
@@ -176,10 +206,16 @@ export function riffSet(k, v) {
 }
 
 /* ---- recording ---- */
-/** ● Rec: record from the next bar line (or after a bar's count-in), starting the jam if it is stopped. */
-export function riffArm() {
+/**
+ * ● Rec: record from the next bar line (or after a bar's count-in), starting the jam if it is stopped. On, a
+ * recording with Auto length closes (riffClose), any other is cancelled. track: a loop pad's track (the take
+ * goes on the pad and plays the moment it closes), else the Record to choice.
+ */
+export function riffArm(track) {
+  if (RIFF.state === 'rec' && RIFF.open) return riffClose();
   if (RIFF.state !== 'off') return riffCancel();
-  const want = RIFF.track,
+  const pad = track != null && track >= 0,
+    want = pad ? track : RIFF.track,
     solo = LV.ctl ? LV.ctl.soloT : -1;
   /* the track chosen; or a keyboard's solo track; or the first the MC-707's keys play */
   let t = want >= 0 ? want : CTL.inp && solo >= 0 ? solo : -1;
@@ -195,14 +231,17 @@ export function riffArm() {
   }
   /* at least two beats to get ready, a whole bar more with the count-in */
   const bar = fresh ? 32 : Math.ceil((TR.tick + 16) / 32) * 32,
-    start = RIFF.count === 'count' && !fresh ? bar + 32 : bar;
+    start = RIFF.count === 'count' && !fresh ? bar + 32 : bar,
+    open = !RIFF.bars;
   Object.assign(RIFF, {
     state: 'wait',
     from: TR.tick,
     start,
-    end: start + RIFF.bars * 32,
-    bars: RIFF.bars,
-    take: RIFF.bars,
+    /* Auto: up to 8 bars, closed by the next tap */
+    end: start + (RIFF.bars || 8) * 32,
+    take: RIFF.bars || 0,
+    open,
+    pad,
     t,
     notes: [],
     held: {},
@@ -212,11 +251,25 @@ export function riffArm() {
   });
   changed();
 }
+/**
+ * Close an Auto-length recording: the loop is the bars played so far (to 1, 2, 4 or 8), and recording goes
+ * on to the end of the last of them (tapped on a bar line, it ends there).
+ */
+export function riffClose() {
+  if (RIFF.state !== 'rec' || !RIFF.open) return;
+  const b = RIFF_BARS.find(x => x >= playedBars()) || 8;
+  RIFF.open = false;
+  RIFF.take = b;
+  RIFF.end = RIFF.start + b * 32;
+  if (TR.tick >= RIFF.end) riffDone(TR.tick, b);
+  else changed();
+}
 /** Cancel: the recording is thrown away and the track plays its own part again. */
 export function riffCancel() {
   if (RIFF.state === 'off') return;
   const t = RIFF.t;
   RIFF.state = 'off';
+  RIFF.open = false;
   RIFF.notes = [];
   RIFF.held = {};
   RIFF.dub = null;
@@ -229,6 +282,8 @@ export function riffCancel() {
 export function riffStopped() {
   if (RIFF.state !== 'off') {
     RIFF.state = 'off';
+    RIFF.open = false;
+    RIFF.pad = false;
     RIFF.notes = [];
     RIFF.held = {};
     RIFF.dub = null;
@@ -240,25 +295,30 @@ export function riffStopped() {
 /** ■ Stop: end the recording now; the take is the shortest length that holds what you played. */
 export function riffStopEarly() {
   if (RIFF.state !== 'rec') return riffCancel();
+  if (RIFF.dub && RIFF.cont) return riffDubEnd();
   if (RIFF.dub) return riffDone(TR.tick, recBars());
+  if (RIFF.open) return riffClose();
   const played = Math.max(1, Math.ceil((heard() - RIFF.start) / 32)),
     bars = RIFF_BARS.find(b => b >= played) || RIFF.bars;
-  riffDone(Math.ceil(TR.tick / 32) * 32, Math.min(bars, RIFF.bars));
+  riffDone(Math.ceil(TR.tick / 32) * 32, Math.min(bars, RIFF.take || RIFF.bars || 8));
 }
 /** The track being recorded to is quiet while it records (the set's own part stops), unless set otherwise. */
-export const riffQuiet = t => RIFF.state === 'rec' && RIFF.quiet && t === RIFF.t && !RIFF.dub;
+export const riffQuiet = t => RIFF.state === 'rec' && t === RIFF.t && (RIFF.dub ? RIFF.replace : RIFF.quiet);
 
 /** A note from the keyboard on its solo track (as it sounds: octave and snap applied). */
 export function riffNote(nn, v, on) {
-  if (RIFF.state === 'off') return;
   const solo = LV.ctl ? LV.ctl.soloT : -1;
+  heardNote(solo, nn, v, on);
+  if (RIFF.state === 'off') return;
   if (RIFF.t < 0 && on && solo >= 0) RIFF.t = solo;
   if (RIFF.t !== solo) return void miss(solo, on);
   riffAt(nn, v, on);
 }
 /** A note played on the MC-707 itself, on track t: recorded when it is the track recorded to (or the first). */
 export function riffKey(t, nn, v, on) {
-  if (RIFF.state === 'off' || !S.tracks[t] || S.tracks[t].type !== 'tone') return;
+  if (!S.tracks[t] || S.tracks[t].type !== 'tone') return;
+  heardNote(t, nn, v, on);
+  if (RIFF.state === 'off') return;
   if (RIFF.t < 0 && on) RIFF.t = t;
   if (RIFF.t === t) riffAt(nn, v, on);
   else miss(t, on);
@@ -271,7 +331,8 @@ function miss(t, on) {
 }
 /* where a note falls, in 16ths from the start, as played (to a 32nd); Quantize snaps it afterwards */
 function riffAt(nn, v, on) {
-  const steps = recBars() * 16;
+  /* (an Auto-length loop takes notes up to 8 bars, until it is closed) */
+  const steps = (RIFF.open && !RIFF.dub ? 8 : recBars()) * 16;
   let at = Math.round(heard() - RIFF.start) / 2;
   /* an overdub: where the note falls in the take as it loops */
   if (RIFF.dub) {
@@ -329,26 +390,43 @@ function riffDone(tick, bars) {
   }
   RIFF.held = {};
   RIFF.state = 'off';
+  RIFF.open = false;
   handBack(t);
-  /* as played (kept, so Quantize can change later), and snapped to the grid chosen */
-  const raw = riffQuantize(
-      RIFF.notes.filter(x => x.s < steps).map(x => ({ ...x, l: Math.min(x.l, steps - x.s) })),
-      'off',
-      bars
-    ),
-    notes = riffQuantize(raw, RIFF.quant, bars);
-  if (!notes.length || t < 0 || !S.tracks[t]) {
+  const f = makeTake(t, bars, RIFF.notes, RIFF.key, RIFF.mode);
+  if (!f) {
     changed();
     took(null, tick);
     return void toast('Nothing was played, so no take: press ● Rec to try again');
   }
+  /* (LoopCompose, recording, puts the take on its track itself) */
+  const lc = RIFF.lc,
+    pad = RIFF.pad;
+  RIFF.lc = false;
+  RIFF.pad = false;
+  /* from its start: a bar still to come (■ Stop part way through one) waits as a cue, so the take does not
+     play its end until then; a loop pad's take plays at once (the recording ended on its bar line) */
+  if ((pad || RIFF.auto) && !lc) riffPin(t, f.id, tick);
+  took(f, tick);
+  changed();
+}
+/* a take from notes played on track t (16ths from its start), kept and on the track's loop pad; null if no
+   notes. As played (kept, so Quantize can change later), and snapped to the grid chosen. */
+function makeTake(t, bars, played, key, mode) {
+  const steps = bars * 16,
+    raw = riffQuantize(
+      played.filter(x => x.s < steps).map(x => ({ ...x, l: Math.min(x.l, steps - x.s) })),
+      'off',
+      bars
+    ),
+    notes = riffQuantize(raw, RIFF.quant, bars);
+  if (!notes.length || t < 0 || !S.tracks[t]) return null;
   const f = {
-    id: 'riff' + Date.now().toString(36),
+    id: 'riff' + Date.now().toString(36) + (++made).toString(36),
     name: 'Take ' + (kept.length + 1),
     type: 'tone',
     genre: LV.style,
     bars,
-    key: { root: RIFF.key, scale: RIFF.mode },
+    key: { root: key, scale: mode },
     notes,
     raw,
     q: RIFF.quant,
@@ -359,15 +437,86 @@ function riffDone(tick, bars) {
   FACMAP.set(f.id, f);
   keep(f);
   RIFF.last = f.id;
-  /* (LoopCompose, recording, puts the take on its track itself) */
-  const lc = RIFF.lc;
-  RIFF.lc = false;
-  /* from its start: a bar still to come (■ Stop part way through one) waits as a cue, so the take does not
-     play its end until then */
-  if (RIFF.auto && !lc) riffPin(t, f.id, tick);
-  took(f, tick);
-  changed();
+  /* the newest take on a track is its loop pad's */
+  RIFF.pads[t] = f.id;
+  saveOpts();
+  return f;
 }
+let made = 0;
+
+/* ---- Capture: what you just played, made a loop after the fact ---- */
+/* every note played on a melody track while the jam runs, for the last 20 bars: {t, n, v, on, at (ticks)} */
+const CAP = [];
+function heardNote(t, n, v, on) {
+  if (t < 0 || !lvOn()) return;
+  const at = heard();
+  CAP.push({ t, n, v, on, at });
+  while (CAP.length && (CAP[0].at < at - 20 * 32 || CAP.length > 4000)) CAP.shift();
+  if (on && RIFF.lastT !== t) {
+    RIFF.lastT = t;
+    changed();
+  }
+}
+/* track t's notes in the buffer: {at, end, n, v}, in order (one still held ends now) */
+function capNotes(t) {
+  const out = [],
+    open = {};
+  for (const e of CAP) {
+    if (e.t !== t) continue;
+    if (e.on) open[e.n] = out.push({ at: e.at, end: -1, n: e.n, v: e.v }) - 1;
+    else if (open[e.n] != null) ((out[open[e.n]].end = e.at), delete open[e.n]);
+  }
+  const h = heard();
+  for (const x of out) if (x.end < 0) x.end = h;
+  return out;
+}
+/* how alike two stretches of notes are, 0 to 1 (the same pitches starting within a 16th of each other) */
+function alike(a, b, shift) {
+  if (!a.length || !b.length) return 0;
+  const hit = a.filter(x => b.some(y => y.n === x.n && Math.abs(y.at + shift - x.at) <= 2)).length;
+  return hit / Math.max(a.length, b.length);
+}
+/**
+ * What Capture would make now: {t, bars, ws, end} (the bars from ws to end, in ticks), or null. The loop
+ * ends at the bar line after the last note played; Auto length is the phrase you played (from the first note
+ * after a bar's silence) in 1, 2, 4 or 8 bars, or for a longer one the shortest length that repeats.
+ */
+export function riffCapWhat(t = RIFF.lastT, bars = RIFF.bars) {
+  if (t == null || t < 0 || !lvOn()) return null;
+  const ns = capNotes(t);
+  if (!ns.length) return null;
+  const last = ns[ns.length - 1].at,
+    end = Math.ceil((last + 1) / 32) * 32;
+  let first = last;
+  for (let i = ns.length - 1; i > 0 && ns[i].at - ns[i - 1].end < 32; i--) first = ns[i - 1].at;
+  const span = Math.max(1, (end - Math.floor((first + 4) / 32) * 32) / 32);
+  let L = bars || RIFF_BARS.find(b => b >= span);
+  if (!L) {
+    const inBar = (a, b) => ns.filter(x => x.at >= a && x.at < b);
+    L = RIFF_BARS.find(b => alike(inBar(end - b * 32, end), inBar(end - 2 * b * 32, end - b * 32), b * 32) >= 0.7) || 8;
+  }
+  return { t, bars: L, ws: end - L * 32, end };
+}
+/** ⟲ Capture: the last bars played on a track become its loop, playing from the next bar. */
+export function riffCapture(t = RIFF.lastT, bars = RIFF.bars) {
+  if (!lvOn()) return void toast('Start the jam and play something, then Capture it');
+  const w = riffCapWhat(t, bars);
+  if (!w) return void toast('Nothing played yet to capture: play a melody track, then press Capture');
+  const played = capNotes(w.t)
+    .filter(x => x.at >= w.ws - 2 && x.at < w.end)
+    .map(x => ({
+      s: Math.max(0, Math.round(x.at - w.ws) / 2),
+      l: Math.max(0.5, (Math.min(x.end, w.end) - x.at) / 2),
+      n: x.n,
+      v: x.v
+    }));
+  const f = makeTake(w.t, w.bars, played, LV.key, LV.mode === 'major' ? 'major' : 'minor');
+  if (!f) return void toast('Nothing played in those bars');
+  riffPin(w.t, f.id, nextBar());
+  changed();
+  toast('Captured ' + bars_(w.bars) + ' on ' + trackName(w.t) + ': it loops from the next bar');
+}
+const bars_ = n => n + (n > 1 ? ' bars' : ' bar');
 
 /* ---- takes in the set ---- */
 /* a take on its track now (remembering the set's own part), or (id null) the set's own part back */
@@ -482,10 +631,20 @@ export function riffDeleteUnused() {
 
 /* ---- a take grows: overdub layers, speed, variations, My patterns ---- */
 /* the take from what was played first and each layer on top, snapped to its Quantize */
+/* a layer is its notes, or {n, cut: [from, to]} for a Replace pass: the notes it passed over (from to to, in
+   16ths, round the loop's end when from > to) go, then its own are added */
+const inCut = (s, [a, b]) => (a <= b ? s >= a && s < b : s >= a || s < b);
+export function riffLayered(f) {
+  let acc = (f.base || f.raw || f.notes).slice();
+  for (const L of f.layers || []) {
+    if (Array.isArray(L)) acc = acc.concat(L);
+    else acc = (L.cut ? acc.filter(n => !inCut(n.s, L.cut)) : acc).concat(L.n);
+  }
+  return acc;
+}
 function rebuild(f) {
-  const base = f.base || f.raw || f.notes;
   f.raw = riffQuantize(
-    [...base, ...(f.layers || []).flat()].filter(n => n.s < f.bars * 16),
+    riffLayered(f).filter(n => n.s < f.bars * 16),
     'off',
     f.bars
   );
@@ -494,57 +653,122 @@ function rebuild(f) {
   storeTakes();
   changed();
 }
-/** ＋ Overdub: record another layer over a playing take, for one time round, from the next bar. */
-export function riffDub(id) {
+/**
+ * ＋ Overdub: record over a playing take. From the next bar for one time round; or (loop pads: cont) from now,
+ * every time round as a layer of its own, until riffDubEnd. Overdub mode Replace takes the notes each pass
+ * goes over away (the track is quiet under you while it does).
+ */
+export function riffDub(id, cont = false) {
   const f = FACMAP.get(id);
   if (!f || RIFF.state !== 'off') return;
   if (!lvOn() || riffPlaying(f.track) !== id) return void toast('▶ Play the take first, then overdub over it');
-  const start = nextBar();
+  const top = LV.voices[f.track][0],
+    L = f.bars * 32,
+    /* continuous: from now, each pass ending where the loop goes round */
+    start = cont ? TR.tick : nextBar(),
+    round = top.start + Math.ceil((start - top.start + 1) / L) * L,
+    end = cont ? (round - start < 8 ? round + L : round) : start + L;
   Object.assign(RIFF, {
-    state: 'wait',
+    state: cont ? 'rec' : 'wait',
     from: TR.tick,
     start,
-    end: start + f.bars * 32,
+    end,
     take: f.bars,
     t: f.track,
     notes: [],
     held: {},
     miss: -1,
-    dub: id
+    dub: id,
+    cont,
+    dubG: Date.now(),
+    replace: RIFF.dubMode === 'replace',
+    /* where in the loop this pass starts (for Replace), in 16ths */
+    cutFrom: ((((start - top.start) % L) + L) % L) / 2
   });
   if (CTL.inp && LV.ctl) LV.ctl.soloT = f.track;
   changed();
 }
-function dubDone(bars) {
+/** Overdub off (a tap on its pad): what this pass has so far is kept as a layer, and the take plays on. */
+export function riffDubEnd() {
+  if (!RIFF.dub || RIFF.state === 'off') return;
+  if (RIFF.state === 'wait') return riffCancel();
+  RIFF.cont = false;
+  dubDone(recBars(), true);
+}
+function dubDone(bars, now = false) {
   const f = FACMAP.get(RIFF.dub),
-    steps = bars * 16;
+    steps = bars * 16,
+    top = f && LV.voices[f.track] && LV.voices[f.track][0],
+    L = steps * 2,
+    /* where the pass reached: the loop's round, or (punched out) where it is now */
+    upTo = now && top ? ((((heard() - top.start) % L) + L) % L) / 2 : RIFF.cutFrom;
+  const carry = RIFF.cont ? { ...RIFF.held } : {};
   for (const nn in RIFF.held) {
     const h = RIFF.held[nn];
-    RIFF.notes.push({ s: h.s, l: Math.max(0.5, steps - h.s), n: +nn, v: h.v });
+    RIFF.notes.push({ s: h.s, l: Math.max(0.5, (now ? upTo : steps) - h.s), n: +nn, v: h.v });
   }
-  const layer = riffQuantize(
-    RIFF.notes.filter(x => x.s < steps).map(x => ({ ...x, l: Math.min(x.l, steps - x.s) })),
+  const notes = riffQuantize(
+    RIFF.notes.filter(x => x.s < steps).map(x => ({ ...x, l: Math.max(0.25, Math.min(x.l, steps - x.s)) })),
     'off',
     bars
   );
-  Object.assign(RIFF, { state: 'off', held: {}, notes: [], dub: null });
+  /* a Replace pass: the stretch it went over (the whole loop after the first pass) */
+  const whole = !now && RIFF.passes > 0,
+    cut = RIFF.replace ? (whole ? [0, steps] : [RIFF.cutFrom, now ? upTo : steps]) : null,
+    /* (each layer of one overdub carries its number, so undo takes the whole overdub off at once) */
+    layer = { n: notes, cut, g: RIFF.dubG };
+  /* a pass that added nothing and replaced next to nothing is no layer */
+  if (f && (notes.length || (cut && cut[1] - cut[0] + (cut[1] < cut[0] ? steps : 0) >= 1))) {
+    f.base = f.base || (f.raw || f.notes).slice();
+    f.layers = [...(f.layers || []), layer];
+    f.redo = [];
+    rebuild(f);
+  }
+  if (RIFF.cont && f && riffPlaying(f.track) === f.id) {
+    /* on round: the next pass, notes still held carried over from its start */
+    const L2 = f.bars * 32;
+    Object.assign(RIFF, {
+      notes: [],
+      held: Object.fromEntries(Object.entries(carry).map(([n, h]) => [n, { s: 0, v: h.v }])),
+      start: RIFF.end,
+      end: RIFF.end + L2,
+      cutFrom: 0,
+      passes: (RIFF.passes || 0) + 1
+    });
+    return void changed();
+  }
+  Object.assign(RIFF, { state: 'off', held: {}, notes: [], dub: null, cont: false, replace: false, passes: 0 });
   if (!f) return void changed();
   RIFF.last = f.id;
-  if (!layer.length) {
-    changed();
-    return void toast('Nothing was played, so no new layer');
-  }
-  f.base = f.base || (f.raw || f.notes).slice();
-  f.layers = [...(f.layers || []), layer];
-  rebuild(f);
-  toast('Layer ' + f.layers.length + ' added to ' + f.name + ' (↶ Undo layer takes it off)');
+  changed();
+  if (!notes.length && !cut) return void toast('Nothing was played, so no new layer');
+  toast('Overdub ' + riffDubs(f) + ' on ' + f.name + ' (↶ Undo takes it off)');
 }
-/** ↶ Undo layer: the last overdub off again. */
+/** ↶ Undo layer: the last overdub off again (↷ Redo puts it back). */
 export function riffUndoLayer(id) {
   const f = FACMAP.get(id);
-  if (!f || !(f.layers || []).length) return;
-  f.layers = f.layers.slice(0, -1);
+  if (!f || !(f.layers || []).length) return false;
+  /* the last overdub: every layer it made */
+  const ls = f.layers,
+    g = ls[ls.length - 1].g;
+  let i = ls.length - 1;
+  while (g != null && i > 0 && ls[i - 1].g === g) i--;
+  f.redo = [...(f.redo || []), ls.slice(i)];
+  f.layers = ls.slice(0, i);
   rebuild(f);
+  return true;
+}
+/** How many overdubs a take has (each one's passes count once). */
+export const riffDubs = f => new Set((f.layers || []).map((L, i) => (L.g != null ? 'g' + L.g : i))).size;
+/** ↷ Redo layer: the last layer undone on again. */
+export function riffRedoLayer(id) {
+  const f = FACMAP.get(id);
+  if (!f || !(f.redo || []).length) return false;
+  const back = f.redo[f.redo.length - 1];
+  f.layers = [...(f.layers || []), ...(Array.isArray(back) && !back.n ? back : [back])];
+  f.redo = f.redo.slice(0, -1);
+  rebuild(f);
+  return true;
 }
 /** ½× / 2×: the take at half speed (twice as long, up to 8 bars) or double speed (played twice). */
 export function riffSpeed(id, k) {
@@ -633,6 +857,10 @@ export function riffSaveMine(id) {
 
 /* ---- what you see ---- */
 /** A picture of notes: a little piano roll, bars across, pitch up (an SVG). */
+/** A take's notes drawn as a small piano roll (opts.at: a playhead, in 16ths; opts.cls: a class). */
+export function riffRoll(notes, bars, opts = {}) {
+  return roll(notes, bars, opts);
+}
 function roll(notes, bars, opts = {}) {
   const W = bars * 16,
     ns = notes.length ? notes : [],
@@ -690,7 +918,12 @@ function now() {
       bar = Math.min(nb, Math.floor((h - RIFF.start) / 32) + 1);
     return {
       big: '●',
-      line: (RIFF.dub ? 'Overdubbing ' : 'Recording ') + tn + ': bar ' + Math.max(1, bar) + ' of ' + nb,
+      line:
+        (RIFF.dub ? 'Overdubbing ' : 'Recording ') +
+        tn +
+        ': bar ' +
+        Math.max(1, RIFF.open ? Math.floor((h - RIFF.start) / 32) + 1 : bar) +
+        (RIFF.open ? ' (tap its pad, or Stop, to close the loop)' : ' of ' + nb),
       badge:
         (RIFF.dub ? '● DUB ' : '● REC ') +
         (RIFF.t >= 0 ? S.tracks[RIFF.t].name + ' ' : '') +
@@ -753,6 +986,8 @@ const sel = (label, val, opts, on, disabled) =>
 const btn = (label, fn, title, cls) =>
   el('button', { type: 'button', class: 'btn sm' + (cls ? ' ' + cls : ''), title: title || '', onclick: fn }, label);
 const bars = n => n + (n > 1 ? ' bars' : ' bar');
+let optsOpen = false,
+  histOpen = false;
 
 /**
  * The Loop rec panel: choices, ● Rec, the recording as it happens, the take just made, and the takes.
@@ -761,7 +996,9 @@ const bars = n => n + (n > 1 ? ' bars' : ' bar');
  * takeActs(take) more buttons on a take's card, info() what it is doing, listen(fn) its changes.
  */
 export function riffPanel(ext = {}) {
-  const box = el('div', { class: 'riffPanel' });
+  const box = el('div', { class: 'riffPanel' }),
+    /* the loop pads (live/looper.js, through LoopCompose's panel), drawn once: they redraw themselves */
+    pads = ext.pads ? ext.pads() : null;
   let card = null,
     strip = null,
     fill = null,
@@ -794,20 +1031,34 @@ export function riffPanel(ext = {}) {
   views.add(tick);
   const draw = () => {
     const going = RIFF.state !== 'off';
-    const head = el(
-      'div',
-      { class: 'riffRow' },
-      sel('Record to', RIFF.track, trackOpts(), v => riffSet('track', +v), going),
-      sel(
-        'Length',
-        RIFF.bars,
-        RIFF_BARS.map(n => [n, bars(n)]),
-        v => riffSet('bars', +v),
-        going
+    /* the choices, out of the way under ⚙ (open while you set them) */
+    const opts = el(
+      'details',
+      {
+        class: 'riffOpts',
+        open: optsOpen,
+        ontoggle: e => (optsOpen = e.target.open)
+      },
+      el(
+        'summary',
+        {},
+        '⚙ ' +
+          [
+            RIFF.bars ? bars(RIFF.bars) : 'Auto length',
+            RIFF.quant === 'off' ? 'not quantized' : 'quantize ' + RIFF.quant.replace('t', 'T'),
+            RIFF.dubMode === 'replace' ? 'overdub replaces' : 'overdub adds'
+          ].join(' · ')
       ),
-      sel('Quantize', RIFF.quant, RIFF_QUANT, v => riffSet('quant', v), going)
+      el(
+        'div',
+        { class: 'riffRow' },
+        sel('Length', RIFF.bars, RIFF_LENGTHS, v => riffSet('bars', +v), going),
+        sel('Quantize', RIFF.quant, RIFF_QUANT, v => riffSet('quant', v), going),
+        sel('Overdub', RIFF.dubMode, RIFF_DUB, v => riffSet('dubMode', v), going)
+      ),
+      ...(ext.options ? ext.options(going) : [])
     );
-    const more = ext.options ? ext.options(going) : [],
+    const more = [],
       own = (!going && ext.rec && ext.rec()) || null;
     /* idle: ● Rec and where it will listen; going: the count-down or the recording; done: the take */
     card = strip = fill = status = big = null;
@@ -861,6 +1112,7 @@ export function riffPanel(ext = {}) {
           'div',
           { class: 'riffRow' },
           rec,
+          sel('Record to', RIFF.track, trackOpts(), v => riffSet('track', +v), going),
           el(
             'span',
             { class: 'hint riffStat' },
@@ -882,7 +1134,7 @@ export function riffPanel(ext = {}) {
                   'span',
                   { class: 'riffStat' },
                   `${last.name} is ready: ${(last.clean || last.notes).length} notes on ${trackName(last.track)}, ${bars(last.bars)}` +
-                    ((last.layers || []).length ? ', ' + (last.layers.length + 1) + ' layers' : '') +
+                    (riffDubs(last) ? ', ' + (riffDubs(last) + 1) + ' layers' : '') +
                     '. ' +
                     (riffPlaying(last.track) === last.id ? 'Playing in the set.' : 'The set is unchanged.')
                 )
@@ -933,62 +1185,71 @@ export function riffPanel(ext = {}) {
     }
     const takes = riffTakes().slice(0, 8);
     box.replaceChildren(
-      head,
+      ...(pads ? [pads] : []),
+      opts,
       ...more,
       main,
       ...[ext.info ? ext.info() : null].filter(Boolean),
-      el('h4', { class: 'riffH' }, 'Takes'),
-      takes.length
-        ? el(
-            'ul',
-            { class: 'riffTakes', 'aria-label': 'Takes' },
-            ...takes.map(f => {
-              const on = riffPlaying(f.track) === f.id,
-                keptHere = riffKept(f.id);
-              return el(
-                'li',
-                { class: (on ? 'on' : '') + (f.id === RIFF.last ? ' last' : '') },
-                el(
-                  'div',
-                  {
-                    class: 'riffName',
-                    role: 'button',
-                    tabindex: 0,
-                    title: 'Show this take’s card: overdub, vary, speed and save it',
-                    onclick: () => ((RIFF.last = f.id), changed())
-                  },
-                  el('b', {}, f.name),
-                  el('span', { class: 'hint' }, trackName(f.track) + ' · ' + bars(f.bars) + (on ? ' · playing' : ''))
-                ),
-                roll(f.notes, f.bars, { cls: 'mini' }),
-                el(
-                  'div',
-                  { class: 'riffActs' },
+      el(
+        'details',
+        { class: 'riffHist', open: histOpen, ontoggle: e => (histOpen = e.target.open) },
+        el(
+          'summary',
+          { class: 'riffH' },
+          'History · ' + riffTakes().length + (riffTakes().length === 1 ? ' take' : ' takes')
+        ),
+        takes.length
+          ? el(
+              'ul',
+              { class: 'riffTakes', 'aria-label': 'Takes' },
+              ...takes.map(f => {
+                const on = riffPlaying(f.track) === f.id,
+                  keptHere = riffKept(f.id);
+                return el(
+                  'li',
+                  { class: (on ? 'on' : '') + (f.id === RIFF.last ? ' last' : '') },
                   el(
-                    'select',
+                    'div',
                     {
-                      class: 'riffQ',
-                      'aria-label': 'Quantize ' + f.name,
-                      title: 'Quantize this take (from the notes as you played them)',
-                      onchange: e => riffRequant(f.id, e.target.value)
+                      class: 'riffName',
+                      role: 'button',
+                      tabindex: 0,
+                      title: 'Show this take’s card: overdub, vary, speed and save it',
+                      onclick: () => ((RIFF.last = f.id), changed())
                     },
-                    ...RIFF_QUANT.map(([v, l]) =>
-                      el('option', { value: v, selected: v === (f.q || 'off') }, l.replace(' triplets', 'T'))
-                    )
+                    el('b', {}, f.name),
+                    el('span', { class: 'hint' }, trackName(f.track) + ' · ' + bars(f.bars) + (on ? ' · playing' : ''))
                   ),
-                  takeBtn(f),
-                  btn(
-                    '★',
-                    () => riffKeep(f.id),
-                    keptHere ? 'This scene keeps it: click to let it go' : 'This scene keeps it',
-                    keptHere ? 'on' : ''
-                  ),
-                  btn('✕', () => riffDelete(f.id), 'Delete this take')
-                )
-              );
-            })
-          )
-        : el('p', { class: 'hint' }, 'No takes yet. Nothing in the set changes until you ▶ Play a take.')
+                  roll(f.notes, f.bars, { cls: 'mini' }),
+                  el(
+                    'div',
+                    { class: 'riffActs' },
+                    el(
+                      'select',
+                      {
+                        class: 'riffQ',
+                        'aria-label': 'Quantize ' + f.name,
+                        title: 'Quantize this take (from the notes as you played them)',
+                        onchange: e => riffRequant(f.id, e.target.value)
+                      },
+                      ...RIFF_QUANT.map(([v, l]) =>
+                        el('option', { value: v, selected: v === (f.q || 'off') }, l.replace(' triplets', 'T'))
+                      )
+                    ),
+                    takeBtn(f),
+                    btn(
+                      '★',
+                      () => riffKeep(f.id),
+                      keptHere ? 'This scene keeps it: click to let it go' : 'This scene keeps it',
+                      keptHere ? 'on' : ''
+                    ),
+                    btn('✕', () => riffDelete(f.id), 'Delete this take')
+                  )
+                );
+              })
+            )
+          : el('p', { class: 'hint' }, 'No takes yet: tap a loop pad, or ⟲ Capture what you just played.')
+      )
     );
     tick();
   };

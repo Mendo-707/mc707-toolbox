@@ -2109,3 +2109,153 @@ input[type='number'] {
     margin-bottom: 4px;
   }
 }
+
+/* ---- the looper: a pad per melody track (live/looper.js) ---- */
+.lpPads {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lpTop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lpTop .lpGap {
+  flex: 1;
+}
+.lpTop .lpCap:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.lpPad {
+  --st: color-mix(in srgb, var(--tc) 70%, #888);
+  display: grid;
+  grid-template-columns: 44px 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 6px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--tc) 30%, transparent);
+  border-left: 4px solid var(--tc);
+  background: color-mix(in srgb, var(--tc) 6%, transparent);
+}
+.lpPad.sel {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tc) 70%, transparent);
+}
+.lpTap {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--st);
+  background: transparent;
+  color: var(--st);
+  font: 700 18px/1 inherit;
+  font-family: inherit;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.lpTap:hover {
+  background: color-mix(in srgb, var(--st) 18%, transparent);
+}
+.lpPad.empty .lpTap {
+  --st: #ef4444;
+  opacity: 0.85;
+}
+.lpPad.wait .lpTap {
+  --st: #f59e0b;
+  background: conic-gradient(color-mix(in srgb, #f59e0b 45%, transparent) calc(var(--fill, 0) * 360deg), transparent 0);
+}
+.lpPad.rec .lpTap {
+  --st: #ef4444;
+  background: #ef4444;
+  color: #fff;
+  animation: lpBlink 1s steps(2) infinite;
+}
+.lpPad.dub .lpTap {
+  --st: #f59e0b;
+  background: #f59e0b;
+  color: #111;
+}
+.lpPad.play .lpTap {
+  --st: #22c55e;
+  background: color-mix(in srgb, #22c55e 22%, transparent);
+}
+.lpPad.cued .lpTap {
+  --st: #22c55e;
+  animation: lpBlink 0.5s steps(2) infinite;
+}
+.lpPad.rec,
+.lpPad.dub {
+  border-color: color-mix(in srgb, #ef4444 60%, transparent);
+}
+@keyframes lpBlink {
+  50% {
+    opacity: 0.6;
+  }
+}
+.lpMid {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.lpName {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.lpName b {
+  font-size: 13px;
+}
+.lpState {
+  font-size: 11px;
+  opacity: 0.75;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lpMid .riffRoll,
+.lpEmpty {
+  height: 18px;
+}
+.lpEmpty {
+  border-radius: 4px;
+  border: 1px dashed color-mix(in srgb, var(--tc) 35%, transparent);
+}
+.lpHead {
+  position: absolute;
+  bottom: 0;
+  width: 2px;
+  height: 18px;
+  background: var(--text, #fff);
+  opacity: 0.8;
+  pointer-events: none;
+}
+.lpStop,
+.lpMore {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--line, rgba(127, 127, 127, 0.35));
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.lpStop:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.riffOpts > summary,
+.riffHist > summary {
+  cursor: pointer;
+  font-size: 12px;
+  opacity: 0.8;
+  padding: 2px 0;
+}
+.riffOpts[open] > .riffRow {
+  margin-top: 6px;
+}

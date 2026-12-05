@@ -3,6 +3,7 @@
 //
 // Reads: LV, MIDI, DEV.
 import { riffKey } from './riff.js';
+import { loopKey } from './looper.js';
 import { S } from '../core/state.js';
 import { lvUserNote } from './moves.js';
 import { $, clamp, el, toast } from '../core/dom.js';
@@ -307,6 +308,11 @@ export function liveKeyDown(e) {
   if (i >= 0) {
     e.preventDefault();
     if (!e.repeat) livePadDown(i);
+    return true;
+  }
+  /* the looper: L rec / dub, Z undo, X redo, C capture */
+  if (!e.repeat && loopKey(e)) {
+    e.preventDefault();
     return true;
   }
   return false;

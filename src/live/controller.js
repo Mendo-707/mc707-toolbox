@@ -14,7 +14,8 @@ import { LV, NOTEN, mkEnv, noteLbl, saveLive } from './state.js';
 import { actLabel, lvNow } from './themes.js';
 import { lvSendCC, lvUserNote } from './moves.js';
 import { liveBreak } from './breaks.js';
-import { riffArm, riffNote } from './riff.js';
+import { riffNote } from './riff.js';
+import { loopCapture, loopTap, loopUndo } from './looper.js';
 import { liveStart, liveStop, lvTarget } from './engine.js';
 import {
   liveBuildDrop,
@@ -143,7 +144,9 @@ export function ctlTargets() {
     ['play', 'Play button', 'Start / stop'],
     ['stop', 'Stop button', 'Stop'],
     ['brk', 'Any button', 'Break'],
-    ['riff', 'Any button', 'Record riff']
+    ['riff', 'Any button', 'Loop: rec / dub'],
+    ['lpUndo', 'Any button', 'Loop: undo'],
+    ['lpCap', 'Any button', 'Loop: capture']
   );
   return out;
 }
@@ -327,7 +330,12 @@ function ctlDo(tg, val, press, release) {
   } else if (tg === 'brk') {
     if (press) liveBreak();
   } else if (tg === 'riff') {
-    if (press) riffArm();
+    /* the looper's one button, on the pad last used */
+    if (press) loopTap();
+  } else if (tg === 'lpUndo') {
+    if (press) loopUndo();
+  } else if (tg === 'lpCap') {
+    if (press) loopCapture();
   }
 }
 function onCtlIn(ev) {

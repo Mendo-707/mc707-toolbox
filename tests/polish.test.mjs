@@ -69,7 +69,7 @@ test('Template builder: Escape closes it at once; the first time it takes the so
   assert.deepEqual(errors, []);
 });
 
-test('Live Mode: Loop rec, with LoopCompose in it, opens the right column', async () => {
+test('Live Mode: the Looper, with LoopCompose in it, opens the right column', async () => {
   const { page, errors } = await openApp();
   await page.click('#menubar .mtab[data-mode=live]');
   const top = await page.evaluate(() => {
@@ -78,6 +78,9 @@ test('Live Mode: Loop rec, with LoopCompose in it, opens the right column', asyn
   });
   assert.deepEqual(top, ['lvF-loops', true]);
   assert.ok(await page.locator('.riffPanel button', { hasText: '● Rec' }).isVisible());
+  assert.equal(await page.locator('.lpPads .lpPad').count(), 5, 'a loop pad per melody track');
+  /* LoopCompose's choices are with the others, under ⚙ (and stay open while you set them) */
+  await page.locator('.riffPanel .riffOpts > summary').click();
   await page.locator('.riffPanel select[aria-label="When the take is in"]').selectOption('compose');
   assert.ok(await page.locator('.riffPanel select[aria-label="Record over"]').isVisible());
   assert.deepEqual(errors, []);

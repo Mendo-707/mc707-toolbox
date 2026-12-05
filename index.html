@@ -5051,6 +5051,156 @@ input[type='number'] {
     margin-bottom: 4px;
   }
 }
+
+/* ---- the looper: a pad per melody track (live/looper.js) ---- */
+.lpPads {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lpTop {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lpTop .lpGap {
+  flex: 1;
+}
+.lpTop .lpCap:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.lpPad {
+  --st: color-mix(in srgb, var(--tc) 70%, #888);
+  display: grid;
+  grid-template-columns: 44px 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 6px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--tc) 30%, transparent);
+  border-left: 4px solid var(--tc);
+  background: color-mix(in srgb, var(--tc) 6%, transparent);
+}
+.lpPad.sel {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--tc) 70%, transparent);
+}
+.lpTap {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--st);
+  background: transparent;
+  color: var(--st);
+  font: 700 18px/1 inherit;
+  font-family: inherit;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+}
+.lpTap:hover {
+  background: color-mix(in srgb, var(--st) 18%, transparent);
+}
+.lpPad.empty .lpTap {
+  --st: #ef4444;
+  opacity: 0.85;
+}
+.lpPad.wait .lpTap {
+  --st: #f59e0b;
+  background: conic-gradient(color-mix(in srgb, #f59e0b 45%, transparent) calc(var(--fill, 0) * 360deg), transparent 0);
+}
+.lpPad.rec .lpTap {
+  --st: #ef4444;
+  background: #ef4444;
+  color: #fff;
+  animation: lpBlink 1s steps(2) infinite;
+}
+.lpPad.dub .lpTap {
+  --st: #f59e0b;
+  background: #f59e0b;
+  color: #111;
+}
+.lpPad.play .lpTap {
+  --st: #22c55e;
+  background: color-mix(in srgb, #22c55e 22%, transparent);
+}
+.lpPad.cued .lpTap {
+  --st: #22c55e;
+  animation: lpBlink 0.5s steps(2) infinite;
+}
+.lpPad.rec,
+.lpPad.dub {
+  border-color: color-mix(in srgb, #ef4444 60%, transparent);
+}
+@keyframes lpBlink {
+  50% {
+    opacity: 0.6;
+  }
+}
+.lpMid {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.lpName {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.lpName b {
+  font-size: 13px;
+}
+.lpState {
+  font-size: 11px;
+  opacity: 0.75;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lpMid .riffRoll,
+.lpEmpty {
+  height: 18px;
+}
+.lpEmpty {
+  border-radius: 4px;
+  border: 1px dashed color-mix(in srgb, var(--tc) 35%, transparent);
+}
+.lpHead {
+  position: absolute;
+  bottom: 0;
+  width: 2px;
+  height: 18px;
+  background: var(--text, #fff);
+  opacity: 0.8;
+  pointer-events: none;
+}
+.lpStop,
+.lpMore {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 1px solid var(--line, rgba(127, 127, 127, 0.35));
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.lpStop:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.riffOpts > summary,
+.riffHist > summary {
+  cursor: pointer;
+  font-size: 12px;
+  opacity: 0.8;
+  padding: 2px 0;
+}
+.riffOpts[open] > .riffRow {
+  margin-top: 6px;
+}
 </style>
     <style>
 /* Live Mode colour themes: each #live[data-theme] sets the colour tokens; data-light marks the light themes. Loaded after live.css. */
@@ -15257,8 +15407,8 @@ html.os-darwin.native-menu #menubar .mproj {
 (() => {
   var __defProp = Object.defineProperty;
   var __export = (target, all) => {
-    for (var name2 in all)
-      __defProp(target, name2, { get: all[name2], enumerable: true });
+    for (var name3 in all)
+      __defProp(target, name3, { get: all[name3], enumerable: true });
   };
 
   // src/core/dom.js
@@ -15391,7 +15541,7 @@ html.os-darwin.native-menu #menubar .mproj {
   // src/core/scene-model.js
   var SCN_MAX = 128;
   var SCN_BARS = 127;
-  var newRow = (id, name2, bars3 = 8) => ({ id, name: name2, bars: bars3, pick: Array(8).fill(-1) });
+  var newRow = (id, name3, bars3 = 8) => ({ id, name: name3, bars: bars3, pick: Array(8).fill(-1) });
   var emptyClips = () => Array.from({ length: 8 }, () => Array(16).fill(null));
   var sameClip = (a, b) => !!a && !!b && a.pat === b.pat && (a.tr || 0) === (b.tr || 0) && (a.tone || "") === (b.tone || "");
   function fnv(s) {
@@ -15696,9 +15846,9 @@ html.os-darwin.native-menu #menubar .mproj {
     /** a library pattern open in the editor without a clip (see song/lib-view.js), or null */
     view: null
   };
-  function addPattern(type, name2, bars3, notes, extra = {}) {
+  function addPattern(type, name3, bars3, notes, extra = {}) {
     const id = "p" + S.nextId++;
-    S.patterns[id] = { id, name: name2, type, bars: bars3, notes: notes.map((n) => ({ ...n })), mod: false, ...extra };
+    S.patterns[id] = { id, name: name3, type, bars: bars3, notes: notes.map((n) => ({ ...n })), mod: false, ...extra };
     return id;
   }
   var UNDO = [];
@@ -16048,9 +16198,9 @@ html.os-darwin.native-menu #menubar .mproj {
     })
   });
   var FAC = [];
-  var fp = (id, name2, type, genre, bpm, data, meta2 = {}) => FAC.push({
+  var fp = (id, name3, type, genre, bpm, data, meta2 = {}) => FAC.push({
     id,
-    name: name2,
+    name: name3,
     type,
     genre,
     bpm,
@@ -17255,8 +17405,8 @@ html.os-darwin.native-menu #menubar .mproj {
       const all = Object.keys(F.styles);
       const bpm = F.styles[all[0]].bpm;
       const tag = (F.tag || GTAG[F.genre] || F.genre) + " ";
-      const put6 = (name2, role, pool, lanes, bars3) => add2({
-        name: tag + name2,
+      const put6 = (name3, role, pool, lanes, bars3) => add2({
+        name: tag + name3,
         type: "drum",
         genre: F.genre,
         bpm,
@@ -19390,8 +19540,8 @@ html.os-darwin.native-menu #menubar .mproj {
       genFills(F);
       const sids = F.sids;
       const bpm = F.styles[sids[0]].bpm;
-      const mk = (name2, lanes) => add2({
-        name: F.tag + " Intro: " + name2,
+      const mk = (name3, lanes) => add2({
+        name: F.tag + " Intro: " + name3,
         type: "drum",
         genre: F.genre,
         bpm,
@@ -21731,7 +21881,7 @@ html.os-darwin.native-menu #menubar .mproj {
       return true;
     }).sort((a, b) => a.s - b.s || a.n - b.n);
   };
-  function kit(id, name2, o) {
+  function kit(id, name3, o) {
     const { bars: bars3, genre, bpm, styles, hats: hats2, extra = [], role = "Full kit", pool = "kit", lively = true } = o;
     const lanes = {};
     for (const k2 in LANE_KEY) if (o[k2]) lanes[k2] = o[k2];
@@ -21744,7 +21894,7 @@ html.os-darwin.native-menu #menubar .mproj {
     ];
     FAC.push({
       id,
-      name: name2,
+      name: name3,
       type: "drum",
       genre,
       bpm,
@@ -21869,7 +22019,7 @@ html.os-darwin.native-menu #menubar .mproj {
     c: S8,
     hats: "8 16 s24 8"
   });
-  var hats = (id, name2, bars3, line, styles = ["trap", "drill", "phonk"], bpm = 140) => kit(id, "Hats: " + name2, { genre: "hiphop", bpm, styles, bars: bars3, hats: line, role: "Hats", pool: "hats" });
+  var hats = (id, name3, bars3, line, styles = ["trap", "drill", "phonk"], bpm = 140) => kit(id, "Hats: " + name3, { genre: "hiphop", bpm, styles, bars: bars3, hats: line, role: "Hats", pool: "hats" });
   hats("gx-hats-trip", "8ths + Triplet Roll", 1, "8 8 8 t16");
   hats("gx-hats-32", "16ths + 32nd Roll", 2, "16 16 16 16 | 16 16 16 32");
   hats("gx-hats-tq", "Quarter Triplets", 2, "8 8 tq | tq 8 t16");
@@ -22034,7 +22184,7 @@ html.os-darwin.native-menu #menubar .mproj {
     hats: "8 8 8 t16 | 8 8 8 8",
     hatTop: 80
   });
-  var perc = (id, name2, lanes, bars3 = 1) => kit(id, "Perc: " + name2, { ...AFRO, bars: bars3, ...lanes, role: "Perc", pool: "perc" });
+  var perc = (id, name3, lanes, bars3 = 1) => kit(id, "Perc: " + name3, { ...AFRO, bars: bars3, ...lanes, role: "Perc", pool: "perc" });
   perc("gx-afro-p-shaker", "Shekere 16ths", { pc: SHK });
   perc("gx-afro-p-conga", "Conga Tumbao", { mt: "......x.......x.", lt: ".........x.x....", ht: "..x............." });
   perc("gx-afro-p-clave", "Clave 3-2", { rim: "x..x..x...x.x..." });
@@ -22055,7 +22205,7 @@ html.os-darwin.native-menu #menubar .mproj {
     c: S8,
     hats: "t8 t8 t8 t16"
   });
-  var fill = (id, name2, o) => kit(id, "Fill: " + name2, { bars: 1, role: "Fill", pool: "fill", ...o });
+  var fill = (id, name3, o) => kit(id, "Fill: " + name3, { bars: 1, role: "Fill", pool: "fill", ...o });
   var FTRAP = { genre: "hiphop", bpm: 140, styles: ["trap", "drill", "phonk"] };
   fill("gx-fill-trap-trip", "Triplet Snare Rush", {
     ...FTRAP,
@@ -22312,9 +22462,9 @@ html.os-darwin.native-menu #menubar .mproj {
       const ix = o.ix(pi);
       const pcOf = ([d]) => (R5 + d) % 12;
       const id = (part) => "gx-" + tag.toLowerCase() + "-p" + (pi + 1) + "-" + part;
-      const push = (part, name2, pool, role, notes, lively) => FAC.push({
+      const push = (part, name3, pool, role, notes, lively) => FAC.push({
         id: id(part),
-        name: tag + " " + name2 + " " + prog,
+        name: tag + " " + name3 + " " + prog,
         type: "tone",
         genre: "hiphop",
         bpm,
@@ -22342,12 +22492,12 @@ html.os-darwin.native-menu #menubar .mproj {
       });
       let prev = null;
       const V = chords.map((c) => prev = voice(pcOf(c), c[1], prev));
-      const chordPart = (part, name2, A, B2, pool, role, lively) => {
+      const chordPart = (part, name3, A, B2, pool, role, lively) => {
         const notes = [];
         V.forEach(
           (vc, b) => (b % 2 ? B2 : A).forEach(([s, l, vv]) => vc.forEach((n) => notes.push({ s: b * 16 + s, l, n, v: hum(vv) })))
         );
-        push(part, name2, pool, role, notes, lively);
+        push(part, name3, pool, role, notes, lively);
       };
       if (ix.chords.includes("piano"))
         chordPart(
@@ -22424,14 +22574,14 @@ html.os-darwin.native-menu #menubar .mproj {
           "Pad"
         );
       else chordPart("strings", "Dark Strings", [[0, 16, 82]], [[0, 16, 82]], "pad", "Pad");
-      const line = (part, name2, pool, role, oct, A, B2, lively, extra) => {
+      const line = (part, name3, pool, role, oct, A, B2, lively, extra) => {
         const notes = [];
         chords.forEach((c, b) => {
           const L3 = ladder(pcOf(c), c[1], oct);
           (b % 2 ? B2 : A).forEach(([s, l, i, vv = 100]) => notes.push({ s: b * 16 + s, l, n: L3(i), v: hum(vv) }));
           if (extra) extra(notes, c, b, L3);
         });
-        push(part, name2, pool, role, notes, lively);
+        push(part, name3, pool, role, notes, lively);
       };
       if (ix.lead.includes("bells"))
         line(
@@ -24007,11 +24157,11 @@ html.os-darwin.native-menu #menubar .mproj {
       ...o
     });
     GPROGS.filter((p) => p[4].split(" ").includes(g)).forEach((p, pi) => {
-      const [name2, bars3, , mode] = p, R5 = set2.keys[pi % set2.keys.length][0], sg = lay(p, R5), keyName3 = NOTE_NAMES[R5] + " " + SCALE_OF(mode), K2 = { key: { root: R5, scale: SCALE_OF(mode) }, keyName: keyName3 }, tag = set2.tag + " ", suf = bars3 === 2 ? " 2-bar" : "", notes = (list4) => list4.map((n) => ({ ...n, s: r43(n.s), l: r43(n.l) })).sort((a, b) => a.s - b.s || a.n - b.n);
+      const [name3, bars3, , mode] = p, R5 = set2.keys[pi % set2.keys.length][0], sg = lay(p, R5), keyName3 = NOTE_NAMES[R5] + " " + SCALE_OF(mode), K2 = { key: { root: R5, scale: SCALE_OF(mode) }, keyName: keyName3 }, tag = set2.tag + " ", suf = bars3 === 2 ? " 2-bar" : "", notes = (list4) => list4.map((n) => ({ ...n, s: r43(n.s), l: r43(n.l) })).sort((a, b) => a.s - b.s || a.n - b.n);
       const rh = CH_RH[set2.ch];
       ["Groove", "Push"].forEach(
         (lab, v) => push({
-          name: tag + "Chords: " + name2 + suf + " (" + lab + ")",
+          name: tag + "Chords: " + name3 + suf + " (" + lab + ")",
           bars: bars3,
           notes: notes(chordsPart(sg, bars3, rh[v], set2.ch === "power8")),
           ...K2,
@@ -24022,7 +24172,7 @@ html.os-darwin.native-menu #menubar .mproj {
       );
       ["Groove", "Walk"].forEach(
         (lab, v) => push({
-          name: tag + "Bass: " + name2 + suf + " (" + lab + ")",
+          name: tag + "Bass: " + name3 + suf + " (" + lab + ")",
           bars: bars3,
           notes: notes(bassPart(sg, bars3, BS_RH[set2.bs][v], R5)),
           ...K2,
@@ -24032,7 +24182,7 @@ html.os-darwin.native-menu #menubar .mproj {
         })
       );
       push({
-        name: tag + "Pad: " + name2 + suf + " (Warm)",
+        name: tag + "Pad: " + name3 + suf + " (Warm)",
         bars: bars3,
         notes: notes(padPart(sg)),
         ...K2,
@@ -24040,7 +24190,7 @@ html.os-darwin.native-menu #menubar .mproj {
         pool: "pad"
       });
       push({
-        name: tag + "Lead: " + name2 + suf + " (" + mode + " hook)",
+        name: tag + "Lead: " + name3 + suf + " (" + mode + " hook)",
         bars: bars3,
         notes: notes(leadPart(sg, bars3, R5, mode, LD_RH[set2.ld])),
         ...K2,
@@ -24049,7 +24199,7 @@ html.os-darwin.native-menu #menubar .mproj {
         lively: true
       });
       push({
-        name: tag + "Arp: " + name2 + suf + " (" + (set2.ar === "t8" ? "triplets" : set2.ar === 8 ? "8ths" : "16ths") + ")",
+        name: tag + "Arp: " + name3 + suf + " (" + (set2.ar === "t8" ? "triplets" : set2.ar === 8 ? "8ths" : "16ths") + ")",
         bars: bars3,
         notes: notes(arpPart(sg, bars3, set2.ar)),
         ...K2,
@@ -24222,10 +24372,10 @@ html.os-darwin.native-menu #menubar .mproj {
     else userLib().unshift(e);
     return save() ? e.id : null;
   }
-  function userRename(id, name2) {
+  function userRename(id, name3) {
     const p = userById(id);
     if (!p) return;
-    p.name = String(name2).trim().slice(0, 28) || p.name;
+    p.name = String(name3).trim().slice(0, 28) || p.name;
     save();
   }
   function userDelete(id) {
@@ -27015,15 +27165,15 @@ html.os-darwin.native-menu #menubar .mproj {
   async function saveToMine(c, update) {
     const p = patOf(c);
     if (!p) return;
-    const name2 = update ? p.name : await askDlg({
+    const name3 = update ? p.name : await askDlg({
       title: "Save to My patterns",
       text: "My patterns are kept in this browser and show in the library in every song.",
       input: true,
       def: p.name,
       ok: "Save"
     });
-    if (!name2) return;
-    const id = userSave({ ...p, name: name2 }, update && c.view && c.kind === "user" ? c.srcId : null);
+    if (!name3) return;
+    const id = userSave({ ...p, name: name3 }, update && c.view && c.kind === "user" ? c.srcId : null);
     if (!id) {
       toast("Could not save: the browser storage is full");
       return;
@@ -27542,7 +27692,7 @@ html.os-darwin.native-menu #menubar .mproj {
         p = end;
         continue;
       }
-      let t = 0, run2 = 0, name2 = "";
+      let t = 0, run2 = 0, name3 = "";
       const open3 = /* @__PURE__ */ new Map(), notes = [];
       const vl = () => {
         let v = 0, b;
@@ -27558,8 +27708,8 @@ html.os-darwin.native-menu #menubar .mproj {
         if (st === 255) {
           p++;
           const m = u[p++], l = vl();
-          if (m === 3 && !name2 && l < 200)
-            name2 = String.fromCharCode(...u.slice(p, p + l)).replace(/[^\x20-\x7e]/g, "").trim();
+          if (m === 3 && !name3 && l < 200)
+            name3 = String.fromCharCode(...u.slice(p, p + l)).replace(/[^\x20-\x7e]/g, "").trim();
           if (m === 81 && l === 3 && out2.tempo == null)
             out2.tempo = Math.round(6e7 / (u[p] << 16 | u[p + 1] << 8 | u[p + 2]));
           p += l;
@@ -27593,7 +27743,7 @@ html.os-darwin.native-menu #menubar .mproj {
         if (!byCh.has(n.ch)) byCh.set(n.ch, []);
         byCh.get(n.ch).push(n);
       });
-      byCh.forEach((ns, ch2) => out2.groups.push({ name: name2, ch: ch2, notes: ns }));
+      byCh.forEach((ns, ch2) => out2.groups.push({ name: name3, ch: ch2, notes: ns }));
     }
     return out2;
   }
@@ -28194,9 +28344,9 @@ html.os-darwin.native-menu #menubar .mproj {
     $("#xpose").hidden = true;
   }
   function renderXpose() {
-    const head4 = $("#xposeHead");
-    head4.textContent = "";
-    head4.append(
+    const head5 = $("#xposeHead");
+    head5.textContent = "";
+    head5.append(
       el("h2", {}, "Transpose"),
       el("div", { class: "steps" }),
       el("button", { class: "btn sm", onclick: closeXpose }, "Close")
@@ -28710,14 +28860,14 @@ html.os-darwin.native-menu #menubar .mproj {
     const pts = c.cc && c.cc.n === SH.target ? c.cc.pts : null;
     return pts && pts.length ? envInterp(pts, x01, 0.5) : null;
   }
-  function shapePreset(name2) {
+  function shapePreset(name3) {
     const c = curClip();
     if (!c) return;
     pushUndo();
     const v = SH.target === "vel" ? 1 : 1;
     const pts = [];
     const add2 = (x, y) => pts.push([Math.max(0, Math.min(1, x)), y]);
-    switch (name2) {
+    switch (name3) {
       case "fadein":
         add2(0, 0);
         add2(1, v);
@@ -29285,9 +29435,9 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   function renderMctl() {
     const t = S.tracks[MCT.t];
-    const head4 = $("#mctlHead");
-    head4.textContent = "";
-    head4.append(
+    const head5 = $("#mctlHead");
+    head5.textContent = "";
+    head5.append(
       el("h2", {}, "MIDI Controls"),
       el(
         "div",
@@ -32897,7 +33047,7 @@ html.os-darwin.native-menu #menubar .mproj {
       }
     });
     for (let c = 1; c <= 16; c++) chSel2.append(el("option", { value: c, selected: c === t.ch }, "Ch " + c));
-    const head4 = el(
+    const head5 = el(
       "div",
       { class: "thead" + (ROWH < 52 ? " compact" : ""), "data-t": i, style: "--c:" + col },
       el(
@@ -33015,7 +33165,7 @@ html.os-darwin.native-menu #menubar .mproj {
           )
         );
       });
-    return el("div", { class: "trow" + (i === 3 ? " split" : "") + (devOn(i) ? "" : " devoff") }, head4, lane);
+    return el("div", { class: "trow" + (i === 3 ? " split" : "") + (devOn(i) ? "" : " devoff") }, head5, lane);
   }
   function cmkDown(e, mk) {
     if (e.button === 2) return;
@@ -33329,18 +33479,18 @@ html.os-darwin.native-menu #menubar .mproj {
   function setDownloads(v) {
     DL = v;
   }
-  async function saveFile(name2, data) {
+  async function saveFile(name3, data) {
     if (!DL) {
       try {
         const blob = data instanceof Blob ? data : new Blob([data]);
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = name2;
+        a.download = name3;
         document.body.append(a);
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 2e3);
-        toast("Saved " + name2);
+        toast("Saved " + name3);
         hooks.closePops();
         return true;
       } catch (e) {
@@ -33349,8 +33499,8 @@ html.os-darwin.native-menu #menubar .mproj {
       return false;
     }
     try {
-      await DL.save({ filename: name2, data });
-      toast("Saved " + name2);
+      await DL.save({ filename: name3, data });
+      toast("Saved " + name3);
       hooks.closePops();
       return true;
     } catch (err) {
@@ -33469,8 +33619,8 @@ html.os-darwin.native-menu #menubar .mproj {
       }
       tracks3.push(chunk(evs));
     }
-    const head4 = [...str("MThd"), ...u32(6), ...u16(1), ...u16(tracks3.length), ...u16(PPQ)];
-    return new Uint8Array([...head4, ...tracks3.flat()]);
+    const head5 = [...str("MThd"), ...u32(6), ...u16(1), ...u16(tracks3.length), ...u16(PPQ)];
+    return new Uint8Array([...head5, ...tracks3.flat()]);
   }
   var crc32 = (u) => {
     let c = 4294967295;
@@ -33486,7 +33636,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const tm = (d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1) & 65535;
     const w16 = (a, n) => a.push(n & 255, n >> 8 & 255), w32 = (a, n) => a.push(n & 255, n >> 8 & 255, n >> 16 & 255, n >>> 24 & 255);
     for (const f of files) {
-      const name2 = enc.encode(f.name);
+      const name3 = enc.encode(f.name);
       const crc = crc32(f.data);
       const len = f.data.length;
       const lh = [];
@@ -33499,9 +33649,9 @@ html.os-darwin.native-menu #menubar .mproj {
       w32(lh, crc);
       w32(lh, len);
       w32(lh, len);
-      w16(lh, name2.length);
+      w16(lh, name3.length);
       w16(lh, 0);
-      parts5.push(new Uint8Array(lh), name2, f.data);
+      parts5.push(new Uint8Array(lh), name3, f.data);
       const ch2 = [];
       w32(ch2, 33639248);
       w16(ch2, 20);
@@ -33513,15 +33663,15 @@ html.os-darwin.native-menu #menubar .mproj {
       w32(ch2, crc);
       w32(ch2, len);
       w32(ch2, len);
-      w16(ch2, name2.length);
+      w16(ch2, name3.length);
       w16(ch2, 0);
       w16(ch2, 0);
       w16(ch2, 0);
       w16(ch2, 0);
       w32(ch2, 0);
       w32(ch2, offset);
-      central.push(new Uint8Array(ch2), name2);
-      offset += lh.length + name2.length + len;
+      central.push(new Uint8Array(ch2), name3);
+      offset += lh.length + name3.length + len;
     }
     const csize = central.reduce((a, b) => a + b.length, 0);
     const end = [];
@@ -36843,7 +36993,7 @@ html.os-darwin.native-menu #menubar .mproj {
   async function readSound(snd, base, keys2, progress) {
     const rs = runs2(snd.kind, keys2);
     let ok = 0, bad = 0, done3 = 0, silent = 0;
-    const take2 = (it, bytes) => {
+    const take3 = (it, bytes) => {
       const v = decode(it[1], bytes);
       if (v == null) return false;
       snd.v[it[0]] = v;
@@ -36859,13 +37009,13 @@ html.os-darwin.native-menu #menubar .mproj {
       if (data) {
         for (const it of r.items) {
           const o = it[2] - r.start;
-          if (take2(it, data.slice(o, o + it[1][2]))) ok++;
+          if (take3(it, data.slice(o, o + it[1][2]))) ok++;
           else bad++;
         }
       } else if (data === null && r.items.length > 1) {
         for (const it of r.items) {
           const d = await zxRead(base + it[2], it[1][2]);
-          if (d && take2(it, d)) ok++;
+          if (d && take3(it, d)) ok++;
           else {
             snd.known.delete(it[0]);
             bad++;
@@ -36880,11 +37030,11 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     return { ok, bad, total: ok + bad };
   }
-  var soundJSON = (snd, name2) => ({
+  var soundJSON = (snd, name3) => ({
     app: "mc707-toolbox",
     zencore: 1,
     kind: snd.kind,
-    name: name2 || snd.v["CMN.NAME"] || snd.v["KCMN.NAME"] || "",
+    name: name3 || snd.v["CMN.NAME"] || snd.v["KCMN.NAME"] || "",
     v: snd.v
   });
   function soundFrom(o) {
@@ -36969,11 +37119,11 @@ html.os-darwin.native-menu #menubar .mproj {
     "Metal",
     "Punk"
   ];
-  function typeOf(snd, name2) {
+  function typeOf(snd, name3) {
     if (snd.kind === "kit") return "drums";
     const cat = ZC_CATEGORIES[snd.v["CMN.CATEGORY"] | 0];
     for (const [id, , cats] of TYPES) if (cats.includes(cat)) return id;
-    const n = name2 || snd.v["CMN.NAME"] || "";
+    const n = name3 || snd.v["CMN.NAME"] || "";
     for (const [id, , , re] of TYPES) if (re && re.test(n)) return id;
     return "other";
   }
@@ -37064,16 +37214,16 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   async function soundAdd(snd, meta2 = {}) {
     const d = diffOf(snd), h = hashOf(snd.kind, d);
-    const name2 = (meta2.name || snd.v["CMN.NAME"] || snd.v["KCMN.NAME"] || "Untitled").trim();
+    const name3 = (meta2.name || snd.v["CMN.NAME"] || snd.v["KCMN.NAME"] || "Untitled").trim();
     const folder = (meta2.folder || "").trim();
-    const same = (e2) => e2.src === "mine" && e2.name === name2 && (e2.folder || "") === folder;
+    const same = (e2) => e2.src === "mine" && e2.name === name3 && (e2.folder || "") === folder;
     if (ZS.list.some((e2) => e2.h === h && (!meta2.mine || same(e2)))) return null;
     const e = {
       id: "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
       at: meta2.at || Date.now(),
       kind: snd.kind,
-      name: name2,
-      type: meta2.type || typeOf(snd, name2),
+      name: name3,
+      type: meta2.type || typeOf(snd, name3),
       tags: meta2.tags || [],
       src: meta2.src || "mine",
       ...folder ? { folder } : {},
@@ -37086,11 +37236,11 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   async function soundAddMany(items, among = null) {
     const seen2 = new Set((among ? ZS.list.filter(among) : ZS.list).map((e) => e.h)), at2 = Date.now(), add2 = [];
-    items.forEach(({ snd, name: name2, src, bank, no, folder, mpj }, i) => {
+    items.forEach(({ snd, name: name3, src, bank, no, folder, mpj }, i) => {
       const d = diffOf(snd), h = hashOf(snd.kind, d);
       if (seen2.has(h)) return;
       seen2.add(h);
-      const nm = (name2 || snd.v["CMN.NAME"] || snd.v["KCMN.NAME"] || "Untitled").trim();
+      const nm = (name3 || snd.v["CMN.NAME"] || snd.v["KCMN.NAME"] || "Untitled").trim();
       add2.push({
         id: "s" + at2.toString(36) + "_" + i.toString(36),
         at: at2 - i,
@@ -37158,10 +37308,10 @@ html.os-darwin.native-menu #menubar .mproj {
     }
   }
   var folderList = () => [.../* @__PURE__ */ new Set([...storedFolders(), ...ZS.list.map((e) => e.folder).filter(Boolean)])].sort((a, b) => a.localeCompare(b));
-  function folderAdd(name2) {
-    name2 = String(name2 || "").trim().slice(0, 30);
-    if (name2) keepFolders([...storedFolders(), name2]);
-    return name2;
+  function folderAdd(name3) {
+    name3 = String(name3 || "").trim().slice(0, 30);
+    if (name3) keepFolders([...storedFolders(), name3]);
+    return name3;
   }
   async function folderRename(from, to) {
     to = String(to || "").trim().slice(0, 30);
@@ -37172,10 +37322,10 @@ html.os-darwin.native-menu #menubar .mproj {
       (e) => e.folder = to
     );
   }
-  async function folderDelete(name2) {
-    keepFolders(storedFolders().filter((x) => x !== name2));
+  async function folderDelete(name3) {
+    keepFolders(storedFolders().filter((x) => x !== name3));
     return soundsUpdate(
-      ZS.list.filter((e) => e.folder === name2).map((e) => e.id),
+      ZS.list.filter((e) => e.folder === name3).map((e) => e.id),
       (e) => delete e.folder
     );
   }
@@ -37384,9 +37534,9 @@ html.os-darwin.native-menu #menubar .mproj {
       for (let i = 0; i < n; i++) {
         const snd = fwTone(b, o + i * FW_REC);
         if (!snd) continue;
-        const name2 = snd.v["CMN.NAME"];
-        if (!name2 || /^init tone$/i.test(name2)) continue;
-        out2.push({ name: name2, snd, bank, no: i + 1 });
+        const name3 = snd.v["CMN.NAME"];
+        if (!name3 || /^init tone$/i.test(name3)) continue;
+        out2.push({ name: name3, snd, bank, no: i + 1 });
       }
     });
     return out2;
@@ -37462,16 +37612,16 @@ html.os-darwin.native-menu #menubar .mproj {
     const out2 = [];
     runs3.forEach(([start, count], r) => {
       for (let k2 = 0; k2 < count; k2++) {
-        const o = start + k2 * KIT_REC, name2 = nameAt(b, o);
-        if (!name2 || name2 === "INIT KIT") continue;
+        const o = start + k2 * KIT_REC, name3 = nameAt(b, o);
+        if (!name3 || name3 === "INIT KIT") continue;
         const inst = {};
         for (let i = 0; i < KIT_KEYS; i++) {
           const n = instOf(b, o, i);
           if (!(n in inst)) inst[n] = b64(b.subarray(table + n * INST_REC, table + (n + 1) * INST_REC));
         }
         const snd = newSound("kit");
-        snd.v["KCMN.NAME"] = name2;
-        out2.push({ name: name2, snd, bank: r ? "L" : "K", no: k2 + 1, mpj: { rec: b64(b.subarray(o, o + KIT_REC)), inst } });
+        snd.v["KCMN.NAME"] = name3;
+        out2.push({ name: name3, snd, bank: r ? "L" : "K", no: k2 + 1, mpj: { rec: b64(b.subarray(o, o + KIT_REC)), inst } });
       }
     });
     return out2;
@@ -37582,7 +37732,7 @@ html.os-darwin.native-menu #menubar .mproj {
           const folder = await folderFor(f);
           if (!folder) continue;
           last3 = folder;
-          const items = tones.map(({ name: name2, snd }) => ({ name: name2, snd, src: "mine", folder }));
+          const items = tones.map(({ name: name3, snd }) => ({ name: name3, snd, src: "mine", folder }));
           const n = await soundAddMany(items, (e) => e.src === "mine" && e.folder === folder);
           total += n;
           const hs = new Set(ZS.list.filter((e) => e.folder === folder && e.src === "mine").map((e) => e.h));
@@ -38076,15 +38226,15 @@ html.os-darwin.native-menu #menubar .mproj {
     [/kick|drum|snare|hat/, "Percussion"],
     [/noise|sweep|fx|riser/, "Synth FX"]
   ];
-  function categoryFor(name2) {
-    const n = String(name2).toLowerCase(), hit2 = CATS.find(([re]) => re.test(n));
+  function categoryFor(name3) {
+    const n = String(name3).toLowerCase(), hit2 = CATS.find(([re]) => re.test(n));
     return hit2 ? Math.max(0, ZC_CATEGORIES.indexOf(hit2[1])) : 0;
   }
-  function tone(name2, fn) {
+  function tone(name3, fn) {
     const s = newSound("tone");
     const set2 = (key, i, id, v) => s.v[pk(key, i, id)] = v;
-    s.v["CMN.NAME"] = name2;
-    s.v["CMN.CATEGORY"] = categoryFor(name2);
+    s.v["CMN.NAME"] = name3;
+    s.v["CMN.CATEGORY"] = categoryFor(name3);
     for (let i = 0; i < 4; i++) set2("PMT", null, "PMT" + (i + 1) + "_PTL_SW", i === 0 ? 1 : 0);
     set2("SPTL", 0, "OSC_TYPE", 1);
     fn(
@@ -40337,8 +40487,8 @@ html.os-darwin.native-menu #menubar .mproj {
   var syncWaveList = () => BANK_SYNC.slice();
   var syncWaveName = (n) => BANK_SYNC[n - 1] || "";
   function waveLabel(gtype, gid, n) {
-    const name2 = !gtype ? waveName(gid, n) : "";
-    return name2 ? waveBank(gid) + " " + n + " " + name2 : "Wave " + n;
+    const name3 = !gtype ? waveName(gid, n) : "";
+    return name3 ? waveBank(gid) + " " + n + " " + name3 : "Wave " + n;
   }
   var SRC = () => void 0;
   function waveSource(fn) {
@@ -40351,12 +40501,12 @@ html.os-darwin.native-menu #menubar .mproj {
       if (m[2] === "WAV_GID") return waveBank(v) ? "Bank " + waveBank(v) + " (" + v + ")" : "";
       if (!v) return "";
       const gtype = SRC("PTL" + i + ".WAV_GTYPE") || 0, gid = SRC("PTL" + i + ".WAV_GID") ?? 8;
-      const name2 = !gtype ? waveName(gid, v) : "";
-      return name2 ? v + " " + name2 : "";
+      const name3 = !gtype ? waveName(gid, v) : "";
+      return name3 ? v + " " + name3 : "";
     }
     if (/^SPTL\d\.SYNC_WAV_NUM$/.test(key)) {
-      const name2 = syncWaveName(v);
-      return name2 ? v + " " + name2 : "";
+      const name3 = syncWaveName(v);
+      return name3 ? v + " " + name3 : "";
     }
     return "";
   }
@@ -40620,14 +40770,14 @@ html.os-darwin.native-menu #menubar .mproj {
     const i = t[0].exec(key)[1];
     let both2 = 0, up = 0, down = 0;
     const srcs2 = [];
-    for (const [k2, name2, how] of t[1](i)) {
+    for (const [k2, name3, how] of t[1](i)) {
       const d = get2(k2);
       if (typeof d !== "number" || !d) continue;
       const s = share(k2, d);
       if (how === "lfo") both2 += Math.abs(s);
       else if (s > 0) up += s;
       else down -= s;
-      srcs2.push(name2 + " " + (d > 0 ? "+" : "") + d);
+      srcs2.push(name3 + " " + (d > 0 ? "+" : "") + d);
     }
     if (!srcs2.length) return null;
     const at2 = (x - lo) / (hi - lo || 1), half = Math.min(0.5, both2 * 0.5);
@@ -41100,7 +41250,7 @@ html.os-darwin.native-menu #menubar .mproj {
   }
 
   // src/zen/zc-starters-more.js
-  var pat = (name2) => SEQ_PATTERNS.find((p) => p[0] === name2)[1];
+  var pat = (name3) => SEQ_PATTERNS.find((p) => p[0] === name3)[1];
   var RATE_1_16 = 6;
   function seq(s, i, notes, shape = 11, rate = RATE_1_16) {
     for (const l of [1, 2]) {
@@ -41331,7 +41481,7 @@ html.os-darwin.native-menu #menubar .mproj {
     ["Riser", "Nz Sweep Up", "Sweep Stab", "Rave Siren", "Zap"],
     ["Riser", "Sweep", "Noise", "Nz", "FX", "Zap", "Siren", "Hit"]
   ];
-  var G = (name2, bpm, kits, tones) => ({ name: name2, bpm, kits, tones });
+  var G = (name3, bpm, kits, tones) => ({ name: name3, bpm, kits, tones });
   var TPL_GENRES = {
     dnb: G(
       "Drum and Bass",
@@ -42245,9 +42395,9 @@ html.os-darwin.native-menu #menubar .mproj {
   };
   var STARTS = null;
   var starters = () => STARTS || (STARTS = starterMenu().flatMap(
-    ([, list4]) => list4.map(([name2, make2]) => {
+    ([, list4]) => list4.map(([name3, make2]) => {
       const snd = make2();
-      return { id: "st:" + name2, name: name2, kind: snd.kind, src: "starter", make: make2, cat: null };
+      return { id: "st:" + name3, name: name3, kind: snd.kind, src: "starter", make: make2, cat: null };
     })
   ));
   var srcOf2 = (e) => e.src === "factory" ? "factory" : e.src === "starter" ? "starter" : "mine";
@@ -42260,7 +42410,7 @@ html.os-darwin.native-menu #menubar .mproj {
   function tplPick(genre, role, n, srcs2, avoid = /* @__PURE__ */ new Set(), seed4 = 0) {
     const g = TPL_GENRES[genre] || TPL_GENRES.pop, drum = roleIsDrum(role), pool = tplPool(drum ? "kit" : "tone", srcs2), byName = new Map(pool.map((e) => [e.name, e])), r = seed4 ? mulberry(seed4) : null, out2 = [];
     let series = true, others = false;
-    const take2 = (e) => {
+    const take3 = (e) => {
       if (!e || out2.includes(e) || !others && avoid.has(e.name) || out2.length >= n) return;
       if (series && out2.filter((x) => stem(x.name) === stem(e.name)).length >= 2) return;
       out2.push(e);
@@ -42276,15 +42426,15 @@ html.os-darwin.native-menu #menubar .mproj {
         const j = Math.floor(r() * (i + 1));
         [named[i], named[j]] = [named[j], named[i]];
       }
-    named.slice(0, r ? Math.ceil(n * 0.6) : n).forEach(take2);
+    named.slice(0, r ? Math.ceil(n * 0.6) : n).forEach(take3);
     const score = (e) => words.reduce((s, w, i) => s + (e.name.toLowerCase().includes(w.toLowerCase()) ? 40 - i : 0), 0) + (srcOf2(e) === "mine" ? 6 : 0) + (r ? r() * 30 : 0);
     const rest = pool.filter((e) => (drum ? true : cats.includes(catName(e))) && !/^SL-/.test(e.name)).sort((a, b) => score(b) - score(a));
-    rest.forEach(take2);
-    named.forEach(take2);
+    rest.forEach(take3);
+    named.forEach(take3);
     series = false;
-    rest.forEach(take2);
+    rest.forEach(take3);
     others = true;
-    rest.forEach(take2);
+    rest.forEach(take3);
     return out2;
   }
   async function tplBytes(cfg) {
@@ -42455,12 +42605,12 @@ html.os-darwin.native-menu #menubar .mproj {
     tr.names = names;
   }
   var fillAll = (seed4) => TB.tracks.forEach((x, t) => tbFill(t, seed4 ? seed4 + t : 0));
-  function entryOf(kind, name2) {
-    if (!name2) return null;
+  function entryOf(kind, name3) {
+    if (!name3) return null;
     const pool = tplPool(kind === "drum" ? "kit" : "tone", ["factory", "mine", "starter"]);
     return pool.find(
-      (e) => e.name === name2 && TB.srcs.includes(e.src === "factory" ? "factory" : e.src === "starter" ? "starter" : "mine")
-    ) || pool.find((e) => e.name === name2) || null;
+      (e) => e.name === name3 && TB.srcs.includes(e.src === "factory" ? "factory" : e.src === "starter" ? "starter" : "mine")
+    ) || pool.find((e) => e.name === name3) || null;
   }
   var FROM_APP = { chords: "keys", pad: "pads", lead: "leads", acid: "bass", vox: "leads", fx: "fx" };
   function appRoles() {
@@ -42486,8 +42636,8 @@ html.os-darwin.native-menu #menubar .mproj {
         })
       };
     });
-    const made3 = await tplBytes({ ...TB, tracks: tracks3 });
-    return { ...made3, missing };
+    const made4 = await tplBytes({ ...TB, tracks: tracks3 });
+    return { ...made4, missing };
   }
   async function templateBuilderOpen() {
     document.getElementById("tbOv")?.remove();
@@ -42834,9 +42984,9 @@ html.os-darwin.native-menu #menubar .mproj {
     return await saveFile(file, new Blob([bytes], { type: "application/octet-stream" })) ? "Downloads" : null;
   }
   async function tbSave(close3) {
-    let made3;
+    let made4;
     try {
-      made3 = await tbBytes();
+      made4 = await tbBytes();
     } catch (e) {
       return void toast("Could not make the project: " + (e && e.message || e));
     }
@@ -42844,14 +42994,14 @@ html.os-darwin.native-menu #menubar .mproj {
       const types = TB.tracks.map(kindOf);
       if (types.some((x, t) => S.tracks[t].type !== x) && !await matchTypes(types)) return;
     }
-    const name2 = (TB.name || "MY TEMPLATE").slice(0, 16), file = name2.replace(/[^\w\- ]+/g, "").trim() || "TEMPLATE";
-    const where2 = await writeFile(file + ".mpj", made3.bytes);
+    const name3 = (TB.name || "MY TEMPLATE").slice(0, 16), file = name3.replace(/[^\w\- ]+/g, "").trim() || "TEMPLATE";
+    const where2 = await writeFile(file + ".mpj", made4.bytes);
     if (!where2) return;
     close3();
     const li = (...k2) => el("li", {}, ...k2);
     await askDlg({
       title: "Saved " + file + ".mpj",
-      text: made3.clips + " clips with sounds" + (made3.missing ? " (" + made3.missing + " sounds were no longer in your library and were left out)" : "") + ". " + (where2 === "Downloads" ? "It is in your Downloads folder." : "Saved as " + where2 + "."),
+      text: made4.clips + " clips with sounds" + (made4.missing ? " (" + made4.missing + " sounds were no longer in your library and were left out)" : "") + ". " + (where2 === "Downloads" ? "It is in your Downloads folder." : "Saved as " + where2 + "."),
       body: el(
         "ol",
         { class: "hint tplSteps" },
@@ -42876,7 +43026,7 @@ html.os-darwin.native-menu #menubar .mproj {
           ", choose ",
           el("b", {}, "LOAD"),
           " and pick ",
-          el("b", {}, name2),
+          el("b", {}, name3),
           "."
         ),
         li(
@@ -42982,8 +43132,8 @@ html.os-darwin.native-menu #menubar .mproj {
     const b = Math.max(1, Math.min(SCN_BARS, Math.round(+bars3) || 1));
     if (rows()[i] && rows()[i].bars !== b) edit((q) => q.rows[i].bars = b);
   }
-  function setName(i, name2) {
-    const n = String(name2 || "").trim().slice(0, 20) || "Scene " + (i + 1);
+  function setName(i, name3) {
+    const n = String(name3 || "").trim().slice(0, 20) || "Scene " + (i + 1);
     if (rows()[i] && rows()[i].name !== n) edit((q) => q.rows[i].name = n);
   }
   function setFirst(k2) {
@@ -43219,7 +43369,7 @@ html.os-darwin.native-menu #menubar .mproj {
     return out2;
   }
   var BARS = [1, 2, 4, 8, 16, 32];
-  function toPattern(notes, params, type, name2) {
+  function toPattern(notes, params, type, name3) {
     const k2 = STEP_SIZES[params.size], total = params.steps * k2, bars3 = BARS.find((b) => b * 16 >= total - 1e-6) || 32;
     let dropped = 0;
     const out2 = [];
@@ -43243,7 +43393,7 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     out2.sort((a, b) => a.s - b.s || a.n - b.n);
     return {
-      pattern: { id: "", name: name2, type, bars: bars3, notes: out2, role: type === "drum" ? "Full kit" : "" },
+      pattern: { id: "", name: name3, type, bars: bars3, notes: out2, role: type === "drum" ? "Full kit" : "" },
       dropped
     };
   }
@@ -43267,7 +43417,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const params = decodeParams(await read2(paramAddr(t, k2), 3, 600));
     if (!params) return { ok: false, why: "The MC-707 did not answer for that clip" };
     const nm = await read2(clipAddr(t, k2), 16, 400);
-    const name2 = nm ? String.fromCharCode(...nm.map((c) => c >= 32 && c < 127 ? c : 32)).trim() : "";
+    const name3 = nm ? String.fromCharCode(...nm.map((c) => c >= 32 && c < 127 ? c : 32)).trim() : "";
     const steps2 = [];
     for (let s = 0; s < params.steps; s++) {
       const a = stepAddr(t, k2, s);
@@ -43288,7 +43438,7 @@ html.os-darwin.native-menu #menubar .mproj {
       ok: true,
       params,
       notes: joinNotes(steps2),
-      name: name2 || "Track " + devNum(t) + " clip " + (k2 + 1),
+      name: name3 || "Track " + devNum(t) + " clip " + (k2 + 1),
       /* how many name bytes the MC-707 sent: the name field's length, for writing a name */
       nameLen: nm ? nm.length : 0
     };
@@ -43299,12 +43449,12 @@ html.os-darwin.native-menu #menubar .mproj {
     const params = decodeParams(await read2(paramAddr(t, k2), 3, 600));
     if (!params) return { ok: false, why: "The MC-707 did not answer for that clip" };
     const nm = await read2(clipAddr(t, k2), 16, 400);
-    const name2 = nm ? String.fromCharCode(...nm.map((c) => c >= 32 && c < 127 ? c : 32)).trim() : "";
+    const name3 = nm ? String.fromCharCode(...nm.map((c) => c >= 32 && c < 127 ? c : 32)).trim() : "";
     for (let s = 0; s < params.steps; s++) {
       const a = stepAddr(t, k2, s), lo = await read2(a + 16, 16, 300), hi = await read2(a + 32, 16, 200);
-      if ([...pairs(lo || NONE), ...pairs(hi || NONE)].some((n) => n !== EMPTY)) return { ok: true, notes: true, name: name2 };
+      if ([...pairs(lo || NONE), ...pairs(hi || NONE)].some((n) => n !== EMPTY)) return { ok: true, notes: true, name: name3 };
     }
-    return { ok: true, notes: false, name: name2 };
+    return { ok: true, notes: false, name: name3 };
   }
   var busy = false;
   async function clipNotesToMine(t, k2) {
@@ -43845,7 +43995,7 @@ html.os-darwin.native-menu #menubar .mproj {
       ...Array.from({ length: SCENES }, (_, s) => el("option", { value: s }, "from scene " + sceneName(s)))
     );
     draw2();
-    const name2 = DEVS[DEV].name;
+    const name3 = DEVS[DEV].name;
     const ov = el(
       "div",
       {
@@ -43858,11 +44008,11 @@ html.os-darwin.native-menu #menubar .mproj {
       el(
         "div",
         { class: "ptBox", style: "max-width:760px" },
-        el("h3", {}, scenes ? "Send the song to " + name2 + " scenes" : "Send the song’s patterns to " + name2 + " clips"),
+        el("h3", {}, scenes ? "Send the song to " + name3 + " scenes" : "Send the song’s patterns to " + name3 + " clips"),
         el(
           "p",
           { class: "hint", style: "line-height:1.45" },
-          "Experimental. Each track’s patterns go into its clips in the order they play, from the clip you pick (a pattern with a transpose counts as its own). Up to 8 bars each go in 1/16 steps, up to 16 in 1/8 steps. Clips that hold notes are left alone unless you tick Replace. Nothing is kept until you save the project on the " + name2 + "."
+          "Experimental. Each track’s patterns go into its clips in the order they play, from the clip you pick (a pattern with a transpose counts as its own). Up to 8 bars each go in 1/16 steps, up to 16 in 1/8 steps. Clips that hold notes are left alone unless you tick Replace. Nothing is kept until you save the project on the " + name3 + "."
         ),
         body,
         scenes ? el(
@@ -43910,12 +44060,12 @@ html.os-darwin.native-menu #menubar .mproj {
             stopped = true;
             break;
           }
-          const where2 = "track " + devNum(it.t) + " clip " + (it.k + 1), head4 = "Clip " + (n + 1) + " of " + todo.length + ": " + it.label + " → " + where2;
-          ui.set(head4 + " (reading it first)", n / (todo.length + 1));
+          const where2 = "track " + devNum(it.t) + " clip " + (it.k + 1), head5 = "Clip " + (n + 1) + " of " + todo.length + ": " + it.label + " → " + where2;
+          ui.set(head5 + " (reading it first)", n / (todo.length + 1));
           const r = await writeClip(it.t, it.k, it.p, {
             replace: o.replace,
             name: o.name,
-            onStep: (d, c) => ui.set(head4 + " · step " + d + " of " + c, (n + d / c) / (todo.length + 1)),
+            onStep: (d, c) => ui.set(head5 + " · step " + d + " of " + c, (n + d / c) / (todo.length + 1)),
             cancel: () => ui.cancelled
           });
           if (r.ok) {
@@ -44028,7 +44178,7 @@ html.os-darwin.native-menu #menubar .mproj {
   var READ_ALL_STEPS = 32;
   function motionTestOpen() {
     if (document.getElementById("mtOv")) return;
-    const name2 = DEVS[DEV].name;
+    const name3 = DEVS[DEV].name;
     const firstTone = DEVS[DEV].tracks.find((i) => S.tracks[i].type !== "drum");
     const trk = el(
       "select",
@@ -44064,10 +44214,10 @@ html.os-darwin.native-menu #menubar .mproj {
       busy6 = true;
       btns.forEach((b) => b.disabled = true);
       try {
-        if (!await zxConnect()) return toast("The " + name2 + " is not connected (or MIDI with SysEx is not allowed)");
+        if (!await zxConnect()) return toast("The " + name3 + " is not connected (or MIDI with SysEx is not allowed)");
         const t = +trk.value, k2 = +clip.value;
         const p = await clipSteps2(t, k2);
-        if (!p) return say("", where2() + ": the " + name2 + " did not answer for that clip.");
+        if (!p) return say("", where2() + ": the " + name3 + " did not answer for that clip.");
         await job(t, k2, p.steps);
       } finally {
         busy6 = false;
@@ -44125,7 +44275,7 @@ html.os-darwin.native-menu #menubar .mproj {
           say(
             "",
             "Wrote the test shape to " + ln + " of " + where2() + ": " + (same ? "read back the same." : "read back differently (" + (back ? motionSummary(back) : "no answer") + ")."),
-            "Now go to step 4: play the clip on the " + name2 + " and listen to what changes over each loop."
+            "Now go to step 4: play the clip on the " + name3 + " and listen to what changes over each loop."
           );
         })
       },
@@ -44232,21 +44382,21 @@ html.os-darwin.native-menu #menubar .mproj {
         el(
           "p",
           { class: "hint" },
-          "Each " + name2 + " clip can play back knob moves, called motion, in 8 lanes: the first four follow the track’s knobs as KNOB ASSIGN sets them (FILTER, MOD, FX and SOUND), then four more. This test writes a slow move into one lane of one clip so you can hear what that lane changes. It only touches that lane: the notes and the other lanes stay as they are. Use a project you can lose. Thanks to Ada Locriana for finding where motion is kept."
+          "Each " + name3 + " clip can play back knob moves, called motion, in 8 lanes: the first four follow the track’s knobs as KNOB ASSIGN sets them (FILTER, MOD, FX and SOUND), then four more. This test writes a slow move into one lane of one clip so you can hear what that lane changes. It only touches that lane: the notes and the other lanes stay as they are. Use a project you can lose. Thanks to Ada Locriana for finding where motion is kept."
         ),
         step2(
           1,
           "Choose a clip",
           [
-            "Pick a track and a clip that already plays notes on the " + name2 + ". A pad, chords or a bass with long held notes is best, so a slow change is easy to hear. A 2 or 4-bar clip is better than 1 bar: the move is slower.",
-            "Stop playback on the " + name2 + " and in the app before you go on."
+            "Pick a track and a clip that already plays notes on the " + name3 + ". A pad, chords or a bass with long held notes is best, so a slow change is easy to hear. A 2 or 4-bar clip is better than 1 bar: the move is slower.",
+            "Stop playback on the " + name3 + " and in the app before you go on."
           ],
           row2(trk, clip)
         ),
         step2(
           2,
           "Look first (read only)",
-          "Press Read every lane. It lists which lanes of that clip already hold knob moves (FILTER, MOD, FX, SOUND, then Lane 5 to 8). Nothing is changed. If it says the " + name2 + " did not answer, check the track and clip, and that the " + name2 + " is connected.",
+          "Press Read every lane. It lists which lanes of that clip already hold knob moves (FILTER, MOD, FX, SOUND, then Lane 5 to 8). Nothing is changed. If it says the " + name3 + " did not answer, check the track and clip, and that the " + name3 + " is connected.",
           row2(readAll)
         ),
         step2(
@@ -44257,9 +44407,9 @@ html.os-darwin.native-menu #menubar .mproj {
         ),
         step2(
           4,
-          "Listen on the " + name2,
+          "Listen on the " + name3,
           [
-            "Start that clip on the " + name2 + " and let it loop a few times. The knobs are not motorised, so they will not move: listen instead.",
+            "Start that clip on the " + name3 + " and let it loop a few times. The knobs are not motorised, so they will not move: listen instead.",
             el(
               "ul",
               { class: "hint mtList" },
@@ -44278,7 +44428,7 @@ html.os-darwin.native-menu #menubar .mproj {
                 "that lane may move something this sound does not use. Try FILTER in step 5."
               )
             ),
-            "To see what each knob is set to, press KNOB ASSIGN on the " + name2 + ": it lists what each track’s FILTER, MOD, FX and SOUND (C4) knobs control (the C1-C4 knobs are something else: they change with the screen).",
+            "To see what each knob is set to, press KNOB ASSIGN on the " + name3 + ": it lists what each track’s FILTER, MOD, FX and SOUND (C4) knobs control (the C1-C4 knobs are something else: they change with the screen).",
             "Then pick what you heard, type what KNOB ASSIGN shows for that knob, and press Add to results."
           ],
           row2(heard3, knob5, note2)
@@ -46840,12 +46990,12 @@ html.os-darwin.native-menu #menubar .mproj {
   var mfxNames = () => MFX_TYPES.map((t) => t[0]);
   function mfxParams(type) {
     const t = MFX_TYPES[type] || MFX_TYPES[0];
-    return t[1].map(([name2, kind, a, b, c, d]) => {
-      if (kind === "S") return { name: name2, kind: "L", list: ["OFF", "ON"], lo: 0, hi: 1 };
-      if (kind === "N") return { name: name2, kind: "L", list: NOTES, lo: 0, hi: NOTES.length - 1 };
-      if (kind === "L") return { name: name2, kind, list: a, unit: b || "", lo: 0, hi: a.length - 1 };
-      if (kind === "D") return { name: name2, kind, lo: a, hi: b, dec: c, unit: d || "" };
-      return { name: name2, kind: "R", lo: a, hi: b, unit: c || "" };
+    return t[1].map(([name3, kind, a, b, c, d]) => {
+      if (kind === "S") return { name: name3, kind: "L", list: ["OFF", "ON"], lo: 0, hi: 1 };
+      if (kind === "N") return { name: name3, kind: "L", list: NOTES, lo: 0, hi: NOTES.length - 1 };
+      if (kind === "L") return { name: name3, kind, list: a, unit: b || "", lo: 0, hi: a.length - 1 };
+      if (kind === "D") return { name: name3, kind, lo: a, hi: b, dec: c, unit: d || "" };
+      return { name: name3, kind: "R", lo: a, hi: b, unit: c || "" };
     });
   }
   var stored = (sp, v) => sp.kind === "D" ? Math.round(v * 10 ** sp.dec) : Math.round(v);
@@ -47672,7 +47822,7 @@ html.os-darwin.native-menu #menubar .mproj {
     );
   }
   function pageEq(ctx2, blk = "EQ", inst = ctx2.part) {
-    const e = (id) => ctl(ctx2, pk(blk, inst, id)), band2 = (name2, ...kids) => el("div", { class: "zcEqBand" }, el("b", {}, name2), ...kids);
+    const e = (id) => ctl(ctx2, pk(blk, inst, id)), band2 = (name3, ...kids) => el("div", { class: "zcEqBand" }, el("b", {}, name3), ...kids);
     return group(
       "EQ",
       e("SW"),
@@ -47874,11 +48024,11 @@ html.os-darwin.native-menu #menubar .mproj {
     const type = mfxNames().indexOf(typeName);
     if (type < 0) throw new Error(label2 + ": no MFX type " + typeName);
     const sps = mfxParams(type), vals = mfxDefaults(type);
-    for (const [name2, val] of Object.entries(set2)) {
-      const j = sps.findIndex((sp2) => sp2.name === name2), sp = sps[j];
-      if (!sp) throw new Error(label2 + ": " + typeName + " has no " + name2);
+    for (const [name3, val] of Object.entries(set2)) {
+      const j = sps.findIndex((sp2) => sp2.name === name3), sp = sps[j];
+      if (!sp) throw new Error(label2 + ": " + typeName + " has no " + name3);
       const v = sp.kind === "L" ? (sp.list === NOTES ? NOTES : sp.list).indexOf(String(val)) : val;
-      if (sp.kind === "L" ? v < 0 : v < sp.lo || v > sp.hi) throw new Error(label2 + ": " + name2 + " = " + val);
+      if (sp.kind === "L" ? v < 0 : v < sp.lo || v > sp.hi) throw new Error(label2 + ": " + name3 + " = " + val);
       vals[j] = stored(sp, v);
     }
     return { type, vals };
@@ -48042,12 +48192,12 @@ html.os-darwin.native-menu #menubar .mproj {
       const d = drumInst((ctx2.get(pk("KPTL", i, "INST_NUM")) || 0) + 1);
       return d && d.no > 1 ? d.name : "Off";
     };
-    const padKeys = [...pads.entries()].map(([n, name2]) => [n - KIT_LOW, name2]).filter(([i]) => i >= 0 && i < 88).slice(0, 16);
+    const padKeys = [...pads.entries()].map(([n, name3]) => [n - KIT_LOW, name3]).filter(([i]) => i >= 0 && i < 88).slice(0, 16);
     return el(
       "div",
       { class: "zcPads" },
       ...padKeys.map(
-        ([i, name2]) => el(
+        ([i, name3]) => el(
           "button",
           {
             type: "button",
@@ -48056,7 +48206,7 @@ html.os-darwin.native-menu #menubar .mproj {
             onclick: () => click3(i),
             onpointerdown: () => ctx2.audition(KIT_LOW + i)
           },
-          el("b", {}, name2),
+          el("b", {}, name3),
           el("span", {}, inst(i)),
           el("em", {}, noteName2(KIT_LOW + i))
         )
@@ -50388,7 +50538,7 @@ html.os-darwin.native-menu #menubar .mproj {
         });
       })
     );
-    const kid = (i, name2, what, vals, detail2) => {
+    const kid = (i, name3, what, vals, detail2) => {
       const b = el(
         "button",
         {
@@ -50399,7 +50549,7 @@ html.os-darwin.native-menu #menubar .mproj {
         },
         el("span", { class: "lxPic" }),
         bars3(vals),
-        el("b", {}, name2),
+        el("b", {}, name3),
         el("small", {}, what)
       );
       b.firstChild.innerHTML = miniSvg(vals, ps);
@@ -50646,7 +50796,7 @@ html.os-darwin.native-menu #menubar .mproj {
       ctx2.apply(ctx2.tag(), vals, label2);
       ctx2.hear();
     };
-    const take2 = (t, i) => {
+    const take3 = (t, i) => {
       const b = el(
         "div",
         { class: "lhTake" },
@@ -50688,8 +50838,8 @@ html.os-darwin.native-menu #menubar .mproj {
         class: "btn sm on lhStar",
         title: "Keep the tone as it is now, to come back to (kept between visits)",
         onclick: () => {
-          const v = { ...ZE.snd.v }, name2 = (v["CMN.NAME"] || "Tone").trim();
-          SHELF.takes.unshift({ name: name2 + " " + ++SHELF.n, what: ctx2.name(v), v, t: Date.now() });
+          const v = { ...ZE.snd.v }, name3 = (v["CMN.NAME"] || "Tone").trim();
+          SHELF.takes.unshift({ name: name3 + " " + ++SHELF.n, what: ctx2.name(v), v, t: Date.now() });
           SHELF.takes.length = Math.min(SHELF.takes.length, MAX_TAKES);
           keep();
           toast("Take kept: click it on the shelf to come back to it");
@@ -50720,7 +50870,7 @@ html.os-darwin.native-menu #menubar .mproj {
       "div",
       { class: "lhShelf" },
       el("h4", {}, "Takes", star),
-      SHELF.takes.length ? el("div", { class: "lhTakes" }, ...SHELF.takes.map(take2)) : el("p", { class: "hint" }, "Like where the sound is? Keep it as a take, try something wild, and come back."),
+      SHELF.takes.length ? el("div", { class: "lhTakes" }, ...SHELF.takes.map(take3)) : el("p", { class: "hint" }, "Like where the sound is? Keep it as a take, try something wild, and come back."),
       el("h4", {}, "Recent Changes"),
       hist2.length ? el("ol", { class: "lhList" }, ...hist2) : el("p", { class: "hint" }, "Each change you make shows here. Click one to go back to it.")
     );
@@ -50942,7 +51092,7 @@ html.os-darwin.native-menu #menubar .mproj {
       "nav",
       { class: "lfTabs", "aria-label": "Fine-tune pages" },
       ...FINE_PAGES.map(
-        ([id, name2]) => el(
+        ([id, name3]) => el(
           "button",
           {
             type: "button",
@@ -50950,7 +51100,7 @@ html.os-darwin.native-menu #menubar .mproj {
             "aria-pressed": String(id === page[0]),
             onclick: () => lab.go(id)
           },
-          name2
+          name3
         )
       )
     );
@@ -51037,8 +51187,8 @@ html.os-darwin.native-menu #menubar .mproj {
     const m = /^([A-Z]+)(\d)?\./.exec(k2);
     const part = m && m[2] != null ? " · P" + (+m[2] + 1) : "";
     const blk = m ? { AENV: "Amp env ", FENV: "Filter env ", PENV: "Pitch env ", LFO: "" }[m[1]] || "" : "";
-    const name2 = (d ? d[0][7] : k2).replace(/^(TVA|TVF|Pitch) Env /, "");
-    return blk + name2 + part;
+    const name3 = (d ? d[0][7] : k2).replace(/^(TVA|TVF|Pitch) Env /, "");
+    return blk + name3 + part;
   };
   var shown2 = (k2, v) => {
     const d = paramOf("tone", k2);
@@ -51686,12 +51836,12 @@ html.os-darwin.native-menu #menubar .mproj {
     if (NOTE2) retrigger();
     else if (on3) noteOn2(48, null);
   }
-  function newTone(why = true, name2 = "INIT TONE") {
+  function newTone(why = true, name3 = "INIT TONE") {
     noteOffIfHeld();
     LAB.target = null;
     return later(async () => {
       if (!$("#labOv")) return;
-      await zeLoad(tone(name2, () => {
+      await zeLoad(tone(name3, () => {
       }));
       LAB.log.push({ n: zeUndoPos(), slate: true, ch: [] });
       LAB.last = null;
@@ -51845,7 +51995,7 @@ html.os-darwin.native-menu #menubar .mproj {
   function saveOpen() {
     if ($("#labSave")) return $("#labSave input").focus();
     const at2 = [...document.querySelectorAll("#labOv .labTools button")].find((b) => b.textContent === "Save…");
-    const name2 = el("input", {
+    const name3 = el("input", {
       type: "text",
       maxlength: 16,
       value: (ZE.snd.v["CMN.NAME"] || "").trim(),
@@ -51854,7 +52004,7 @@ html.os-darwin.native-menu #menubar .mproj {
     });
     const shut = () => box.remove();
     const go2 = async () => {
-      const n = name2.value.trim() || "My Tone";
+      const n = name3.value.trim() || "My Tone";
       shut();
       if (n !== (ZE.snd.v["CMN.NAME"] || "").trim()) {
         const c = zeCtx();
@@ -51876,7 +52026,7 @@ html.os-darwin.native-menu #menubar .mproj {
         }
       },
       el("b", {}, "Save this tone"),
-      name2,
+      name3,
       el(
         "p",
         { class: "hint" },
@@ -51885,8 +52035,8 @@ html.os-darwin.native-menu #menubar .mproj {
       el("div", { class: "labSaveBtns" }, btn("Cancel", shut), btn("Save", go2, "Save to My sounds", true))
     );
     (at2 ? at2.parentElement : $("#labOv")).append(box);
-    name2.focus();
-    name2.select();
+    name3.focus();
+    name3.select();
   }
   function onKey(e) {
     if (!$("#labOv")) return removeEventListener("keydown", onKey, true);
@@ -52052,15 +52202,15 @@ html.os-darwin.native-menu #menubar .mproj {
     if (STARTS3) return STARTS3;
     STARTS3 = [];
     for (const [group3, list4] of starterMenu())
-      for (const [name2, make2] of list4) {
+      for (const [name3, make2] of list4) {
         const snd = make2();
-        const c = snd.v["CMN.CATEGORY"] | 0 || categoryFor(name2);
+        const c = snd.v["CMN.CATEGORY"] | 0 || categoryFor(name3);
         STARTS3.push({
           cat: ZC_CATEGORIES[c] || "None",
-          id: "st:" + name2,
-          name: name2,
+          id: "st:" + name3,
+          name: name3,
           kind: snd.kind,
-          type: typeOf(snd, name2),
+          type: typeOf(snd, name3),
           tags: [],
           src: "starter",
           group: group3,
@@ -52139,7 +52289,7 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   var chip = (label2, on3, fn, title) => el("button", { type: "button", class: "zbChip" + (on3 ? " on" : ""), title: title || "", onclick: fn }, label2);
   function form(e, done3) {
-    const name2 = el("input", { class: "zbName", value: e.name, "aria-label": "Name", maxlength: 40 });
+    const name3 = el("input", { class: "zbName", value: e.name, "aria-label": "Name", maxlength: 40 });
     const type = el(
       "select",
       { "aria-label": "Instrument type" },
@@ -52163,7 +52313,7 @@ html.os-darwin.native-menu #menubar .mproj {
     return el(
       "div",
       { class: "zbForm" },
-      el("div", { class: "zbRow" }, name2, type),
+      el("div", { class: "zbRow" }, name3, type),
       tagBox,
       el(
         "div",
@@ -52173,7 +52323,7 @@ html.os-darwin.native-menu #menubar .mproj {
           {
             type: "button",
             class: "btn sm on",
-            onclick: () => done3({ name: name2.value.trim() || e.name, type: type.value, tags: [...tags] })
+            onclick: () => done3({ name: name3.value.trim() || e.name, type: type.value, tags: [...tags] })
           },
           "Save"
         ),
@@ -52181,9 +52331,9 @@ html.os-darwin.native-menu #menubar .mproj {
       )
     );
   }
-  function showSaved(e, name2) {
-    const got = e || ZS.list.find((x) => x.src === "mine" && x.name === name2);
-    toast(e ? "Saved " + e.name + " to My sounds" : "It is already in My sounds as " + name2);
+  function showSaved(e, name3) {
+    const got = e || ZS.list.find((x) => x.src === "mine" && x.name === name3);
+    toast(e ? "Saved " + e.name + " to My sounds" : "It is already in My sounds as " + name3);
     if (got) Object.assign(B, { bank: "mine", group: "", cat: "", tag: "", q: "", cur: got.id });
   }
   var editable = (e) => e.src !== "starter" && e.src !== "factory";
@@ -53063,7 +53213,7 @@ html.os-darwin.native-menu #menubar .mproj {
       return [];
     }
   }
-  function setupKeep(name2, o) {
+  function setupKeep(name3, o) {
     const small = {
       ...o,
       tracks: o.tracks.map((e) => {
@@ -53072,8 +53222,8 @@ html.os-darwin.native-menu #menubar .mproj {
         return { ...e, sound: { ...e.sound, v: s ? diffOf(s) : e.sound.v } };
       })
     };
-    const l = setupsList().filter((x) => x.name !== name2);
-    l.unshift({ name: name2, at: Date.now(), setup: small });
+    const l = setupsList().filter((x) => x.name !== name3);
+    l.unshift({ name: name3, at: Date.now(), setup: small });
     try {
       localStorage.setItem(SETUPS, JSON.stringify(l));
       return true;
@@ -53081,9 +53231,9 @@ html.os-darwin.native-menu #menubar .mproj {
       return false;
     }
   }
-  function setupForget(name2) {
+  function setupForget(name3) {
     try {
-      localStorage.setItem(SETUPS, JSON.stringify(setupsList().filter((x) => x.name !== name2)));
+      localStorage.setItem(SETUPS, JSON.stringify(setupsList().filter((x) => x.name !== name3)));
     } catch (e) {
     }
   }
@@ -53297,7 +53447,7 @@ html.os-darwin.native-menu #menubar .mproj {
   function quickPanel(t) {
     const pages = quickPages(t), page = pages.find((p) => p[0] === SY.page[t]);
     const body = el("div", { class: "syQBody" });
-    const menu = el(
+    const menu2 = el(
       "select",
       {
         class: "syQMenu",
@@ -53332,7 +53482,7 @@ html.os-darwin.native-menu #menubar .mproj {
       pg[2].forEach((c) => body.append(control(t, q, c)));
     }
     if (page) fill2();
-    return el("div", { class: "syQuick" }, menu, body);
+    return el("div", { class: "syQuick" }, menu2, body);
   }
 
   // src/zen/zc-synth-strip.js
@@ -53678,15 +53828,15 @@ html.os-darwin.native-menu #menubar .mproj {
     if (o) hooks.saveFile("mc707-synth-setup.json", JSON.stringify(o));
   }
   async function keepSetup() {
-    const name2 = await askDlg({
+    const name3 = await askDlg({
       title: "Keep this setup in the browser",
       input: true,
       def: "Setup " + (setupsList().length + 1),
       ok: "Keep"
     });
-    if (!name2 || !name2.trim()) return;
+    if (!name3 || !name3.trim()) return;
     const o = await readSetup();
-    if (o) toast(setupKeep(name2.trim(), o) ? "Kept " + name2.trim() : "The browser would not store it (storage full?)");
+    if (o) toast(setupKeep(name3.trim(), o) ? "Kept " + name3.trim() : "The browser would not store it (storage full?)");
   }
   async function sendSetup(o) {
     busy2 = "Sending the setup…";
@@ -54871,12 +55021,12 @@ html.os-darwin.native-menu #menubar .mproj {
           bad.push(where2 + ": not written (its pattern is no longer in the song)");
           continue;
         }
-        const p = clipPattern(c), head4 = where2 + ": " + p.name + " (" + (n + 1) + " of " + clips.length + ")";
-        ui.set(head4, n / N);
+        const p = clipPattern(c), head5 = where2 + ": " + p.name + " (" + (n + 1) + " of " + clips.length + ")";
+        ui.set(head5, n / N);
         const r = await writeClip(t, k2, p, {
           replace: WO.replace,
           name: WO.names,
-          onStep: (d, cnt) => ui.set(head4 + " · step " + d + " of " + cnt, (n + d / cnt * 0.8) / N),
+          onStep: (d, cnt) => ui.set(head5 + " · step " + d + " of " + cnt, (n + d / cnt * 0.8) / N),
           cancel: () => ui.cancelled
         });
         if (r.cancelled) return void (stopped = true);
@@ -54888,7 +55038,7 @@ html.os-darwin.native-menu #menubar .mproj {
         if (r.skipped) bad.push(where2 + ": " + lostText(r));
         const tn = toneOf(c), snd = WO.tones && tn && tn.kind !== "kit" && soundFrom({ zencore: 1, kind: tn.kind, v: tn.d });
         if (snd) {
-          ui.set(head4 + " · tone " + tn.name, (n + 0.9) / N);
+          ui.set(head5 + " · tone " + tn.name, (n + 0.9) / N);
           zxWrite(trackSetAddr(t) + 4, [1]);
           await zeQuietly(
             () => sendSound(snd, slotAddr(snd.kind, t, k2), new Set(Object.keys(snd.v))),
@@ -54899,7 +55049,7 @@ html.os-darwin.native-menu #menubar .mproj {
         }
         const was = S.scn.done.p && S.scn.done.p[t + ":" + k2], pm = pumpMotion(t, k2, p);
         if (was && (!pm || PUMP_LANE[was] !== pm.lane)) {
-          ui.set(head4 + " · clearing the old pump", (n + 0.92) / N);
+          ui.set(head5 + " · clearing the old pump", (n + 0.92) / N);
           await writeMotion(
             t,
             k2,
@@ -54914,7 +55064,7 @@ html.os-darwin.native-menu #menubar .mproj {
         if (pm && !pm.kicks.length)
           bad.push(where2 + ": the pump has no kicks to follow (put the clip in a scene with a kit clip that has kicks)");
         else if (pm) {
-          ui.set(head4 + " · pump", (n + 0.95) / N);
+          ui.set(head5 + " · pump", (n + 0.95) / N);
           await writeMotion(t, k2, pm.lane, motionThin(pm.vals), null, () => ui.cancelled);
           if (ui.cancelled) return void (stopped = true);
           markPump(t, k2, c.pump.mode);
@@ -55428,13 +55578,13 @@ html.os-darwin.native-menu #menubar .mproj {
     if (STARTS4) return STARTS4;
     STARTS4 = [];
     for (const [group3, items] of starterMenu())
-      for (const [name2, make2] of items) {
+      for (const [name3, make2] of items) {
         const snd = make2();
         STARTS4.push({
-          id: "st:" + name2,
-          name: name2,
+          id: "st:" + name3,
+          name: name3,
           kind: snd.kind,
-          type: typeOf(snd, name2),
+          type: typeOf(snd, name3),
           tags: [],
           src: "starter",
           group: group3,
@@ -55780,7 +55930,7 @@ html.os-darwin.native-menu #menubar .mproj {
     return { clips, rows: out2, over };
   }
   async function scenesFromSong() {
-    const made3 = songToRows(), list4 = made3.rows;
+    const made4 = songToRows(), list4 = made4.rows;
     if (!list4.length) return toast("The song has nothing to make scenes from");
     if (list4.length > SCN_MAX) return toast("That would be " + list4.length + " scenes; the MC-707 holds 128");
     if (S.scn && !await askDlg({
@@ -55791,11 +55941,11 @@ html.os-darwin.native-menu #menubar .mproj {
       return;
     edit((q) => {
       q.rows = list4;
-      q.clips = made3.clips;
+      q.clips = made4.clips;
       SC.row = 0;
     });
     toast(
-      "Made " + made3.clips.flat().filter(Boolean).length + " clips and " + list4.length + " scenes from the song" + (made3.over ? " (some patterns left out: a track holds 16 clips)" : "")
+      "Made " + made4.clips.flat().filter(Boolean).length + " clips and " + list4.length + " scenes from the song" + (made4.over ? " (some patterns left out: a track holds 16 clips)" : "")
     );
   }
   async function scenesToSong() {
@@ -55840,16 +55990,16 @@ html.os-darwin.native-menu #menubar .mproj {
   }
 
   // src/scene/save-mpj.js
-  function mpjSong(name2) {
+  function mpjSong(name3) {
     if (!devProj()) return { error: "MC-707 project files are for the MC-707 (8 tracks): switch Settings › Device" };
-    const own = !!(S.scn && S.scn.rows.length), made3 = own ? { rows: S.scn.rows, clips: S.scn.clips } : songToRows();
-    if (!made3.rows.length) return { error: "The song has nothing to play yet" };
-    if (made3.rows.length > 128)
-      return { error: "The song has " + made3.rows.length + " sections: an MC-707 project holds 128 scenes" };
+    const own = !!(S.scn && S.scn.rows.length), made4 = own ? { rows: S.scn.rows, clips: S.scn.clips } : songToRows();
+    if (!made4.rows.length) return { error: "The song has nothing to play yet" };
+    if (made4.rows.length > 128)
+      return { error: "The song has " + made4.rows.length + " sections: an MC-707 project holds 128 scenes" };
     const clips = [], tones = [], lost = [];
     for (const t of DEVS[DEV].tracks)
       for (let k2 = 0; k2 < 16; k2++) {
-        const c = made3.clips[t] && made3.clips[t][k2];
+        const c = made4.clips[t] && made4.clips[t][k2];
         if (!c) continue;
         if (!S.patterns[c.pat]) {
           lost.push(S.tracks[t].name + " clip " + (k2 + 1) + ": its pattern is no longer in the song");
@@ -55880,21 +56030,21 @@ html.os-darwin.native-menu #menubar .mproj {
             );
         }
       }
-    if (made3.over) lost.push(made3.over + " patterns left out (a track holds 16 clips)");
+    if (made4.over) lost.push(made4.over + " patterns left out (a track holds 16 clips)");
     return {
-      name: (name2 || PROJ.name || "Toolbox song").slice(0, 16),
+      name: (name3 || PROJ.name || "Toolbox song").slice(0, 16),
       bpm: S.bpm,
       clips,
       tones,
-      scenes: made3.rows.map((r) => ({ bars: r.bars, pick: r.pick })),
+      scenes: made4.rows.map((r) => ({ bars: r.bars, pick: r.pick })),
       /* a new project: the scenes from the first (Scene Mode's start scene is where USB writes go) */
       first: 0,
       from: own ? "Scene Mode’s clips and scenes" : "the song (as Scene Mode would make its scenes)",
       lost
     };
   }
-  async function mpjBytes(name2) {
-    const song = mpjSong(name2);
+  async function mpjBytes(name3) {
+    const song = mpjSong(name3);
     if (song.error) return song;
     const kinds = S.tracks.map((t) => t.type === "drum" ? "drum" : "tone"), u8 = await mpjBlank(kinds);
     const sounds = song.tones.map((x) => {
@@ -55907,42 +56057,42 @@ html.os-darwin.native-menu #menubar .mproj {
   async function saveMpjOpen() {
     const first = mpjSong();
     if (first.error) return void toast(first.error);
-    const name2 = await askDlg({
+    const name3 = await askDlg({
       title: "Save as MC-707 project",
       text: "A project file to copy onto the MC-707’s SD card and load there, with no computer. It holds " + first.clips.length + " clips and " + first.scenes.length + " scenes from " + first.from + ", and the tempo (" + first.bpm + " BPM).\n\n" + (first.tones.length ? "Sounds: the " + first.tones.length + " tones and kits you gave clips in Scene Mode go in. Clips without one keep the template’s sound (TR-808 or TR-909 kits, a piano)." : "Sounds: each track starts with the template’s (TR-808 or TR-909 kits and a piano). Give clips tones and factory kits in Scene Mode and they go in the file.") + " Every track plays its clips’ sounds (Sound Source CLIP), so each clip can have its own. Pump and other motion are not in it yet.\n\nThe project’s name on the MC-707 (up to 16 letters):",
       input: true,
       def: first.name,
       ok: "Save"
     });
-    if (!name2) return;
-    let made3;
+    if (!name3) return;
+    let made4;
     try {
-      made3 = await mpjBytes(name2);
+      made4 = await mpjBytes(name3);
     } catch (e) {
       return void toast("Could not make the project file: " + (e && e.message || e));
     }
-    if (made3.error) return void toast(made3.error);
-    const file = name2.replace(/[^\w\- ]+/g, "").trim().slice(0, 16) || "Toolbox song";
+    if (made4.error) return void toast(made4.error);
+    const file = name3.replace(/[^\w\- ]+/g, "").trim().slice(0, 16) || "Toolbox song";
     let where2 = "";
     if (HOST && HOST.saveBinary) {
       try {
-        where2 = await HOST.saveBinary(file + ".mpj", made3.bytes, "mpj");
+        where2 = await HOST.saveBinary(file + ".mpj", made4.bytes, "mpj");
       } catch (e) {
         return void toast("Could not save the file");
       }
       if (!where2) return;
-    } else if (!await saveFile(file + ".mpj", new Blob([made3.bytes], { type: "application/octet-stream" }))) return;
+    } else if (!await saveFile(file + ".mpj", new Blob([made4.bytes], { type: "application/octet-stream" }))) return;
     const li = (...k2) => el("li", {}, ...k2);
     await askDlg({
       title: "Saved " + file + ".mpj",
-      text: (where2 ? "In " + where2 + ". " : "In your Downloads folder. ") + (made3.song.lost.length ? "Left out: " + made3.song.lost.join("; ") + "." : "Every note went in."),
+      text: (where2 ? "In " + where2 + ". " : "In your Downloads folder. ") + (made4.song.lost.length ? "Left out: " + made4.song.lost.join("; ") + "." : "Every note went in."),
       body: el(
         "ol",
         { class: "hint", style: "margin:0;padding-left:20px;line-height:1.5" },
         li("On the MC-707: hold SHIFT and press KNOB ASSIGN, pick STORAGE MODE and press ENTER."),
         li("Connect the USB cable: the SD card shows up as a drive."),
         li("Copy the .mpj file into the folder with the MC-707’s other projects (under ROLAND), then eject the drive."),
-        li("Leave storage mode, press PROJECT, choose LOAD and pick " + name2.slice(0, 16) + "."),
+        li("Leave storage mode, press PROJECT, choose LOAD and pick " + name3.slice(0, 16) + "."),
         li(
           "Press PLAY: it opens on the first scene with the scene chain on, so the scenes follow one another. Change any sounds you like, then save the project on the MC-707."
         )
@@ -56010,13 +56160,13 @@ html.os-darwin.native-menu #menubar .mproj {
     );
     return row2;
   }
-  function assignSelect(label2, a, name2) {
+  function assignSelect(label2, a, name3) {
     const known2 = a.cur == null || a.choices.some((c) => c[0] === a.cur);
     return el(
       "select",
       {
         class: "mxKSel",
-        "aria-label": label2 + " knob controls, " + name2,
+        "aria-label": label2 + " knob controls, " + name3,
         title: label2 + ": what this knob controls on the MC-707 (KNOB ASSIGN), for every clip of the track",
         onchange: (e) => e.target.value !== "" && a.on(+e.target.value),
         onclick: (e) => e.stopPropagation()
@@ -56150,7 +56300,7 @@ html.os-darwin.native-menu #menubar .mproj {
     for (const ev of ["pointerdown", "focus", "keydown"]) sel3.addEventListener(ev, fill2);
     return sel3;
   }
-  function fxRow(fx, on3, name2) {
+  function fxRow(fx, on3, name3) {
     return el(
       "label",
       {
@@ -56158,7 +56308,7 @@ html.os-darwin.native-menu #menubar .mproj {
         title: "The track’s effect (MFX): sent to every clip’s sound and the track’s own, so it stays whichever clip plays. Shape it further in the ZenCore editor."
       },
       el("span", {}, fx.busy ? "Effect · sending…" : "Effect"),
-      fxSelect(fx.choices, fx.cur, on3, "Effect, " + name2, "")
+      fxSelect(fx.choices, fx.cur, on3, "Effect, " + name3, "")
     );
   }
   function masterStrip(s, o) {
@@ -56942,7 +57092,7 @@ html.os-darwin.native-menu #menubar .mproj {
       );
     };
     if (only != null) {
-      const head5 = el(
+      const head6 = el(
         "div",
         { class: "sbRow sbHead" },
         el("div", { class: "sbTrk" }, el("span", { class: "hint" }, "MC-707 clips")),
@@ -56954,9 +57104,9 @@ html.os-darwin.native-menu #menubar .mproj {
         trk(only),
         ...Array.from({ length: 16 }, (_, k2) => slot(only, k2, sel3, act))
       );
-      return el("div", { class: "sBoard", role: "grid", "aria-label": "MC-707 clips" }, head5, row2);
+      return el("div", { class: "sBoard", role: "grid", "aria-label": "MC-707 clips" }, head6, row2);
     }
-    const head4 = el(
+    const head5 = el(
       "div",
       { class: "sbRow sbHead" },
       el("div", { class: "sbNum", title: "Clip number, as on the MC-707" }, "Clip"),
@@ -56979,7 +57129,7 @@ html.os-darwin.native-menu #menubar .mproj {
         role: "grid",
         "aria-label": "MC-707 clips: a column for each track"
       },
-      head4,
+      head5,
       ...body
     );
   }
@@ -57027,7 +57177,7 @@ html.os-darwin.native-menu #menubar .mproj {
         (_, s) => el("option", { value: s, selected: s === firstScene() }, "from " + sceneName(s))
       )
     );
-    const head4 = el(
+    const head5 = el(
       "div",
       { class: "scHead" },
       el("b", {}, "Scene chain"),
@@ -57142,7 +57292,7 @@ html.os-darwin.native-menu #menubar .mproj {
       })
     );
     const add2 = el("button", { type: "button", class: "btn scAdd", onclick: act.add }, "+ Add a scene");
-    return el("aside", { class: "sChain", "aria-label": "Scene chain" }, head4, list4, add2);
+    return el("aside", { class: "sChain", "aria-label": "Scene chain" }, head5, list4, add2);
   }
 
   // src/scene/sound-tab.js
@@ -58608,10 +58758,10 @@ html.os-darwin.native-menu #menubar .mproj {
         styles: src.styles || null,
         mx: true
       };
-      const add2 = (role, pool, name2, notes, lively) => {
+      const add2 = (role, pool, name3, notes, lively) => {
         if (!notes.length) return;
         uid[g] = (uid[g] || 0) + 1;
-        FAC.push({ ...base, id: "mx" + g + uid[g], name: role + ": " + name2 + " " + prog, notes, role, pool, lively });
+        FAC.push({ ...base, id: "mx" + g + uid[g], name: role + ": " + name3 + " " + prog, notes, role, pool, lively });
       };
       const ctx2 = { segs, total: src.bars * 16, key: src.key, rnd: rnd6 };
       for (const p of pick(PADS, PER.pad, rnd6)) add2("Pad", "pad", p[0], pad(ctx2, p), false);
@@ -59380,38 +59530,38 @@ html.os-darwin.native-menu #menubar .mproj {
     for (const [kn, root] of BB_KEYS_MAJ) for (const p of BB_PROGS_MAJ) addTones(push, p, kn, root, "mixolydian");
   }
   function addDrums(push) {
-    const kit2 = (name2, lanes) => push({
-      name: "Big beat: " + name2,
+    const kit2 = (name3, lanes) => push({
+      name: "Big beat: " + name3,
       type: "drum",
       bars: bars(lanes),
       notes: drums(lanes),
       role: "Full kit",
       pool: "kit"
     });
-    for (const [name2, L3] of BB_KITS) {
-      kit2(name2, L3);
-      kit2(name2 + " crash", { ...L3, cr: "x" + ".".repeat(31), oh: (L3.oh || ".".repeat(32)).slice(0, 30) + "x." });
-      kit2(name2 + " tamb", {
+    for (const [name3, L3] of BB_KITS) {
+      kit2(name3, L3);
+      kit2(name3 + " crash", { ...L3, cr: "x" + ".".repeat(31), oh: (L3.oh || ".".repeat(32)).slice(0, 30) + "x." });
+      kit2(name3 + " tamb", {
         ...L3,
         pc: L3.pc || "xgxgxgxgxgxgxgxgxgxgxgxgxgxgxgxg",
         ...L3.s ? { s: L3.s.replace(/x/g, "X") } : {}
       });
     }
-    for (const [name2, L3] of BB_HATS)
-      push({ name: "Big beat hats: " + name2, type: "drum", bars: 1, notes: drums(L3), role: "Hats", pool: "hats" });
-    for (const [name2, L3] of BB_PERC)
-      push({ name: "Big beat perc: " + name2, type: "drum", bars: 1, notes: drums(L3), role: "Perc", pool: "perc" });
-    const intro = (name2, L3) => push({
-      name: "Big beat intro: " + name2,
+    for (const [name3, L3] of BB_HATS)
+      push({ name: "Big beat hats: " + name3, type: "drum", bars: 1, notes: drums(L3), role: "Hats", pool: "hats" });
+    for (const [name3, L3] of BB_PERC)
+      push({ name: "Big beat perc: " + name3, type: "drum", bars: 1, notes: drums(L3), role: "Perc", pool: "perc" });
+    const intro = (name3, L3) => push({
+      name: "Big beat intro: " + name3,
       type: "drum",
       bars: bars(L3),
       notes: drums(L3),
       role: "Full kit",
       pool: "intro"
     });
-    for (const [name2, L3] of BB_KITS.slice(0, 6)) {
-      intro(name2 + " hats", { h: L3.h || "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.", pc: "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x." });
-      intro(name2 + " kick", { k: L3.k, h: "..x...x...x...x...x...x...x...x." });
+    for (const [name3, L3] of BB_KITS.slice(0, 6)) {
+      intro(name3 + " hats", { h: L3.h || "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.", pc: "x.x.x.x.x.x.x.x.x.x.x.x.x.x.x.x." });
+      intro(name3 + " kick", { k: L3.k, h: "..x...x...x...x...x...x...x...x." });
     }
   }
   function addTones(push, [prog, chords], keyName3, root, scale) {
@@ -59569,14 +59719,14 @@ html.os-darwin.native-menu #menubar .mproj {
     let uid = 0;
     for (const g in GENRES) {
       const [nm, feel] = GENRES[g];
-      for (const [name2, lanes, extra, feels] of FILLS) {
+      for (const [name3, lanes, extra, feels] of FILLS) {
         if (feels && !feels.split(" ").includes(feel)) continue;
         const whole = Object.values(lanes).some((x) => x.length === 16);
         const notes = whole ? lanesNotes(lanes, 0) : [...lanesNotes(GROOVE[feel], 0), ...lanesNotes(lanes, 8), ...extra ? extra() : []];
         notes.sort((a, b) => a.s - b.s || a.n - b.n);
         FAC.push({
           id: "fp" + uid++,
-          name: nm + " Fill: " + name2,
+          name: nm + " Fill: " + name3,
           type: "drum",
           genre: g,
           styles: null,
@@ -59642,22 +59792,22 @@ html.os-darwin.native-menu #menubar .mproj {
         styles: src.styles || null,
         lp: true
       };
-      const add2 = (pool, role, name2, notes) => {
+      const add2 = (pool, role, name3, notes) => {
         if (notes.length)
-          FAC.push({ ...base, id: "lp" + uid++, name: role + ": " + name2 + " " + prog, notes, role, pool });
+          FAC.push({ ...base, id: "lp" + uid++, name: role + ": " + name3 + " " + prog, notes, role, pool });
       };
-      for (const [name2, rh, motif2] of pick8(LEADS, PER2.lead))
+      for (const [name3, rh, motif2] of pick8(LEADS, PER2.lead))
         add2(
           "lead",
           "Lead",
-          name2,
+          name3,
           write({ chords, rh, motif: motif2, scale, root: src.key.root, low: 60, bars: src.bars, held: true })
         );
-      for (const [name2, rh, motif2] of pick8(PLUCKS, PER2.pluck))
+      for (const [name3, rh, motif2] of pick8(PLUCKS, PER2.pluck))
         add2(
           "pluck",
           "Lead",
-          name2,
+          name3,
           write({ chords, rh, motif: motif2, scale, root: src.key.root, low: 48, bars: src.bars, held: false })
         );
     }
@@ -60942,8 +61092,8 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   function addDrums2(g, nm, put6) {
     const fam = FAMILY[g];
-    const kit2 = (name2, lanes, extra = {}) => put6({
-      name: nm + ": " + name2,
+    const kit2 = (name3, lanes, extra = {}) => put6({
+      name: nm + ": " + name3,
       type: "drum",
       bars: 2,
       notes: drums2(lanes, 2),
@@ -60951,9 +61101,9 @@ html.os-darwin.native-menu #menubar .mproj {
       pool: "kit",
       ...extra
     });
-    for (const [name2, L3] of HV_KITS[g]) {
+    for (const [name3, L3] of HV_KITS[g]) {
       const lively = busy4(L3);
-      kit2(name2, L3, { lively });
+      kit2(name3, L3, { lively });
       const crash = { ...L3 };
       const one = (v, at0) => {
         const bars3 = (v || "").split("|").map((x) => x.padEnd(16, "."));
@@ -60962,7 +61112,7 @@ html.os-darwin.native-menu #menubar .mproj {
       };
       crash.cr = one(L3.cr, (b) => "X" + b.slice(1));
       for (const t of ["h", "oh", "rd", "pc"]) if (L3[t]) crash[t] = one(L3[t], (b) => "." + b.slice(1));
-      kit2(name2 + " crash", crash, { lively });
+      kit2(name3 + " crash", crash, { lively });
       const turn = drums2(L3, 2).filter((n) => n.s < 28);
       [
         [28, "ht"],
@@ -60973,7 +61123,7 @@ html.os-darwin.native-menu #menubar .mproj {
         ([at2, t], i) => turn.push({ s: at2, l: 1, n: LANE_KEY[t], v: 100 + i * 7 }, ...i % 3 ? [] : [{ s: at2, l: 1, n: 0, v: 110 }])
       );
       put6({
-        name: nm + ": " + name2 + " tom turn",
+        name: nm + ": " + name3 + " tom turn",
         type: "drum",
         bars: 2,
         notes: turn.sort((a, b) => a.s - b.s || a.n - b.n),
@@ -60982,15 +61132,15 @@ html.os-darwin.native-menu #menubar .mproj {
         lively
       });
     }
-    for (const [name2, L3] of HV_HATS[fam])
-      put6({ name: nm + " cymbals: " + name2, type: "drum", bars: 1, notes: drums2(L3, 1), role: "Hats", pool: "hats" });
-    for (const [name2, L3] of HV_PERC[fam])
-      put6({ name: nm + " toms: " + name2, type: "drum", bars: 1, notes: drums2(L3, 1), role: "Perc", pool: "perc" });
-    for (const [name2, L3] of HV_FILLS[fam])
-      put6({ name: nm + " fill: " + name2, type: "drum", bars: 1, notes: drums2(L3, 1), role: "Fill", pool: "fill" });
-    for (const [name2, L3] of HV_INTROS[g])
+    for (const [name3, L3] of HV_HATS[fam])
+      put6({ name: nm + " cymbals: " + name3, type: "drum", bars: 1, notes: drums2(L3, 1), role: "Hats", pool: "hats" });
+    for (const [name3, L3] of HV_PERC[fam])
+      put6({ name: nm + " toms: " + name3, type: "drum", bars: 1, notes: drums2(L3, 1), role: "Perc", pool: "perc" });
+    for (const [name3, L3] of HV_FILLS[fam])
+      put6({ name: nm + " fill: " + name3, type: "drum", bars: 1, notes: drums2(L3, 1), role: "Fill", pool: "fill" });
+    for (const [name3, L3] of HV_INTROS[g])
       put6({
-        name: nm + " intro: " + name2,
+        name: nm + " intro: " + name3,
         type: "drum",
         bars: barsOf(L3),
         notes: drums2(L3, barsOf(L3)),
@@ -61514,10 +61664,10 @@ html.os-darwin.native-menu #menubar .mproj {
     if (!s.genre) s.genre = s.fam === "dnb" ? "dnb" : "hiphop";
   });
   (function addStyles() {
-    const T4 = (id, fam, name2, vibe, bpm, swing, scale, keys2, tips, bassName) => ({
+    const T4 = (id, fam, name3, vibe, bpm, swing, scale, keys2, tips, bassName) => ({
       id,
       fam,
-      name: name2,
+      name: name3,
       vibe,
       bpm,
       swing,
@@ -63536,9 +63686,9 @@ html.os-darwin.native-menu #menubar .mproj {
     const w = WIZ;
     const names = ["Style", "Sound", "Structure", "Review"];
     const sc2 = $("#wizBody").scrollTop;
-    const head4 = $("#wizHead");
-    head4.textContent = "";
-    head4.append(
+    const head5 = $("#wizHead");
+    head5.textContent = "";
+    head5.append(
       el("h2", { id: "wizTitle" }, "Song Wizard"),
       el(
         "div",
@@ -63629,7 +63779,7 @@ html.os-darwin.native-menu #menubar .mproj {
       ...[2, 3, 3.5, 4, 5, 6, 8].map((m) => el("option", { value: m }, m + " min"))
     );
     mins.value = String(CMP2.minutes);
-    const take2 = el("input", {
+    const take3 = el("input", {
       type: "number",
       min: 1,
       max: 9999,
@@ -63664,7 +63814,7 @@ html.os-darwin.native-menu #menubar .mproj {
         lab("Tempo", bpm),
         lab("Length", mins),
         lab("Mood", mood),
-        lab("Take", take2),
+        lab("Take", take3),
         el(
           "button",
           {
@@ -63673,7 +63823,7 @@ html.os-darwin.native-menu #menubar .mproj {
             title: "A different song in the same style",
             onclick: () => {
               CMP2.take = 1 + Math.floor(Math.random() * 9999);
-              take2.value = CMP2.take;
+              take3.value = CMP2.take;
             }
           },
           "Another take"
@@ -64471,7 +64621,12 @@ html.os-darwin.native-menu #menubar .mproj {
     "en:up": "Energy up",
     "en:down": "Energy down",
     auto: "Auto-pilot",
-    lock: "Lock loop"
+    lock: "Lock loop",
+    "lp:tap": "Loop: rec / dub",
+    "lp:stop": "Loop: stop",
+    "lp:undo": "Loop: undo",
+    "lp:redo": "Loop: redo",
+    "lp:cap": "Loop: capture"
   };
   var NOTEN = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
   var noteLbl = (n) => NOTEN[(n % 12 + 12) % 12] + (Math.floor(n / 12) - 1);
@@ -65478,9 +65633,9 @@ html.os-darwin.native-menu #menubar .mproj {
         over -= 8;
       }
     const count = {};
-    return list4.map(([kind, bars3, name2]) => {
+    return list4.map(([kind, bars3, name3]) => {
       count[kind] = (count[kind] || 0) + 1;
-      return { kind, bars: bars3, name: name2, n: count[kind] };
+      return { kind, bars: bars3, name: name3, n: count[kind] };
     });
   }
   function partsOf2(sec, i, all, fam, recipe) {
@@ -66582,12 +66737,12 @@ html.os-darwin.native-menu #menubar .mproj {
       }
     ]
   };
-  for (const [name2, g] of Object.entries(GR)) {
+  for (const [name3, g] of Object.entries(GR)) {
     const own = g.perc;
     g.perc = (p, r, v, nb) => {
       if (v === "build" && !p.notes.length) {
         own(p, r, v, nb);
-        if (!p.notes.length) (SOFT_BUILD.has(name2) ? softBuild : rollPerc)(p, r, nb);
+        if (!p.notes.length) (SOFT_BUILD.has(name3) ? softBuild : rollPerc)(p, r, nb);
         return;
       }
       own(p, r, v, nb);
@@ -68813,14 +68968,14 @@ html.os-darwin.native-menu #menubar .mproj {
     const fam = recipe.form || style.fam, dturn = Math.max(0, Math.floor(opts2.turn || 0));
     const bpm = Math.round(opts2.bpm || style.bpm && style.bpm[2] || 120);
     const key = opts2.key ?? (style.keys && style.keys[0] ? style.keys[0][0] : 9);
-    const own = recipe.progs[Math.floor(r() * recipe.progs.length)], kin = Object.keys(PROGS).filter((id) => id[0] === own[0] || own[0] === "v" && /^m[1-7]/.test(id)), pr0 = r(), sc0 = style.scale === "major" && own[0] !== "m" ? "major" : progScale(own[0], style.scale), made3 = pr0 >= 0.45 && !recipe.own ? genProg(r, own[0], sc0) : null, progId = made3 ? "g" + own[0] + ":" + made3.join(".") : pr0 < 0.3 || kin.length < 2 ? own : kin[Math.floor(r() * kin.length)], turn = !made3 && own[0] !== "v" && r() < 0.3 ? 2 * (1 + Math.floor(r() * 3)) : 0;
+    const own = recipe.progs[Math.floor(r() * recipe.progs.length)], kin = Object.keys(PROGS).filter((id) => id[0] === own[0] || own[0] === "v" && /^m[1-7]/.test(id)), pr0 = r(), sc0 = style.scale === "major" && own[0] !== "m" ? "major" : progScale(own[0], style.scale), made4 = pr0 >= 0.45 && !recipe.own ? genProg(r, own[0], sc0) : null, progId = made4 ? "g" + own[0] + ":" + made4.join(".") : pr0 < 0.3 || kin.length < 2 ? own : kin[Math.floor(r() * kin.length)], turn = !made4 && own[0] !== "v" && r() < 0.3 ? 2 * (1 + Math.floor(r() * 3)) : 0;
     const mood = {
       dark: Math.max(0, Math.min(1, +(opts2.dark ?? 0) || 0)),
       edge: Math.max(0, Math.min(1, +(opts2.edge ?? 0.3) || 0))
     }, mr = mulberry(hashStr(style.id + ":mood") ^ seed4), given = Array.isArray(opts2.prog) && opts2.prog.length ? opts2.prog : null, like = opts2.like && opts2.like.chords && opts2.like.chords.length ? opts2.like : null, goDark = !given && !like && mood.dark >= 0.5 && mr() < 0.4 + mood.dark * 0.6, dprog = goDark ? genProg(mr, "d") : null, hm = goDark && mood.dark >= 0.75 && mr() < 0.5;
-    const colour = dprog ? "d" : made3 ? own[0] : progId[0], scale = like ? like.scale : given ? opts2.scale === "major" ? "major" : "minor" : dprog ? hm ? "harmonic minor" : "minor" : mood.dark >= 0.5 ? "minor" : style.scale === "major" && colour !== "m" ? "major" : progScale(colour, style.scale);
+    const colour = dprog ? "d" : made4 ? own[0] : progId[0], scale = like ? like.scale : given ? opts2.scale === "major" ? "major" : "minor" : dprog ? hm ? "harmonic minor" : "minor" : mood.dark >= 0.5 ? "minor" : style.scale === "major" && colour !== "m" ? "major" : progScale(colour, style.scale);
     const ch0 = chordsOf2(
-      given || dprog || made3 || progId,
+      given || dprog || made4 || progId,
       key,
       scale,
       mood.dark >= 0.5 ? 0 : recipe.ext || 0,
@@ -68942,7 +69097,7 @@ html.os-darwin.native-menu #menubar .mproj {
       }
       return a;
     };
-    const take2 = (pool, pred) => {
+    const take3 = (pool, pred) => {
       if (!P2[pool]) {
         A[pool] = shuf(lvPool(st, pool));
         P2[pool] = shuf(moodFilter(lvFlavor(A[pool], LV.flavor), LV.mood, facById));
@@ -68965,27 +69120,27 @@ html.os-darwin.native-menu #menubar .mproj {
     );
     const mkSet = () => {
       const o = {};
-      o[4] = take2("chords", (f) => lvProg(f) && bassKeys.has(lvProg(f) + "|" + f.bars)) || take2("chords");
+      o[4] = take3("chords", (f) => lvProg(f) && bassKeys.has(lvProg(f) + "|" + f.bars)) || take3("chords");
       let cf = facById(o[4]);
       if (!(cf && lvProg(cf))) {
-        const b = take2("bass", (f) => lvProg(f));
+        const b = take3("bass", (f) => lvProg(f));
         if (b) {
           o[3] = b;
           cf = facById(b);
         }
       }
       const prog = cf && lvProg(cf), pb = cf && cf.bars;
-      const fit2 = (p, ok = () => true) => prog && take2(p, (f) => lvProg(f) === prog && f.bars === pb && ok(f)) || take2(p, (f) => !lvProg(f) && ok(f)) || prog && take2(p, (f) => lvProg(f) === prog && f.bars === pb) || take2(p, (f) => !lvProg(f)) || (p === "bass" || !prog ? take2(p) : null);
-      o[3] = o[3] || cf && cf.lock && take2("bass", (f) => f.lock === cf.lock && lvProg(f) === prog && f.bars === pb) || fit2("bass");
+      const fit2 = (p, ok = () => true) => prog && take3(p, (f) => lvProg(f) === prog && f.bars === pb && ok(f)) || take3(p, (f) => !lvProg(f) && ok(f)) || prog && take3(p, (f) => lvProg(f) === prog && f.bars === pb) || take3(p, (f) => !lvProg(f)) || (p === "bass" || !prog ? take3(p) : null);
+      o[3] = o[3] || cf && cf.lock && take3("bass", (f) => f.lock === cf.lock && lvProg(f) === prog && f.bars === pb) || fit2("bass");
       o[5] = fit2("pad");
       o[6] = fit2("lead");
       const lead2 = facById(o[6]);
       o[7] = fit2("pluck", (f) => !lead2 || roomFor(f, lead2));
-      o[0] = take2("kit");
-      o[1] = take2("hats");
-      o[2] = take2("perc");
+      o[0] = take3("kit");
+      o[1] = take3("hats");
+      o[2] = take3("perc");
       if (oneKit()) {
-        o[0] = take2("full") || o[0];
+        o[0] = take3("full") || o[0];
         o[1] = o[2] = null;
       }
       if (DEV === "101") o[5] = o[7] = null;
@@ -68994,13 +69149,13 @@ html.os-darwin.native-menu #menubar .mproj {
         const s = slotOf(t), pool = poolOf(t), own = !seen2.has(s) && pool === roleInfo(DEF_ROLES[s])[4];
         seen2.add(s);
         if (own || s === 0 && oneKit()) tr[t] = o[s];
-        else tr[t] = S.tracks[t].type === "drum" ? take2(pool) : fit2(pool);
+        else tr[t] = S.tracks[t].type === "drum" ? take3(pool) : fit2(pool);
       }
       return tr;
     };
     const sets = { A: mkSet(), B: mkSet() }, scenes = [];
     const MOVE = ["h2", "alt", "rest", "odd"];
-    for (const [name2, kind, bars3, e, fx, parts5] of DEV === "101" ? LV_TPL101 : oneKit() ? LV_TPL1K : LV_TPL) {
+    for (const [name3, kind, bars3, e, fx, parts5] of DEV === "101" ? LV_TPL101 : oneKit() ? LV_TPL1K : LV_TPL) {
       const cells = {};
       for (let t = 0; t < 8; t++) {
         const spec = parts5[slotOf(t)];
@@ -69008,7 +69163,7 @@ html.os-darwin.native-menu #menubar .mproj {
         const [set2, play0] = spec.split(":");
         let id, pool = poolOf(t);
         if (set2 === "R") {
-          id = take2("build", (f) => f.bars === bars3) || take2("build");
+          id = take3("build", (f) => f.bars === bars3) || take3("build");
           pool = "build";
         }
         if (t === trackOf(0) && oneKit() && set2 !== "R") pool = "full";
@@ -69029,7 +69184,7 @@ html.os-darwin.native-menu #menubar .mproj {
         cells[tL].play = "h1";
         cells[tP].play = "h2";
       }
-      const sc2 = { kind, name: name2, bars: bars3, e, cells };
+      const sc2 = { kind, name: name3, bars: bars3, e, cells };
       if (fx) sc2.fx = fx;
       scenes.push(sc2);
     }
@@ -69042,7 +69197,7 @@ html.os-darwin.native-menu #menubar .mproj {
         scenes.forEach((sc2) => {
           if (/ B$/.test(sc2.name) && sc2.cells[t]) {
             const cb = facById(sets.B.chords), pB = cb && lvProg(cb);
-            const id = take2(CT_POOL[alt], (f) => !pB || !lvProg(f) || lvProg(f) === pB && f.bars === cb.bars);
+            const id = take3(CT_POOL[alt], (f) => !pB || !lvProg(f) || lvProg(f) === pB && f.bars === cb.bars);
             if (id) sc2.cells[t] = { id, pool: CT_POOL[alt], play: sc2.cells[t].play, clip: clipFor(t, alt) };
           }
         });
@@ -69176,7 +69331,7 @@ html.os-darwin.native-menu #menubar .mproj {
       return Object.values(lc.loops).some((x) => hit2(FACMAP.get(x)));
     };
     CMP3.ids = {};
-    const scenes = CMP_TPL.map(([name2, kind, bars3, e, fx, parts5]) => {
+    const scenes = CMP_TPL.map(([name3, kind, bars3, e, fx, parts5]) => {
       const cells = {};
       for (let t = 0; t < 8; t++) {
         const role = cmpRole(t);
@@ -69198,7 +69353,7 @@ html.os-darwin.native-menu #menubar .mproj {
           }
         cells[t] = { id, pool: role, ways, hook: role === "lead" };
       }
-      const sc2 = { kind, name: name2, bars: bars3, e, cells };
+      const sc2 = { kind, name: name3, bars: bars3, e, cells };
       if (fx) sc2.fx = fx;
       return sc2;
     });
@@ -69250,91 +69405,22 @@ html.os-darwin.native-menu #menubar .mproj {
     });
   }
 
-  // src/live/pads.js
-  function sendKnob(i, val) {
-    LV.knobs[i] = val;
-    const now2 = AU.ctx ? AU.ctx.currentTime : 0;
-    lvTracksFor(LV.ktarget).forEach((t) => lvSendCC(t, 80 + i, val, now2));
-    knobUI(i, val);
-  }
-  function knobUI(i, val) {
-    const k2 = $("#lvKn" + i);
-    if (!k2) return;
-    if (+k2.value !== val) k2.value = val;
-    const box = k2.parentNode, r = LV.rest[i], away = Math.abs(val - r) > 1;
-    box.style.setProperty("--r", r / 127);
-    box.style.setProperty("--a", Math.min(r, val) / 127);
-    box.style.setProperty("--w", Math.abs(val - r) / 127);
-    box.classList.toggle("away", away);
-    const t = $("#lvKv" + i);
-    if (t) t.textContent = away ? val + (val > r ? " ▲" : " ▼") : "rest " + r;
-  }
-  function knobsRest() {
-    const now2 = AU.ctx ? AU.ctx.currentTime : 0;
-    for (let i = 0; i < 4; i++) {
-      LV.knobs[i] = LV.rest[i];
-      lvTracksFor(LV.ktarget).forEach((t) => lvSendCC(t, 80 + i, lvRestCC(t, 80 + i), now2));
-      knobUI(i, LV.rest[i]);
-    }
-  }
-  function livePadDown(i) {
-    const a = LV.acts[i];
-    const b = $("#lvPad" + i);
-    if (b) b.classList.add("flash");
-    liveActDown(a);
-  }
-  function liveActDown(a) {
-    if (a.startsWith("stut:")) {
-      liveStutter(a === "stut:4" ? 8 : a === "stut:8" ? 4 : 2, true);
-      return;
-    }
-    liveAct(a);
-  }
-  function livePadUp(i) {
-    const a = LV.acts[i];
-    const b = $("#lvPad" + i);
-    if (b) b.classList.remove("flash");
-    liveActUp(a);
-  }
-  function liveActUp(a) {
-    if (a.startsWith("stut:")) liveStutter(0, false);
-  }
-  function liveAct(a) {
-    if (/^s\d$/.test(a)) return liveCue(+a.slice(1));
-    if (a === "next" || a === "prev") {
-      const n = LV.scenes.length;
-      if (!n) return;
-      const base = LV.cues.filter((c) => c.type === "scene").pop();
-      let j = base ? base.idx : LV.cur;
-      for (let k2 = 0; k2 < n; k2++) {
-        j = (j + (a === "next" ? 1 : n - 1)) % n;
-        if (!lvIsFlash(LV.scenes[j])) break;
-      }
-      return liveCue(j);
-    }
-    if (a === "fill") return liveFillNow();
-    if (a === "brk") return liveBreak();
-    if (a === "stop") return liveStopCue();
-    if (a === "bd") return liveBuildDrop();
-    if (a === "auto") return liveAuto();
-    if (a === "lock") return liveLock();
-    if (a === "rise:up") return liveRiser("up");
-    if (a === "rise:down") return liveRiser("down");
-    if (a === "en:up" || a === "en:down") {
-      const base = LV.cues.filter((c) => c.type === "energy").pop();
-      return liveEnergy((base ? base.n : LV.energy) + (a === "en:up" ? 1 : -1));
-    }
-    if (a.startsWith("sw:")) return liveSwap(a.slice(3));
-    if (a.startsWith("mu:")) return liveMute(tracksFor(MUG[a.slice(3)]));
-    if (a.startsWith("mt:")) return liveMute([+a.slice(3)]);
-    if (a.startsWith("key:")) return liveKeyCue(+a.slice(4));
-  }
-
   // src/live/riff.js
   var STORE4 = "mc707-live-riffs";
   var OPTS = "mc707-live-loop-rec";
   var KEEP2 = 24;
   var RIFF_BARS = [1, 2, 4, 8];
+  var RIFF_LENGTHS = [
+    [0, "Auto (tap to close)"],
+    [1, "1 bar"],
+    [2, "2 bars"],
+    [4, "4 bars"],
+    [8, "8 bars"]
+  ];
+  var RIFF_DUB = [
+    ["add", "Add to the loop"],
+    ["replace", "Replace what it passes over"]
+  ];
   var RIFF_QUANT = [
     ["off", "Off"],
     ["16", "1/16"],
@@ -69363,11 +69449,17 @@ html.os-darwin.native-menu #menubar .mproj {
   var RIFF2 = {
     state: "off",
     track: -1,
-    bars: 2,
+    bars: 0,
     quant: "16",
     count: "bar",
-    auto: false,
+    auto: true,
     quiet: true,
+    /* overdub: 'add' (layers on top) or 'replace' (what it passes over goes) */
+    dubMode: "add",
+    /* the loop pads: {track: take id} */
+    pads: {},
+    /* recording with no length set yet (Auto): it closes on the next tap */
+    open: false,
     start: 0,
     end: 0,
     t: -1,
@@ -69386,7 +69478,7 @@ html.os-darwin.native-menu #menubar .mproj {
     /* the recording is LoopCompose's (live/loop-compose.js) */
     lc: false
   };
-  var SAVED = ["track", "bars", "quant", "count", "auto", "quiet"];
+  var SAVED = ["track", "bars", "quant", "count", "auto", "quiet", "dubMode", "pads"];
   try {
     const o = JSON.parse(localStorage.getItem(OPTS) || "{}");
     for (const k2 of SAVED) if (k2 in o) RIFF2[k2] = o[k2];
@@ -69404,6 +69496,7 @@ html.os-darwin.native-menu #menubar .mproj {
   } catch (e) {
   }
   for (const f of kept) FACMAP.set(f.id, f);
+  for (const t in RIFF2.pads) if (!kept.some((f) => f.id === RIFF2.pads[t])) delete RIFF2.pads[t];
   var storeTakes = () => {
     try {
       localStorage.setItem(STORE4, JSON.stringify(kept));
@@ -69430,8 +69523,10 @@ html.os-darwin.native-menu #menubar .mproj {
     listeners.forEach((fn) => fn());
     animate();
   };
-  var recBars = () => RIFF2.dub && FACMAP.get(RIFF2.dub) ? FACMAP.get(RIFF2.dub).bars : RIFF2.bars;
+  var recBars = () => RIFF2.dub && FACMAP.get(RIFF2.dub) ? FACMAP.get(RIFF2.dub).bars : RIFF2.open ? RIFF_BARS.find((b) => b >= playedBars()) || 8 : RIFF2.take || RIFF2.bars || 8;
+  var playedBars = () => Math.max(1, Math.ceil((heard2() - RIFF2.start - 6) / 32));
   var trackName = (t) => t >= 0 && S.tracks[t] ? S.tracks[t].name : "the track you play";
+  var riffHeard = () => heard2();
   var heard2 = () => lvOn() ? TR.tick - Math.max(0, TR.nextTime - lvNow()) / tickDur() : TR.tick;
   function riffSet(k2, v) {
     RIFF2[k2] = v;
@@ -69439,9 +69534,10 @@ html.os-darwin.native-menu #menubar .mproj {
     if (k2 === "track" && v >= 0 && LV.ctl) LV.ctl.soloT = v;
     changed();
   }
-  function riffArm() {
+  function riffArm(track) {
+    if (RIFF2.state === "rec" && RIFF2.open) return riffClose();
     if (RIFF2.state !== "off") return riffCancel();
-    const want = RIFF2.track, solo2 = LV.ctl ? LV.ctl.soloT : -1;
+    const pad3 = track != null && track >= 0, want = pad3 ? track : RIFF2.track, solo2 = LV.ctl ? LV.ctl.soloT : -1;
     let t = want >= 0 ? want : CTL.inp && solo2 >= 0 ? solo2 : -1;
     if (t >= 0 && (!S.tracks[t] || S.tracks[t].type !== "tone")) t = -1;
     if (t < 0 && !LV.perfOn && !CTL.inp)
@@ -69452,14 +69548,16 @@ html.os-darwin.native-menu #menubar .mproj {
       liveStart(LV.cur);
       if (!lvOn()) return;
     }
-    const bar2 = fresh4 ? 32 : Math.ceil((TR.tick + 16) / 32) * 32, start = RIFF2.count === "count" && !fresh4 ? bar2 + 32 : bar2;
+    const bar2 = fresh4 ? 32 : Math.ceil((TR.tick + 16) / 32) * 32, start = RIFF2.count === "count" && !fresh4 ? bar2 + 32 : bar2, open3 = !RIFF2.bars;
     Object.assign(RIFF2, {
       state: "wait",
       from: TR.tick,
       start,
-      end: start + RIFF2.bars * 32,
-      bars: RIFF2.bars,
-      take: RIFF2.bars,
+      /* Auto: up to 8 bars, closed by the next tap */
+      end: start + (RIFF2.bars || 8) * 32,
+      take: RIFF2.bars || 0,
+      open: open3,
+      pad: pad3,
       t,
       notes: [],
       held: {},
@@ -69469,10 +69567,20 @@ html.os-darwin.native-menu #menubar .mproj {
     });
     changed();
   }
+  function riffClose() {
+    if (RIFF2.state !== "rec" || !RIFF2.open) return;
+    const b = RIFF_BARS.find((x) => x >= playedBars()) || 8;
+    RIFF2.open = false;
+    RIFF2.take = b;
+    RIFF2.end = RIFF2.start + b * 32;
+    if (TR.tick >= RIFF2.end) riffDone(TR.tick, b);
+    else changed();
+  }
   function riffCancel() {
     if (RIFF2.state === "off") return;
     const t = RIFF2.t;
     RIFF2.state = "off";
+    RIFF2.open = false;
     RIFF2.notes = [];
     RIFF2.held = {};
     RIFF2.dub = null;
@@ -69484,6 +69592,8 @@ html.os-darwin.native-menu #menubar .mproj {
   function riffStopped() {
     if (RIFF2.state !== "off") {
       RIFF2.state = "off";
+      RIFF2.open = false;
+      RIFF2.pad = false;
       RIFF2.notes = [];
       RIFF2.held = {};
       RIFF2.dub = null;
@@ -69494,20 +69604,25 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   function riffStopEarly() {
     if (RIFF2.state !== "rec") return riffCancel();
+    if (RIFF2.dub && RIFF2.cont) return riffDubEnd();
     if (RIFF2.dub) return riffDone(TR.tick, recBars());
+    if (RIFF2.open) return riffClose();
     const played = Math.max(1, Math.ceil((heard2() - RIFF2.start) / 32)), bars3 = RIFF_BARS.find((b) => b >= played) || RIFF2.bars;
-    riffDone(Math.ceil(TR.tick / 32) * 32, Math.min(bars3, RIFF2.bars));
+    riffDone(Math.ceil(TR.tick / 32) * 32, Math.min(bars3, RIFF2.take || RIFF2.bars || 8));
   }
-  var riffQuiet = (t) => RIFF2.state === "rec" && RIFF2.quiet && t === RIFF2.t && !RIFF2.dub;
+  var riffQuiet = (t) => RIFF2.state === "rec" && t === RIFF2.t && (RIFF2.dub ? RIFF2.replace : RIFF2.quiet);
   function riffNote(nn, v, on3) {
-    if (RIFF2.state === "off") return;
     const solo2 = LV.ctl ? LV.ctl.soloT : -1;
+    heardNote(solo2, nn, v, on3);
+    if (RIFF2.state === "off") return;
     if (RIFF2.t < 0 && on3 && solo2 >= 0) RIFF2.t = solo2;
     if (RIFF2.t !== solo2) return void miss(solo2, on3);
     riffAt(nn, v, on3);
   }
   function riffKey(t, nn, v, on3) {
-    if (RIFF2.state === "off" || !S.tracks[t] || S.tracks[t].type !== "tone") return;
+    if (!S.tracks[t] || S.tracks[t].type !== "tone") return;
+    heardNote(t, nn, v, on3);
+    if (RIFF2.state === "off") return;
     if (RIFF2.t < 0 && on3) RIFF2.t = t;
     if (RIFF2.t === t) riffAt(nn, v, on3);
     else miss(t, on3);
@@ -69518,7 +69633,7 @@ html.os-darwin.native-menu #menubar .mproj {
     changed();
   }
   function riffAt(nn, v, on3) {
-    const steps2 = recBars() * 16;
+    const steps2 = (RIFF2.open && !RIFF2.dub ? 8 : recBars()) * 16;
     let at2 = Math.round(heard2() - RIFF2.start) / 2;
     if (RIFF2.dub) {
       const top = LV.voices[RIFF2.t] && LV.voices[RIFF2.t][0], L3 = steps2 * 2;
@@ -69565,24 +69680,35 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     RIFF2.held = {};
     RIFF2.state = "off";
+    RIFF2.open = false;
     handBack(t);
-    const raw = riffQuantize(
-      RIFF2.notes.filter((x) => x.s < steps2).map((x) => ({ ...x, l: Math.min(x.l, steps2 - x.s) })),
-      "off",
-      bars3
-    ), notes = riffQuantize(raw, RIFF2.quant, bars3);
-    if (!notes.length || t < 0 || !S.tracks[t]) {
+    const f = makeTake(t, bars3, RIFF2.notes, RIFF2.key, RIFF2.mode);
+    if (!f) {
       changed();
       took(null, tick2);
       return void toast("Nothing was played, so no take: press ● Rec to try again");
     }
+    const lc = RIFF2.lc, pad3 = RIFF2.pad;
+    RIFF2.lc = false;
+    RIFF2.pad = false;
+    if ((pad3 || RIFF2.auto) && !lc) riffPin(t, f.id, tick2);
+    took(f, tick2);
+    changed();
+  }
+  function makeTake(t, bars3, played, key, mode) {
+    const steps2 = bars3 * 16, raw = riffQuantize(
+      played.filter((x) => x.s < steps2).map((x) => ({ ...x, l: Math.min(x.l, steps2 - x.s) })),
+      "off",
+      bars3
+    ), notes = riffQuantize(raw, RIFF2.quant, bars3);
+    if (!notes.length || t < 0 || !S.tracks[t]) return null;
     const f = {
-      id: "riff" + Date.now().toString(36),
+      id: "riff" + Date.now().toString(36) + (++made2).toString(36),
       name: "Take " + (kept.length + 1),
       type: "tone",
       genre: LV.style,
       bars: bars3,
-      key: { root: RIFF2.key, scale: RIFF2.mode },
+      key: { root: key, scale: mode },
       notes,
       raw,
       q: RIFF2.quant,
@@ -69593,12 +69719,70 @@ html.os-darwin.native-menu #menubar .mproj {
     FACMAP.set(f.id, f);
     keep2(f);
     RIFF2.last = f.id;
-    const lc = RIFF2.lc;
-    RIFF2.lc = false;
-    if (RIFF2.auto && !lc) riffPin(t, f.id, tick2);
-    took(f, tick2);
-    changed();
+    RIFF2.pads[t] = f.id;
+    saveOpts();
+    return f;
   }
+  var made2 = 0;
+  var CAP = [];
+  function heardNote(t, n, v, on3) {
+    if (t < 0 || !lvOn()) return;
+    const at2 = heard2();
+    CAP.push({ t, n, v, on: on3, at: at2 });
+    while (CAP.length && (CAP[0].at < at2 - 20 * 32 || CAP.length > 4e3)) CAP.shift();
+    if (on3 && RIFF2.lastT !== t) {
+      RIFF2.lastT = t;
+      changed();
+    }
+  }
+  function capNotes(t) {
+    const out2 = [], open3 = {};
+    for (const e of CAP) {
+      if (e.t !== t) continue;
+      if (e.on) open3[e.n] = out2.push({ at: e.at, end: -1, n: e.n, v: e.v }) - 1;
+      else if (open3[e.n] != null) out2[open3[e.n]].end = e.at, delete open3[e.n];
+    }
+    const h = heard2();
+    for (const x of out2) if (x.end < 0) x.end = h;
+    return out2;
+  }
+  function alike(a, b, shift) {
+    if (!a.length || !b.length) return 0;
+    const hit2 = a.filter((x) => b.some((y) => y.n === x.n && Math.abs(y.at + shift - x.at) <= 2)).length;
+    return hit2 / Math.max(a.length, b.length);
+  }
+  function riffCapWhat(t = RIFF2.lastT, bars3 = RIFF2.bars) {
+    if (t == null || t < 0 || !lvOn()) return null;
+    const ns = capNotes(t);
+    if (!ns.length) return null;
+    const last3 = ns[ns.length - 1].at, end = Math.ceil((last3 + 1) / 32) * 32;
+    let first = last3;
+    for (let i = ns.length - 1; i > 0 && ns[i].at - ns[i - 1].end < 32; i--) first = ns[i - 1].at;
+    const span = Math.max(1, (end - Math.floor((first + 4) / 32) * 32) / 32);
+    let L3 = bars3 || RIFF_BARS.find((b) => b >= span);
+    if (!L3) {
+      const inBar = (a, b) => ns.filter((x) => x.at >= a && x.at < b);
+      L3 = RIFF_BARS.find((b) => alike(inBar(end - b * 32, end), inBar(end - 2 * b * 32, end - b * 32), b * 32) >= 0.7) || 8;
+    }
+    return { t, bars: L3, ws: end - L3 * 32, end };
+  }
+  function riffCapture(t = RIFF2.lastT, bars3 = RIFF2.bars) {
+    if (!lvOn()) return void toast("Start the jam and play something, then Capture it");
+    const w = riffCapWhat(t, bars3);
+    if (!w) return void toast("Nothing played yet to capture: play a melody track, then press Capture");
+    const played = capNotes(w.t).filter((x) => x.at >= w.ws - 2 && x.at < w.end).map((x) => ({
+      s: Math.max(0, Math.round(x.at - w.ws) / 2),
+      l: Math.max(0.5, (Math.min(x.end, w.end) - x.at) / 2),
+      n: x.n,
+      v: x.v
+    }));
+    const f = makeTake(w.t, w.bars, played, LV.key, LV.mode === "major" ? "major" : "minor");
+    if (!f) return void toast("Nothing played in those bars");
+    riffPin(w.t, f.id, nextBar());
+    changed();
+    toast("Captured " + bars_(w.bars) + " on " + trackName(w.t) + ": it loops from the next bar");
+  }
+  var bars_ = (n) => n + (n > 1 ? " bars" : " bar");
   function put2(t, id, tick2) {
     const top = LV.voices[t] && LV.voices[t][0], cur2 = top ? top.f.id : null;
     if (id) {
@@ -69686,10 +69870,18 @@ html.os-darwin.native-menu #menubar .mproj {
     changed();
     toast(n - kept.length ? "Deleted " + (n - kept.length) + " takes" : "No takes to delete");
   }
+  var inCut = (s, [a, b]) => a <= b ? s >= a && s < b : s >= a || s < b;
+  function riffLayered(f) {
+    let acc = (f.base || f.raw || f.notes).slice();
+    for (const L3 of f.layers || []) {
+      if (Array.isArray(L3)) acc = acc.concat(L3);
+      else acc = (L3.cut ? acc.filter((n) => !inCut(n.s, L3.cut)) : acc).concat(L3.n);
+    }
+    return acc;
+  }
   function rebuild(f) {
-    const base = f.base || f.raw || f.notes;
     f.raw = riffQuantize(
-      [...base, ...(f.layers || []).flat()].filter((n) => n.s < f.bars * 16),
+      riffLayered(f).filter((n) => n.s < f.bars * 16),
       "off",
       f.bars
     );
@@ -69698,54 +69890,95 @@ html.os-darwin.native-menu #menubar .mproj {
     storeTakes();
     changed();
   }
-  function riffDub(id) {
+  function riffDub(id, cont = false) {
     const f = FACMAP.get(id);
     if (!f || RIFF2.state !== "off") return;
     if (!lvOn() || riffPlaying(f.track) !== id) return void toast("▶ Play the take first, then overdub over it");
-    const start = nextBar();
+    const top = LV.voices[f.track][0], L3 = f.bars * 32, start = cont ? TR.tick : nextBar(), round = top.start + Math.ceil((start - top.start + 1) / L3) * L3, end = cont ? round - start < 8 ? round + L3 : round : start + L3;
     Object.assign(RIFF2, {
-      state: "wait",
+      state: cont ? "rec" : "wait",
       from: TR.tick,
       start,
-      end: start + f.bars * 32,
+      end,
       take: f.bars,
       t: f.track,
       notes: [],
       held: {},
       miss: -1,
-      dub: id
+      dub: id,
+      cont,
+      dubG: Date.now(),
+      replace: RIFF2.dubMode === "replace",
+      /* where in the loop this pass starts (for Replace), in 16ths */
+      cutFrom: ((start - top.start) % L3 + L3) % L3 / 2
     });
     if (CTL.inp && LV.ctl) LV.ctl.soloT = f.track;
     changed();
   }
-  function dubDone(bars3) {
-    const f = FACMAP.get(RIFF2.dub), steps2 = bars3 * 16;
+  function riffDubEnd() {
+    if (!RIFF2.dub || RIFF2.state === "off") return;
+    if (RIFF2.state === "wait") return riffCancel();
+    RIFF2.cont = false;
+    dubDone(recBars(), true);
+  }
+  function dubDone(bars3, now2 = false) {
+    const f = FACMAP.get(RIFF2.dub), steps2 = bars3 * 16, top = f && LV.voices[f.track] && LV.voices[f.track][0], L3 = steps2 * 2, upTo = now2 && top ? ((heard2() - top.start) % L3 + L3) % L3 / 2 : RIFF2.cutFrom;
+    const carry = RIFF2.cont ? { ...RIFF2.held } : {};
     for (const nn in RIFF2.held) {
       const h = RIFF2.held[nn];
-      RIFF2.notes.push({ s: h.s, l: Math.max(0.5, steps2 - h.s), n: +nn, v: h.v });
+      RIFF2.notes.push({ s: h.s, l: Math.max(0.5, (now2 ? upTo : steps2) - h.s), n: +nn, v: h.v });
     }
-    const layer = riffQuantize(
-      RIFF2.notes.filter((x) => x.s < steps2).map((x) => ({ ...x, l: Math.min(x.l, steps2 - x.s) })),
+    const notes = riffQuantize(
+      RIFF2.notes.filter((x) => x.s < steps2).map((x) => ({ ...x, l: Math.max(0.25, Math.min(x.l, steps2 - x.s)) })),
       "off",
       bars3
     );
-    Object.assign(RIFF2, { state: "off", held: {}, notes: [], dub: null });
+    const whole = !now2 && RIFF2.passes > 0, cut = RIFF2.replace ? whole ? [0, steps2] : [RIFF2.cutFrom, now2 ? upTo : steps2] : null, layer = { n: notes, cut, g: RIFF2.dubG };
+    if (f && (notes.length || cut && cut[1] - cut[0] + (cut[1] < cut[0] ? steps2 : 0) >= 1)) {
+      f.base = f.base || (f.raw || f.notes).slice();
+      f.layers = [...f.layers || [], layer];
+      f.redo = [];
+      rebuild(f);
+    }
+    if (RIFF2.cont && f && riffPlaying(f.track) === f.id) {
+      const L22 = f.bars * 32;
+      Object.assign(RIFF2, {
+        notes: [],
+        held: Object.fromEntries(Object.entries(carry).map(([n, h]) => [n, { s: 0, v: h.v }])),
+        start: RIFF2.end,
+        end: RIFF2.end + L22,
+        cutFrom: 0,
+        passes: (RIFF2.passes || 0) + 1
+      });
+      return void changed();
+    }
+    Object.assign(RIFF2, { state: "off", held: {}, notes: [], dub: null, cont: false, replace: false, passes: 0 });
     if (!f) return void changed();
     RIFF2.last = f.id;
-    if (!layer.length) {
-      changed();
-      return void toast("Nothing was played, so no new layer");
-    }
-    f.base = f.base || (f.raw || f.notes).slice();
-    f.layers = [...f.layers || [], layer];
-    rebuild(f);
-    toast("Layer " + f.layers.length + " added to " + f.name + " (↶ Undo layer takes it off)");
+    changed();
+    if (!notes.length && !cut) return void toast("Nothing was played, so no new layer");
+    toast("Overdub " + riffDubs(f) + " on " + f.name + " (↶ Undo takes it off)");
   }
   function riffUndoLayer(id) {
     const f = FACMAP.get(id);
-    if (!f || !(f.layers || []).length) return;
-    f.layers = f.layers.slice(0, -1);
+    if (!f || !(f.layers || []).length) return false;
+    const ls = f.layers, g = ls[ls.length - 1].g;
+    let i = ls.length - 1;
+    while (g != null && i > 0 && ls[i - 1].g === g) i--;
+    f.redo = [...f.redo || [], ls.slice(i)];
+    f.layers = ls.slice(0, i);
     rebuild(f);
+    return true;
+  }
+  var riffDubs = (f) => new Set((f.layers || []).map((L3, i) => L3.g != null ? "g" + L3.g : i)).size;
+  function riffRedoLayer(id) {
+    const f = FACMAP.get(id);
+    if (!f || !(f.redo || []).length) return false;
+    const back = f.redo[f.redo.length - 1];
+    f.layers = [...f.layers || [], ...Array.isArray(back) && !back.n ? back : [back]];
+    f.redo = f.redo.slice(0, -1);
+    rebuild(f);
+    return true;
   }
   function riffSpeed(id, k2) {
     const f = FACMAP.get(id);
@@ -69813,6 +70046,9 @@ html.os-darwin.native-menu #menubar .mproj {
       saved ? "Saved " + f.name + " to My patterns: it is in the library in Song Mode" : "Could not save: the browser storage is full"
     );
   }
+  function riffRoll(notes, bars3, opts2 = {}) {
+    return roll(notes, bars3, opts2);
+  }
   function roll(notes, bars3, opts2 = {}) {
     const W5 = bars3 * 16, ns = notes.length ? notes : [], lo = Math.min(...ns.map((n) => n.n), 60) - 1, hi = Math.max(...ns.map((n) => n.n), lo + 12) + 1, H3 = hi - lo;
     const lines = [];
@@ -69821,9 +70057,9 @@ html.os-darwin.native-menu #menubar .mproj {
     const rects = ns.map(
       (n) => `<rect x="${n.s}" y="${hi - n.n - 1}" width="${Math.max(0.35, n.l)}" height="1" rx="0.3" class="rlNote${n.open ? " open" : ""}"/>`
     );
-    const head4 = opts2.at != null ? `<rect x="0" y="0" width="${Math.max(0, Math.min(W5, opts2.at))}" height="${H3}" class="rlDone"/><line x1="${opts2.at}" y1="0" x2="${opts2.at}" y2="${H3}" class="rlHead"/>` : "";
+    const head5 = opts2.at != null ? `<rect x="0" y="0" width="${Math.max(0, Math.min(W5, opts2.at))}" height="${H3}" class="rlDone"/><line x1="${opts2.at}" y1="0" x2="${opts2.at}" y2="${H3}" class="rlHead"/>` : "";
     const box = el("div", { class: "riffRoll" + (opts2.cls ? " " + opts2.cls : "") });
-    box.innerHTML = `<svg viewBox="0 0 ${W5} ${H3}" preserveAspectRatio="none" aria-hidden="true">${head4}${lines.join(
+    box.innerHTML = `<svg viewBox="0 0 ${W5} ${H3}" preserveAspectRatio="none" aria-hidden="true">${head5}${lines.join(
       ""
     )}${rects.join("")}</svg>`;
     return box;
@@ -69847,7 +70083,7 @@ html.os-darwin.native-menu #menubar .mproj {
       const nb = recBars(), bar2 = Math.min(nb, Math.floor((h - RIFF2.start) / 32) + 1);
       return {
         big: "●",
-        line: (RIFF2.dub ? "Overdubbing " : "Recording ") + tn + ": bar " + Math.max(1, bar2) + " of " + nb,
+        line: (RIFF2.dub ? "Overdubbing " : "Recording ") + tn + ": bar " + Math.max(1, RIFF2.open ? Math.floor((h - RIFF2.start) / 32) + 1 : bar2) + (RIFF2.open ? " (tap its pad, or Stop, to close the loop)" : " of " + nb),
         badge: (RIFF2.dub ? "● DUB " : "● REC ") + (RIFF2.t >= 0 ? S.tracks[RIFF2.t].name + " " : "") + Math.max(1, bar2) + "/" + nb,
         cls: "rec"
       };
@@ -69898,8 +70134,10 @@ html.os-darwin.native-menu #menubar .mproj {
   );
   var btn3 = (label2, fn, title, cls) => el("button", { type: "button", class: "btn sm" + (cls ? " " + cls : ""), title: title || "", onclick: fn }, label2);
   var bars2 = (n) => n + (n > 1 ? " bars" : " bar");
+  var optsOpen = false;
+  var histOpen = false;
   function riffPanel(ext = {}) {
-    const box = el("div", { class: "riffPanel" });
+    const box = el("div", { class: "riffPanel" }), pads = ext.pads ? ext.pads() : null;
     let card3 = null, strip2 = null, fill2 = null, status3 = null, big = null;
     const tick2 = () => {
       if (!box.isConnected || !strip2) return;
@@ -69924,20 +70162,32 @@ html.os-darwin.native-menu #menubar .mproj {
     views.add(tick2);
     const draw2 = () => {
       const going = RIFF2.state !== "off";
-      const head4 = el(
-        "div",
-        { class: "riffRow" },
-        sel("Record to", RIFF2.track, trackOpts(), (v) => riffSet("track", +v), going),
-        sel(
-          "Length",
-          RIFF2.bars,
-          RIFF_BARS.map((n) => [n, bars2(n)]),
-          (v) => riffSet("bars", +v),
-          going
+      const opts2 = el(
+        "details",
+        {
+          class: "riffOpts",
+          open: optsOpen,
+          ontoggle: (e) => optsOpen = e.target.open
+        },
+        el(
+          "summary",
+          {},
+          "⚙ " + [
+            RIFF2.bars ? bars2(RIFF2.bars) : "Auto length",
+            RIFF2.quant === "off" ? "not quantized" : "quantize " + RIFF2.quant.replace("t", "T"),
+            RIFF2.dubMode === "replace" ? "overdub replaces" : "overdub adds"
+          ].join(" · ")
         ),
-        sel("Quantize", RIFF2.quant, RIFF_QUANT, (v) => riffSet("quant", v), going)
+        el(
+          "div",
+          { class: "riffRow" },
+          sel("Length", RIFF2.bars, RIFF_LENGTHS, (v) => riffSet("bars", +v), going),
+          sel("Quantize", RIFF2.quant, RIFF_QUANT, (v) => riffSet("quant", v), going),
+          sel("Overdub", RIFF2.dubMode, RIFF_DUB, (v) => riffSet("dubMode", v), going)
+        ),
+        ...ext.options ? ext.options(going) : []
       );
-      const more2 = ext.options ? ext.options(going) : [], own = !going && ext.rec && ext.rec() || null;
+      const more2 = [], own = !going && ext.rec && ext.rec() || null;
       card3 = strip2 = fill2 = status3 = big = null;
       let main;
       if (going) {
@@ -69985,6 +70235,7 @@ html.os-darwin.native-menu #menubar .mproj {
             "div",
             { class: "riffRow" },
             rec,
+            sel("Record to", RIFF2.track, trackOpts(), (v) => riffSet("track", +v), going),
             el(
               "span",
               { class: "hint riffStat" },
@@ -70001,7 +70252,7 @@ html.os-darwin.native-menu #menubar .mproj {
               el(
                 "span",
                 { class: "riffStat" },
-                `${last3.name} is ready: ${(last3.clean || last3.notes).length} notes on ${trackName(last3.track)}, ${bars2(last3.bars)}` + ((last3.layers || []).length ? ", " + (last3.layers.length + 1) + " layers" : "") + ". " + (riffPlaying(last3.track) === last3.id ? "Playing in the set." : "The set is unchanged.")
+                `${last3.name} is ready: ${(last3.clean || last3.notes).length} notes on ${trackName(last3.track)}, ${bars2(last3.bars)}` + (riffDubs(last3) ? ", " + (riffDubs(last3) + 1) + " layers" : "") + ". " + (riffPlaying(last3.track) === last3.id ? "Playing in the set." : "The set is unchanged.")
               )
             ),
             roll(last3.notes, last3.bars),
@@ -70045,59 +70296,68 @@ html.os-darwin.native-menu #menubar .mproj {
       }
       const takes = riffTakes().slice(0, 8);
       box.replaceChildren(
-        head4,
+        ...pads ? [pads] : [],
+        opts2,
         ...more2,
         main,
         ...[ext.info ? ext.info() : null].filter(Boolean),
-        el("h4", { class: "riffH" }, "Takes"),
-        takes.length ? el(
-          "ul",
-          { class: "riffTakes", "aria-label": "Takes" },
-          ...takes.map((f) => {
-            const on3 = riffPlaying(f.track) === f.id, keptHere = riffKept(f.id);
-            return el(
-              "li",
-              { class: (on3 ? "on" : "") + (f.id === RIFF2.last ? " last" : "") },
-              el(
-                "div",
-                {
-                  class: "riffName",
-                  role: "button",
-                  tabindex: 0,
-                  title: "Show this take’s card: overdub, vary, speed and save it",
-                  onclick: () => (RIFF2.last = f.id, changed())
-                },
-                el("b", {}, f.name),
-                el("span", { class: "hint" }, trackName(f.track) + " · " + bars2(f.bars) + (on3 ? " · playing" : ""))
-              ),
-              roll(f.notes, f.bars, { cls: "mini" }),
-              el(
-                "div",
-                { class: "riffActs" },
+        el(
+          "details",
+          { class: "riffHist", open: histOpen, ontoggle: (e) => histOpen = e.target.open },
+          el(
+            "summary",
+            { class: "riffH" },
+            "History · " + riffTakes().length + (riffTakes().length === 1 ? " take" : " takes")
+          ),
+          takes.length ? el(
+            "ul",
+            { class: "riffTakes", "aria-label": "Takes" },
+            ...takes.map((f) => {
+              const on3 = riffPlaying(f.track) === f.id, keptHere = riffKept(f.id);
+              return el(
+                "li",
+                { class: (on3 ? "on" : "") + (f.id === RIFF2.last ? " last" : "") },
                 el(
-                  "select",
+                  "div",
                   {
-                    class: "riffQ",
-                    "aria-label": "Quantize " + f.name,
-                    title: "Quantize this take (from the notes as you played them)",
-                    onchange: (e) => riffRequant(f.id, e.target.value)
+                    class: "riffName",
+                    role: "button",
+                    tabindex: 0,
+                    title: "Show this take’s card: overdub, vary, speed and save it",
+                    onclick: () => (RIFF2.last = f.id, changed())
                   },
-                  ...RIFF_QUANT.map(
-                    ([v, l]) => el("option", { value: v, selected: v === (f.q || "off") }, l.replace(" triplets", "T"))
-                  )
+                  el("b", {}, f.name),
+                  el("span", { class: "hint" }, trackName(f.track) + " · " + bars2(f.bars) + (on3 ? " · playing" : ""))
                 ),
-                takeBtn(f),
-                btn3(
-                  "★",
-                  () => riffKeep(f.id),
-                  keptHere ? "This scene keeps it: click to let it go" : "This scene keeps it",
-                  keptHere ? "on" : ""
-                ),
-                btn3("✕", () => riffDelete(f.id), "Delete this take")
-              )
-            );
-          })
-        ) : el("p", { class: "hint" }, "No takes yet. Nothing in the set changes until you ▶ Play a take.")
+                roll(f.notes, f.bars, { cls: "mini" }),
+                el(
+                  "div",
+                  { class: "riffActs" },
+                  el(
+                    "select",
+                    {
+                      class: "riffQ",
+                      "aria-label": "Quantize " + f.name,
+                      title: "Quantize this take (from the notes as you played them)",
+                      onchange: (e) => riffRequant(f.id, e.target.value)
+                    },
+                    ...RIFF_QUANT.map(
+                      ([v, l]) => el("option", { value: v, selected: v === (f.q || "off") }, l.replace(" triplets", "T"))
+                    )
+                  ),
+                  takeBtn(f),
+                  btn3(
+                    "★",
+                    () => riffKeep(f.id),
+                    keptHere ? "This scene keeps it: click to let it go" : "This scene keeps it",
+                    keptHere ? "on" : ""
+                  ),
+                  btn3("✕", () => riffDelete(f.id), "Delete this take")
+                )
+              );
+            })
+          ) : el("p", { class: "hint" }, "No takes yet: tap a loop pad, or ⟲ Capture what you just played.")
+        )
       );
       tick2();
     };
@@ -70153,6 +70413,369 @@ html.os-darwin.native-menu #menubar .mproj {
         "Recording always starts on a bar line at least two beats away (a whole bar more with the count-in); from a stopped jam it starts the jam and records after one bar. Takes are kept between sessions; a scene that keeps one (★) still has it next time."
       )
     );
+  }
+
+  // src/live/looper.js
+  var LOOPER = { sel: -1 };
+  var loopTracks = () => S.tracks.map((x, t) => t).filter((t) => S.tracks[t].type === "tone");
+  var take = (t) => RIFF2.pads[t] ? FACMAP.get(RIFF2.pads[t]) : null;
+  var name = (t) => S.tracks[t] ? S.tracks[t].name : "Track " + (t + 1);
+  function padState(t) {
+    if (RIFF2.state !== "off" && RIFF2.t === t) return RIFF2.state === "wait" ? "wait" : RIFF2.dub ? "dub" : "rec";
+    const f = take(t);
+    if (RIFF2.cued.some((c) => c.t === t)) return "cued";
+    if (!f) return "empty";
+    return riffPlaying(t) === f.id ? "play" : "stop";
+  }
+  function loopTarget() {
+    const ts = loopTracks();
+    if (RIFF2.state !== "off" && RIFF2.t >= 0) return RIFF2.t;
+    for (const t of [LOOPER.sel, RIFF2.lastT, RIFF2.track]) if (ts.includes(t)) return t;
+    return ts.includes(6) ? 6 : ts[0];
+  }
+  function loopTap(t = loopTarget()) {
+    if (t == null || t < 0) return;
+    LOOPER.sel = t;
+    const st = padState(t);
+    if (RIFF2.state !== "off" && RIFF2.t !== t && RIFF2.t >= 0)
+      return void toast(`${name(RIFF2.t)} is recording: finish it first (tap its pad)`);
+    if (st === "wait") return riffCancel();
+    if (st === "rec") return RIFF2.open ? riffClose() : riffStopEarly();
+    if (st === "dub") return riffDubEnd();
+    const f = take(t);
+    if (st === "empty" || !f) return riffArm(t);
+    if (st === "play") return riffDub(f.id, true);
+    if (st === "stop") {
+      if (!lvOn()) {
+        liveStart(LV.cur);
+        if (lvOn()) riffPin(t, f.id, TR.tick);
+        return;
+      }
+      return riffPlay(f.id);
+    }
+    changedHere();
+  }
+  function loopStop(t = loopTarget()) {
+    LOOPER.sel = t;
+    const st = padState(t);
+    if (st === "wait" || st === "rec") return riffCancel();
+    if (st === "dub") riffDubEnd();
+    if (lvOn() && riffPlaying(t)) riffBack(t);
+    changedHere();
+  }
+  function loopClear(t = loopTarget()) {
+    const f = take(t);
+    if (!f) return;
+    if (RIFF2.state !== "off" && RIFF2.t === t) riffCancel();
+    if (lvOn() && riffPlaying(t) === f.id) riffPin(t, null, TR.tick);
+    RIFF2.cued = RIFF2.cued.filter((c) => c.t !== t);
+    RIFF2.cleared = { t, id: f.id };
+    delete RIFF2.pads[t];
+    riffSet("pads", RIFF2.pads);
+    toast(`${name(t)}'s loop cleared (↷ brings it back)`);
+  }
+  function loopUndo(t = loopTarget()) {
+    LOOPER.sel = t;
+    if (RIFF2.state !== "off" && RIFF2.t === t) {
+      if (RIFF2.dub) {
+        const id = RIFF2.dub, n = (FACMAP.get(id).layers || []).length;
+        riffDubEnd();
+        if ((FACMAP.get(id).layers || []).length > n) riffUndoLayer(id);
+        return;
+      }
+      return riffCancel();
+    }
+    const f = take(t);
+    if (!f) return void toast("Nothing to undo on " + name(t));
+    if (riffUndoLayer(f.id)) return void toast("Layer off " + f.name + " (↷ puts it back)");
+    loopClear(t);
+  }
+  function loopRedo(t = loopTarget()) {
+    LOOPER.sel = t;
+    const f = take(t);
+    if (f && riffRedoLayer(f.id)) return void toast("Layer back on " + f.name);
+    const c = RIFF2.cleared;
+    if (c && c.t === t && FACMAP.get(c.id) && !f) {
+      RIFF2.pads[t] = c.id;
+      RIFF2.cleared = null;
+      riffSet("pads", RIFF2.pads);
+      if (lvOn()) riffPlay(c.id);
+      return void toast(`${name(t)}'s loop is back`);
+    }
+    toast("Nothing to redo on " + name(t));
+  }
+  function loopCapture(t) {
+    const want = t != null ? t : capTrack();
+    riffCapture(want);
+    if (want != null) LOOPER.sel = want;
+  }
+  var capTrack = () => RIFF2.lastT != null && RIFF2.lastT >= 0 ? RIFF2.lastT : null;
+  var LABEL = {
+    empty: ["●", "Tap to record"],
+    wait: ["…", "Get ready"],
+    rec: ["●", "Recording"],
+    dub: ["＋", "Overdubbing"],
+    play: ["▶", "Playing"],
+    stop: ["▶", "Stopped"],
+    cued: ["…", "Next bar"]
+  };
+  var TAP_TIP = {
+    empty: "Record a loop from the next bar",
+    wait: "Cancel (it has not started)",
+    rec: "Close the loop: it plays from here",
+    dub: "Stop overdubbing (the layer is kept)",
+    play: "Overdub: play over it, a layer each time round",
+    stop: "Play the loop again from the next bar",
+    cued: "It changes on the next bar"
+  };
+  var changedHere = () => {
+  };
+  function loopPads() {
+    const box = el("div", { class: "lpPads", role: "group", "aria-label": "Loop pads" });
+    const draw2 = () => {
+      if (!box.isConnected && box.dataset.drawn) return;
+      box.dataset.drawn = "1";
+      const ts = loopTracks(), tgt = loopTarget();
+      box.replaceChildren(
+        el(
+          "div",
+          { class: "lpTop" },
+          capLabel(el("button", { type: "button", class: "btn sm lpCap", onclick: () => loopCapture() })),
+          el("span", { class: "lpGap" }),
+          el(
+            "button",
+            {
+              type: "button",
+              class: "btn sm",
+              title: "Take the last layer off " + name(tgt) + " (key Z)",
+              onclick: () => loopUndo()
+            },
+            "↶"
+          ),
+          el(
+            "button",
+            { type: "button", class: "btn sm", title: "Put it back on (key X)", onclick: () => loopRedo() },
+            "↷"
+          )
+        ),
+        ...ts.map((t) => pad2(t, t === tgt))
+      );
+    };
+    changedHere = () => box.isConnected && draw2();
+    draw2();
+    riffOnChange(() => box.isConnected && draw2());
+    let n = 0;
+    const move = () => {
+      if (!box.isConnected) return;
+      for (const p of box.querySelectorAll(".lpPad")) head3(p, +p.dataset.t);
+      if (++n % 15 === 0) capLabel(box.querySelector(".lpCap"));
+      requestAnimationFrame(move);
+    };
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(move);
+    return box;
+  }
+  function capLabel(b) {
+    if (!b) return b;
+    const cw = riffCapWhat(capTrack()), txt = "⟲ Capture" + (cw ? " " + name(cw.t) + " · " + cw.bars + (cw.bars > 1 ? " bars" : " bar") : "");
+    if (b.textContent !== txt) b.textContent = txt;
+    b.disabled = !cw;
+    b.title = cw ? `Make the last ${cw.bars} bar${cw.bars > 1 ? "s" : ""} you played on ${name(cw.t)} its loop (key C)` : "Play something on a melody track while the jam runs, then Capture it as a loop (key C)";
+    return b;
+  }
+  function pad2(t, chosen) {
+    const st = padState(t), f = take(t), [sym, word2] = LABEL[st], rec = RIFF2.state !== "off" && RIFF2.t === t;
+    const tap = el(
+      "button",
+      {
+        type: "button",
+        class: "lpTap",
+        "aria-label": name(t) + ": " + word2 + ". " + TAP_TIP[st],
+        title: TAP_TIP[st] + (chosen ? " (key L)" : ""),
+        onclick: () => loopTap(t)
+      },
+      sym
+    );
+    const info = word2 + (f && !rec ? " · " + f.bars + (f.bars > 1 ? " bars" : " bar") : "") + (f && riffDubs(f) ? " · " + (riffDubs(f) + 1) + " layers" : "") + (rec && RIFF2.open ? " · tap to close" : "");
+    const notes = rec && !RIFF2.dub ? RIFF2.notes : f ? f.notes : [];
+    const bars3 = rec && !RIFF2.dub ? RIFF2.take || 8 : f ? f.bars : 1;
+    return el(
+      "div",
+      {
+        class: "lpPad " + st + (chosen ? " sel" : ""),
+        "data-t": t,
+        style: "--tc:" + TRACK_COLORS[t],
+        oncontextmenu: (e) => (e.preventDefault(), menu(t, e.clientX, e.clientY)),
+        onpointerdown: () => LOOPER.sel = t
+      },
+      tap,
+      el(
+        "div",
+        { class: "lpMid" },
+        el("div", { class: "lpName" }, el("b", {}, name(t)), el("span", { class: "lpState" }, info)),
+        notes.length || rec ? riffRoll(notes, bars3, { cls: "mini" }) : el("div", { class: "lpEmpty" }),
+        el("i", { class: "lpHead", style: "display:none" })
+      ),
+      el(
+        "button",
+        {
+          type: "button",
+          class: "lpStop",
+          "aria-label": "Stop " + name(t),
+          title: rec ? "Cancel the recording" : "Stop the loop: the set’s own part plays again",
+          disabled: st === "empty" || st === "stop",
+          onclick: () => loopStop(t)
+        },
+        "■"
+      ),
+      el(
+        "button",
+        {
+          type: "button",
+          class: "lpMore",
+          "aria-label": "More for " + name(t),
+          title: "Undo, redo, clear, capture",
+          onclick: (e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            menu(t, r.left, r.bottom);
+          }
+        },
+        "⋯"
+      )
+    );
+  }
+  function head3(p, t) {
+    const h = p.querySelector(".lpHead");
+    if (!h) return;
+    const st = padState(t), now2 = riffHeard();
+    let x = -1;
+    if (st === "rec" && !RIFF2.dub) x = (now2 - RIFF2.start) / ((RIFF2.take || 8) * 32);
+    else if (st === "play" || st === "dub" || st === "cued") {
+      const v = LV.voices[t] && LV.voices[t][0];
+      if (v && v.f.riff) {
+        const L3 = v.f.bars * 32;
+        x = ((now2 - v.start) % L3 + L3) % L3 / L3;
+      }
+    }
+    h.style.left = x >= 0 ? Math.min(100, x * 100) + "%" : "";
+    h.style.display = x >= 0 ? "" : "none";
+    if (st === "wait") {
+      const span = Math.max(1, RIFF2.start - RIFF2.from);
+      p.style.setProperty("--fill", Math.min(1, Math.max(0, (now2 - RIFF2.from) / span)));
+    }
+  }
+  function menu(t, x, y) {
+    const f = take(t), cw = riffCapWhat(t);
+    LOOPER.sel = t;
+    showMenu(x, y, [
+      { label: "↶ Undo (a layer off)", disabled: !f, action: () => loopUndo(t) },
+      { label: "↷ Redo", disabled: !f && !(RIFF2.cleared && RIFF2.cleared.t === t), action: () => loopRedo(t) },
+      "-",
+      {
+        label: cw ? `⟲ Capture the last ${cw.bars} bar${cw.bars > 1 ? "s" : ""} played here` : "⟲ Capture (play here first)",
+        disabled: !cw,
+        action: () => loopCapture(t)
+      },
+      { label: "Clear the pad", disabled: !f, action: () => loopClear(t) },
+      { label: "Delete this take", disabled: !f, action: () => f && (loopClear(t), riffDelete(f.id)) }
+    ]);
+  }
+  function loopKey(e) {
+    if (!lvOn() && !/^l$/i.test(e.key)) return false;
+    const k2 = e.key.toLowerCase();
+    if (k2 === "l") loopTap();
+    else if (k2 === "z") loopUndo();
+    else if (k2 === "x") loopRedo();
+    else if (k2 === "c") loopCapture();
+    else return false;
+    return true;
+  }
+  function loopAct(a) {
+    if (a === "lp:tap") loopTap();
+    else if (a === "lp:undo") loopUndo();
+    else if (a === "lp:redo") loopRedo();
+    else if (a === "lp:cap") loopCapture();
+    else if (a === "lp:stop") loopStop();
+  }
+
+  // src/live/pads.js
+  function sendKnob(i, val) {
+    LV.knobs[i] = val;
+    const now2 = AU.ctx ? AU.ctx.currentTime : 0;
+    lvTracksFor(LV.ktarget).forEach((t) => lvSendCC(t, 80 + i, val, now2));
+    knobUI(i, val);
+  }
+  function knobUI(i, val) {
+    const k2 = $("#lvKn" + i);
+    if (!k2) return;
+    if (+k2.value !== val) k2.value = val;
+    const box = k2.parentNode, r = LV.rest[i], away = Math.abs(val - r) > 1;
+    box.style.setProperty("--r", r / 127);
+    box.style.setProperty("--a", Math.min(r, val) / 127);
+    box.style.setProperty("--w", Math.abs(val - r) / 127);
+    box.classList.toggle("away", away);
+    const t = $("#lvKv" + i);
+    if (t) t.textContent = away ? val + (val > r ? " ▲" : " ▼") : "rest " + r;
+  }
+  function knobsRest() {
+    const now2 = AU.ctx ? AU.ctx.currentTime : 0;
+    for (let i = 0; i < 4; i++) {
+      LV.knobs[i] = LV.rest[i];
+      lvTracksFor(LV.ktarget).forEach((t) => lvSendCC(t, 80 + i, lvRestCC(t, 80 + i), now2));
+      knobUI(i, LV.rest[i]);
+    }
+  }
+  function livePadDown(i) {
+    const a = LV.acts[i];
+    const b = $("#lvPad" + i);
+    if (b) b.classList.add("flash");
+    liveActDown(a);
+  }
+  function liveActDown(a) {
+    if (a.startsWith("stut:")) {
+      liveStutter(a === "stut:4" ? 8 : a === "stut:8" ? 4 : 2, true);
+      return;
+    }
+    liveAct(a);
+  }
+  function livePadUp(i) {
+    const a = LV.acts[i];
+    const b = $("#lvPad" + i);
+    if (b) b.classList.remove("flash");
+    liveActUp(a);
+  }
+  function liveActUp(a) {
+    if (a.startsWith("stut:")) liveStutter(0, false);
+  }
+  function liveAct(a) {
+    if (/^s\d$/.test(a)) return liveCue(+a.slice(1));
+    if (a === "next" || a === "prev") {
+      const n = LV.scenes.length;
+      if (!n) return;
+      const base = LV.cues.filter((c) => c.type === "scene").pop();
+      let j = base ? base.idx : LV.cur;
+      for (let k2 = 0; k2 < n; k2++) {
+        j = (j + (a === "next" ? 1 : n - 1)) % n;
+        if (!lvIsFlash(LV.scenes[j])) break;
+      }
+      return liveCue(j);
+    }
+    if (a === "fill") return liveFillNow();
+    if (a === "brk") return liveBreak();
+    if (a === "stop") return liveStopCue();
+    if (a === "bd") return liveBuildDrop();
+    if (a === "auto") return liveAuto();
+    if (a === "lock") return liveLock();
+    if (a === "rise:up") return liveRiser("up");
+    if (a === "rise:down") return liveRiser("down");
+    if (a === "en:up" || a === "en:down") {
+      const base = LV.cues.filter((c) => c.type === "energy").pop();
+      return liveEnergy((base ? base.n : LV.energy) + (a === "en:up" ? 1 : -1));
+    }
+    if (a.startsWith("lp:")) return loopAct(a);
+    if (a.startsWith("sw:")) return liveSwap(a.slice(3));
+    if (a.startsWith("mu:")) return liveMute(tracksFor(MUG[a.slice(3)]));
+    if (a.startsWith("mt:")) return liveMute([+a.slice(3)]);
+    if (a.startsWith("key:")) return liveKeyCue(+a.slice(4));
   }
 
   // src/live/settings-panel.js
@@ -70331,7 +70954,12 @@ html.os-darwin.native-menu #menubar .mproj {
       "mu:lead",
       "next",
       "prev",
-      "stop"
+      "stop",
+      "lp:tap",
+      "lp:stop",
+      "lp:undo",
+      "lp:redo",
+      "lp:cap"
     ].forEach((a) => opts2.push([a, LV_LABEL[a]]));
     NOTEN.forEach((n, i) => opts2.push(["key:" + i, "Key " + n]));
     S.tracks.forEach((t, i) => opts2.push(["mt:" + i, "Mute " + t.name]));
@@ -70682,6 +71310,10 @@ html.os-darwin.native-menu #menubar .mproj {
       if (!e.repeat) livePadDown(i);
       return true;
     }
+    if (!e.repeat && loopKey(e)) {
+      e.preventDefault();
+      return true;
+    }
     return false;
   }
   function liveKeyUp(e) {
@@ -70855,6 +71487,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const k2 = a.split(":")[0];
     return {
       sw: "Swap",
+      lp: "Looper",
       mu: "Mute",
       mt: "Mute",
       fill: "Fill",
@@ -71103,7 +71736,7 @@ html.os-darwin.native-menu #menubar .mproj {
       );
   }
   function moodControl() {
-    const menu = el(
+    const menu2 = el(
       "select",
       {
         id: "lvMood",
@@ -71167,7 +71800,7 @@ html.os-darwin.native-menu #menubar .mproj {
       lvMoodSet(near ? { i: near[2], c: near[3] } : drag);
       drag = null;
     });
-    return el("span", { class: "lvf" }, "Mood", menu, pad3);
+    return el("span", { class: "lvf" }, "Mood", menu2, pad3);
   }
   function showDot(m) {
     const d = $("#lvMoodDot");
@@ -71620,7 +72253,7 @@ html.os-darwin.native-menu #menubar .mproj {
   var HATS = [1, 4, 5, 10, 11];
   var SNARE = [2, 3];
   var pick4 = (a) => a[Math.floor(Math.random() * a.length)];
-  var LABEL = {
+  var LABEL2 = {
     hats: "hats only",
     kick: "kick and hats",
     nosn: "no snare",
@@ -71683,7 +72316,7 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     return f.notes;
   }
-  function made2(srcId, kind) {
+  function made3(srcId, kind) {
     const f = facById(srcId);
     if (!f) return null;
     if (kind === "full" && f.type === "tone") return srcId;
@@ -71694,7 +72327,7 @@ html.os-darwin.native-menu #menubar .mproj {
     FACMAP.set(id, {
       ...f,
       id,
-      name: f.name + " (" + (LABEL[kind] || kind) + ")",
+      name: f.name + " (" + (LABEL2[kind] || kind) + ")",
       bars: drum ? kind === "hit" ? 1 : 2 : f.bars,
       notes: notes.sort((a, b) => a.s - b.s || a.n - b.n),
       pool: "jam",
@@ -71708,7 +72341,7 @@ html.os-darwin.native-menu #menubar .mproj {
     for (const t in spec) {
       const c = cells[t];
       if (!c) continue;
-      const id = made2(c.id, spec[t]);
+      const id = made3(c.id, spec[t]);
       if (id) ids[t] = id;
     }
     return ids;
@@ -71738,10 +72371,10 @@ html.os-darwin.native-menu #menubar .mproj {
     const names = Object.keys(recipes).filter(
       (n) => (n !== "bass first" || has(cells, 3)) && (n !== "keys first" || has(cells, 4) || has(cells, 5))
     );
-    const name2 = pick4(names);
-    let r = recipes[name2];
+    const name3 = pick4(names);
+    let r = recipes[name3];
     if (Math.random() < 0.4) r = [r[0], r[1], r[3]];
-    return { name: name2, loops: r.map((spec) => ({ bars: 2, ids: loop(cells, spec) })).filter((l) => Object.keys(l.ids).length) };
+    return { name: name3, loops: r.map((spec) => ({ bars: 2, ids: loop(cells, spec) })).filter((l) => Object.keys(l.ids).length) };
   }
   function outroLoops(cells) {
     const D2 = oneKit() ? {} : { 1: "full" }, keys2 = has(cells, 5) ? { 5: "full" } : { 4: "sus" };
@@ -71753,11 +72386,11 @@ html.os-darwin.native-menu #menubar .mproj {
       "fade away": [{ ...keys2, 1: "full", 3: "roots" }]
     };
     const names = Object.keys(recipes).filter((n) => n !== "cut to the hit" || Object.keys(hit2.ids).length);
-    const name2 = pick4(names);
-    const fade = name2 === "fade away";
-    const loops = recipes[name2].map((spec) => ({ bars: fade ? 2 : 1, ids: loop(cells, spec) })).filter((l) => Object.keys(l.ids).length);
+    const name3 = pick4(names);
+    const fade = name3 === "fade away";
+    const loops = recipes[name3].map((spec) => ({ bars: fade ? 2 : 1, ids: loop(cells, spec) })).filter((l) => Object.keys(l.ids).length);
     if (!fade && Object.keys(hit2.ids).length) loops.push(hit2);
-    return { name: name2, loops, fade };
+    return { name: name3, loops, fade };
   }
   function liveJamStart(now2) {
     if (lvOn()) return;
@@ -71765,9 +72398,9 @@ html.os-darwin.native-menu #menubar .mproj {
     if (now2) return;
     const sc2 = LV.scenes[LV.cur];
     if (!sc2) return void sched();
-    const { name: name2, loops } = introLoops(sc2.cells);
+    const { name: name3, loops } = introLoops(sc2.cells);
     if (loops.length < 2) return void sched();
-    LV.jam = { kind: "in", name: name2, loops, i: -1, next: 0, to: LV.cur };
+    LV.jam = { kind: "in", name: name3, loops, i: -1, next: 0, to: LV.cur };
     for (let t = 0; t < 8; t++) LV.voices[t] = [];
     LV.hist = [];
     lvJamStep(0);
@@ -71790,7 +72423,7 @@ html.os-darwin.native-menu #menubar .mproj {
       lvSortCues();
     }
     sched();
-    toast("Intro: " + name2 + ", " + len / 32 + " bars into " + sc2.name);
+    toast("Intro: " + name3 + ", " + len / 32 + " bars into " + sc2.name);
   }
   function liveJamEnd() {
     if (!lvOn()) return;
@@ -71804,16 +72437,16 @@ html.os-darwin.native-menu #menubar .mproj {
       const v = lvTop(t);
       if (v) cells[t] = { id: v.f.jam ? sc2 && sc2.cells[t] ? sc2.cells[t].id : v.f.id : v.f.id };
     }
-    const { name: name2, loops, fade } = outroLoops(cells);
+    const { name: name3, loops, fade } = outroLoops(cells);
     if (!loops.length) {
       liveStop();
       return;
     }
     const at2 = lvBoundary(1);
     LV.cues = LV.cues.filter((c) => !["scene", "swap", "fill", "guest", "gap", "thin", "bov", "stop"].includes(c.type));
-    LV.jam = { kind: "out", name: name2, loops, i: -1, next: at2, fade };
+    LV.jam = { kind: "out", name: name3, loops, i: -1, next: at2, fade };
     LV.ver++;
-    toast("Outro: " + name2 + " from bar " + (at2 / 32 + 1) + ". Press again to stop now.");
+    toast("Outro: " + name3 + " from bar " + (at2 / 32 + 1) + ". Press again to stop now.");
   }
   function lvJamStep(tick2) {
     const j = LV.jam;
@@ -72942,7 +73575,7 @@ html.os-darwin.native-menu #menubar .mproj {
       liveRenderCards();
       LV.ver++;
     };
-    const name2 = el("input", {
+    const name3 = el("input", {
       type: "text",
       value: sc2.name,
       maxlength: 24,
@@ -73150,13 +73783,13 @@ html.os-darwin.native-menu #menubar .mproj {
       isF ? el(
         "div",
         { class: "lvrow" },
-        el("label", { class: "lvf" }, "Name", name2),
+        el("label", { class: "lvf" }, "Name", name3),
         el("label", { class: "lvf" }, "Rhythm", rh),
         el("label", { class: "lvf" }, "Length", len)
       ) : el(
         "div",
         { class: "lvrow" },
-        el("label", { class: "lvf" }, "Name", name2),
+        el("label", { class: "lvf" }, "Name", name3),
         el("label", { class: "lvf" }, "Length", len),
         el("label", { class: "lvf" }, "Energy", en, el("b", { id: "lvScEdE" }, String(sc2.e))),
         el("label", { class: "lvf" }, "Move", fx)
@@ -74330,7 +74963,9 @@ html.os-darwin.native-menu #menubar .mproj {
       ["play", "Play button", "Start / stop"],
       ["stop", "Stop button", "Stop"],
       ["brk", "Any button", "Break"],
-      ["riff", "Any button", "Record riff"]
+      ["riff", "Any button", "Loop: rec / dub"],
+      ["lpUndo", "Any button", "Loop: undo"],
+      ["lpCap", "Any button", "Loop: capture"]
     );
     return out2;
   }
@@ -74506,7 +75141,11 @@ html.os-darwin.native-menu #menubar .mproj {
     } else if (tg === "brk") {
       if (press) liveBreak();
     } else if (tg === "riff") {
-      if (press) riffArm();
+      if (press) loopTap();
+    } else if (tg === "lpUndo") {
+      if (press) loopUndo();
+    } else if (tg === "lpCap") {
+      if (press) loopCapture();
     }
   }
   function onCtlIn(ev) {
@@ -74917,10 +75556,10 @@ html.os-darwin.native-menu #menubar .mproj {
         "div",
         { class: "rvPresets" },
         ...RV_PRESETS.map(
-          ([id, name2, desc]) => el(
+          ([id, name3, desc]) => el(
             "button",
             { class: "rvP" + (act === id ? " on" : ""), onclick: () => rvUse(id) },
-            el("b", {}, name2),
+            el("b", {}, name3),
             el("span", {}, desc)
           )
         )
@@ -75196,13 +75835,13 @@ html.os-darwin.native-menu #menubar .mproj {
     if (!part || part === "solo") b.append(...solo2);
     if (part && part !== "map") return;
     const rows2 = ctlTargets(), tbl = el("div", { class: "ctlMap" });
-    rows2.forEach(([id, name2, fn]) => {
+    rows2.forEach(([id, name3, fn]) => {
       const a = c.map[id], lrn = CTL.learn === id;
       tbl.append(
         el(
           "div",
           { class: "ctlRow" + (lrn ? " lrn" : "") },
-          el("b", {}, name2),
+          el("b", {}, name3),
           el("span", {}, fn),
           el("code", {}, lrn ? "move or press it…" : ctlKeyName(a)),
           el(
@@ -75400,7 +76039,7 @@ html.os-darwin.native-menu #menubar .mproj {
   function liveSettingsPage(playOpts) {
     SETTINGS.render = render2;
     const tabs = TABS2.map(
-      ([id, name2, , mark]) => el(
+      ([id, name3, , mark]) => el(
         "button",
         {
           class: "lsTab",
@@ -75412,7 +76051,7 @@ html.os-darwin.native-menu #menubar .mproj {
           }
         },
         el("i", { "aria-hidden": "true" }, mark),
-        name2
+        name3
       )
     );
     const ov = el(
@@ -75497,7 +76136,7 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     return da && db3 ? n / Math.sqrt(da * db3) : 0;
   }
-  function loopKey(notes, hint) {
+  function loopKey2(notes, hint) {
     const h = Array(12).fill(0);
     for (const n of notes) h[n.n % 12] += weight(n);
     const total = h.reduce((a, b) => a + b, 0);
@@ -75523,7 +76162,7 @@ html.os-darwin.native-menu #menubar .mproj {
     return out2;
   }
   function loopHarmony(loops, hint) {
-    const bars3 = Math.max(1, ...loops.map((l) => l.bars || 1)), all = loops.flatMap((l) => l.notes), { key, scale } = loopKey(all, hint), cands = choices(key, scale), prog = [], names = [];
+    const bars3 = Math.max(1, ...loops.map((l) => l.bars || 1)), all = loops.flatMap((l) => l.notes), { key, scale } = loopKey2(all, hint), cands = choices(key, scale), prog = [], names = [];
     let prev = null;
     for (let b = 0; b < bars3; b++) {
       const w = Array(12).fill(0);
@@ -75645,7 +76284,7 @@ html.os-darwin.native-menu #menubar .mproj {
       riffArm();
       if (RIFF2.state === "off") return fail();
       RIFF2.start = bar2 + 32;
-      RIFF2.end = RIFF2.start + RIFF2.bars * 32;
+      RIFF2.end = RIFF2.start + (RIFF2.bars || 8) * 32;
     } else {
       riffArm();
       if (RIFF2.state === "off") return fail();
@@ -75778,6 +76417,7 @@ html.os-darwin.native-menu #menubar .mproj {
   function loopPanel() {
     const compose1 = () => LC.mode === "compose";
     return riffPanel({
+      pads: loopPads,
       listen: (fn) => listeners2.add(fn),
       options: (going) => {
         const beat = compose1() && LC.over === "beat";
@@ -76597,7 +77237,7 @@ html.os-darwin.native-menu #menubar .mproj {
       "div",
       { class: "lvRight" },
       /* playing your own loops comes first: these were below the fold under Energy, Moves and Knobs */
-      fold("loops", "Loop rec", true, loopPanel()),
+      fold("loops", "Looper", true, loopPanel()),
       el(
         "div",
         { class: "lvPanel" },
@@ -77519,8 +78159,8 @@ html.os-darwin.native-menu #menubar .mproj {
     for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768));
     return btoa(s);
   };
-  function putName(rec, name2) {
-    const t = String(name2 || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
+  function putName(rec, name3) {
+    const t = String(name3 || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
     for (let i = 0; i < 16; i++) {
       const c = t.charCodeAt(i);
       rec[i] = c >= 32 && c < 127 ? c : 32;
@@ -77528,9 +78168,9 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   var idxOf = (set2, no) => no > 1 && no - 1 < set2.count ? no - 1 : 0;
   var s8 = (v) => Math.round(v) + 256 & 255;
-  function kitBytes(set2, pads, name2) {
+  function kitBytes(set2, pads, name3) {
     const rec = set2.base.slice(0, KIT_REC3), keys2 = new Uint8Array(KEYS4 * INST_REC2), inst = {};
-    putName(rec, name2 || "MY KIT");
+    putName(rec, name3 || "MY KIT");
     for (let i = 0; i < KEYS4; i++) rec[KEY02 + i * KEY_SIZE2] = rec[KEY02 + i * KEY_SIZE2 + 1] = 0;
     for (const p of pads) {
       const i = p.note - LOW;
@@ -77566,8 +78206,8 @@ html.os-darwin.native-menu #menubar .mproj {
         const n = c * PER_CLIP + i + 1;
         if (n < set2.count) pads.push({ note: LOW + i, inst: n + 1 });
       }
-      const name2 = "AUDITION " + (c + 1), kit2 = kitBytes(set2, pads, name2);
-      clips.push({ t: 0, k: c, size: 1, steps: 16, slots: [], name: name2 });
+      const name3 = "AUDITION " + (c + 1), kit2 = kitBytes(set2, pads, name3);
+      clips.push({ t: 0, k: c, size: 1, steps: 16, slots: [], name: name3 });
       sounds.push({ t: 0, k: c, kind: "kit", rec: kit2.rec, keys: kit2.keys });
     }
     mpjFill(u8, {
@@ -78012,7 +78652,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const tm = (d.getHours() << 11 | d.getMinutes() << 5 | d.getSeconds() >> 1) & 65535;
     const w16 = (a, n) => a.push(n & 255, n >> 8 & 255), w32 = (a, n) => a.push(n & 255, n >> 8 & 255, n >> 16 & 255, n >>> 24 & 255);
     for (const f of entries2) {
-      const name2 = enc.encode(f.name);
+      const name3 = enc.encode(f.name);
       const lh = [];
       w32(lh, 67324752);
       w16(lh, 20);
@@ -78023,9 +78663,9 @@ html.os-darwin.native-menu #menubar .mproj {
       w32(lh, f.crc);
       w32(lh, f.size);
       w32(lh, f.size);
-      w16(lh, name2.length);
+      w16(lh, name3.length);
       w16(lh, 0);
-      parts5.push(new Uint8Array(lh), name2, f.blob);
+      parts5.push(new Uint8Array(lh), name3, f.blob);
       const ch2 = [];
       w32(ch2, 33639248);
       w16(ch2, 20);
@@ -78037,15 +78677,15 @@ html.os-darwin.native-menu #menubar .mproj {
       w32(ch2, f.crc);
       w32(ch2, f.size);
       w32(ch2, f.size);
-      w16(ch2, name2.length);
+      w16(ch2, name3.length);
       w16(ch2, 0);
       w16(ch2, 0);
       w16(ch2, 0);
       w16(ch2, 0);
       w32(ch2, 0);
       w32(ch2, offset);
-      central.push(new Uint8Array(ch2), name2);
-      offset += lh.length + name2.length + f.size;
+      central.push(new Uint8Array(ch2), name3);
+      offset += lh.length + name3.length + f.size;
     }
     const csize = central.reduce((a, b) => a + b.length, 0);
     const end = [];
@@ -78061,10 +78701,10 @@ html.os-darwin.native-menu #menubar .mproj {
   }
 
   // src/song/audio-save.js
-  function anchorSave(name2, blob) {
+  function anchorSave(name3, blob) {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = name2;
+    a.download = name3;
     document.body.append(a);
     a.click();
     a.remove();
@@ -78363,7 +79003,7 @@ html.os-darwin.native-menu #menubar .mproj {
 
   // src/song/audio-dialog.js
   var fmtSize = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.round(b / 1024) + " KB";
-  var fmtTime = (s) => Math.floor(s / 60) + ":" + pad2(Math.floor(s % 60));
+  var fmtTime = (s) => Math.floor(s / 60) + ":" + pad22(Math.floor(s % 60));
   function audBtn() {
     const b = $("#bAudRec");
     if (!b) return;
@@ -78406,9 +79046,9 @@ html.os-darwin.native-menu #menubar .mproj {
     if (!$("#audio").hidden) renderAudio();
   }
   function renderAudio() {
-    const head4 = $("#audioHead");
-    head4.textContent = "";
-    head4.append(
+    const head5 = $("#audioHead");
+    head5.textContent = "";
+    head5.append(
       el("h2", {}, "Record Audio"),
       el("div", { class: "steps" }),
       el("button", { class: "btn sm", onclick: closeAudio }, "Close")
@@ -79251,11 +79891,11 @@ html.os-darwin.native-menu #menubar .mproj {
       AUDREC.results.push({ ...r, key: sk.key, label: sk.name, track: sk.track });
     }
   }
-  var pad2 = (n) => String(n).padStart(2, "0");
+  var pad22 = (n) => String(n).padStart(2, "0");
   function audioFileName(r) {
     const nm = String(r.label).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "track";
     if (r.key === "ext") return AUDREC.base + "-ext-in." + r.ext;
-    return r.key === "mix" ? AUDREC.base + "-mix." + r.ext : AUDREC.base + "-stem-" + pad2((r.track || 0) + 1) + "-" + nm + "." + r.ext;
+    return r.key === "mix" ? AUDREC.base + "-mix." + r.ext : AUDREC.base + "-stem-" + pad22((r.track || 0) + 1) + "-" + nm + "." + r.ext;
   }
   async function audioRecord() {
     if (AUDREC.on || AUDREC.busy) return;
@@ -79294,7 +79934,7 @@ html.os-darwin.native-menu #menubar .mproj {
       S.preview = AUD.source === "preview" ? true : false;
       hooks.syncControls();
       const d = /* @__PURE__ */ new Date();
-      AUDREC.base = "mc707-song-" + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + "-" + pad2(d.getHours()) + pad2(d.getMinutes());
+      AUDREC.base = "mc707-song-" + d.getFullYear() + pad22(d.getMonth() + 1) + pad22(d.getDate()) + "-" + pad22(d.getHours()) + pad22(d.getMinutes());
       AUDREC.on = true;
       AUDREC.busy = false;
       AUDREC.stop = false;
@@ -79566,7 +80206,7 @@ html.os-darwin.native-menu #menubar .mproj {
     if (!cancel && sk.got() > 0) {
       const r = sk.enc.finish(), d = /* @__PURE__ */ new Date(), bpm = Math.round(TR.mode === "live" ? LV.bpm : tempoAtBar(GRAB.fromBar || 0));
       const secs = sk.got() / (AU.ctx.sampleRate || 48e3), bars3 = Math.round(secs / grabSecs(GRAB.fromBar || 0, 1) * 4) / 4;
-      const nm = (GRAB.label.replace(/^Track \d+: /, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "grab") + "-" + bpm + "bpm-" + bars3 + "bar-" + pad2(d.getHours()) + pad2(d.getMinutes()) + pad2(d.getSeconds()) + ".wav";
+      const nm = (GRAB.label.replace(/^Track \d+: /, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "grab") + "-" + bpm + "bpm-" + bars3 + "bar-" + pad22(d.getHours()) + pad22(d.getMinutes()) + pad22(d.getSeconds()) + ".wav";
       GRAB.list.unshift({ ...r, name: nm, label: GRAB.label, bars: bars3, bpm, url: URL.createObjectURL(r.blob) });
       if (GRAB.list.length > 12) {
         const x = GRAB.list.pop();
@@ -79972,7 +80612,7 @@ html.os-darwin.native-menu #menubar .mproj {
     });
     KR.t0 = Date.now();
     if (progress) progress();
-    let made3 = 0, silent = 0;
+    let made4 = 0, silent = 0;
     try {
       for (const no of list4) {
         if (KR.stop) break;
@@ -79998,12 +80638,12 @@ html.os-darwin.native-menu #menubar .mproj {
         if (pcm) {
           await kbRecPut(no, { sr, pcm });
           cache.delete(no);
-          made3++;
+          made4++;
         } else silent++;
-        Object.assign(KR, { made: made3, silent });
+        Object.assign(KR, { made: made4, silent });
         KR.done++;
         if (progress) progress(pcm ? no : 0);
-        if (!made3 && silent >= 8) {
+        if (!made4 && silent >= 8) {
           KR.error = "Nothing came in from the MC-707. Check KIT AUDITION is loaded, track 1 is not muted, and the USB audio is set up in Audio.";
           break;
         }
@@ -80015,7 +80655,7 @@ html.os-darwin.native-menu #menubar .mproj {
       KR.on = false;
       if (progress) progress();
     }
-    return { made: made3, silent, error: KR.error || void 0 };
+    return { made: made4, silent, error: KR.error || void 0 };
   }
 
   // src/ui/kit-browser.js
@@ -80436,8 +81076,8 @@ html.os-darwin.native-menu #menubar .mproj {
     if (kfMode() === "dir") {
       if (!await canWrite(false)) return 0;
       for (const f of files) {
-        const [sub, name2] = f.name.split("/");
-        const d = await KF.dir.getDirectoryHandle(sub, { create: true }), w = await (await d.getFileHandle(name2, { create: true })).createWritable();
+        const [sub, name3] = f.name.split("/");
+        const d = await KF.dir.getDirectoryHandle(sub, { create: true }), w = await (await d.getFileHandle(name3, { create: true })).createWritable();
         await w.write(f.data);
         await w.close();
       }
@@ -80803,7 +81443,7 @@ html.os-darwin.native-menu #menubar .mproj {
     }
   };
   var W3 = { set: null, rec: /* @__PURE__ */ new Set(), ov: null, list: null, setupOpen: null, onKey: null };
-  var name = (n) => n > 1 ? drumInst(n).name : "";
+  var name2 = (n) => n > 1 ? drumInst(n).name : "";
   var group2 = (n) => n > 1 ? groupOf2(drumInst(n)) : "";
   var filled = () => KB2.pads.some((p) => p.inst > 1);
   var UNDO2 = [];
@@ -80832,12 +81472,12 @@ html.os-darwin.native-menu #menubar .mproj {
   var padsForKit = () => KB2.pads.map((p, i) => ({ ...p, note: PAD_NOTES[i] })).filter((p) => p.inst > 1);
   async function saveLibrary() {
     if (!filled()) return toast("Put some sounds on the pads first");
-    const made3 = kitBytes(W3.set, padsForKit(), KB2.name);
+    const made4 = kitBytes(W3.set, padsForKit(), KB2.name);
     const snd = newSound("kit");
     snd.v["KCMN.NAME"] = KB2.name;
     padsForKit().forEach((p) => snd.v["KPTL" + (p.note - 21) + ".INST_NUM"] = p.inst - 1);
     await soundsLoad();
-    const n = await soundAddMany([{ snd, name: KB2.name, src: "kitbuilder", mpj: made3.mpj }]);
+    const n = await soundAddMany([{ snd, name: KB2.name, src: "kitbuilder", mpj: made4.mpj }]);
     toast(
       n ? "Saved “" + KB2.name + "” to your sounds: pick it for a drum clip in Scene Mode or the Template builder" : "That kit is already in your sounds"
     );
@@ -80845,13 +81485,13 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   async function saveProject() {
     if (!filled()) return toast("Put some sounds on the pads first");
-    const made3 = kitBytes(W3.set, padsForKit(), KB2.name), u8 = await mpjBlank(["drum", "drum", "drum", "tone", "tone", "tone", "tone", "tone"]), nm = KB2.name.slice(0, 16);
+    const made4 = kitBytes(W3.set, padsForKit(), KB2.name), u8 = await mpjBlank(["drum", "drum", "drum", "tone", "tone", "tone", "tone", "tone"]), nm = KB2.name.slice(0, 16);
     mpjFill(u8, {
       name: nm,
       bpm: 120,
       clips: [{ t: 0, k: 0, size: 1, steps: 16, slots: [], name: nm }],
       scenes: [],
-      sounds: [{ t: 0, k: 0, kind: "kit", rec: made3.rec, keys: made3.keys }]
+      sounds: [{ t: 0, k: 0, kind: "kit", rec: made4.rec, keys: made4.keys }]
     });
     const where2 = await writeFile((nm.replace(/[^\w\- ]+/g, "").trim() || "MY KIT") + ".mpj", u8);
     if (where2) toast("Saved: load it on the MC-707 (PROJECT › LOAD); the kit is on track 1, clip 1");
@@ -80931,8 +81571,8 @@ html.os-darwin.native-menu #menubar .mproj {
     W3.list.show(KB2.pads[KB2.sel].inst);
   }
   function drawHead() {
-    const head4 = W3.ov && W3.ov.querySelector(".kbHead");
-    if (!head4) return;
+    const head5 = W3.ov && W3.ov.querySelector(".kbHead");
+    if (!head5) return;
     const kits = ZS.list.filter((e) => e.kind === "kit" && e.mpj);
     const kids = [
       el("h3", {}, "Kit Builder"),
@@ -81026,7 +81666,7 @@ html.os-darwin.native-menu #menubar .mproj {
         "✕"
       )
     ];
-    head4.replaceChildren(...kids.filter(Boolean));
+    head5.replaceChildren(...kids.filter(Boolean));
   }
   async function newKit() {
     if (filled() && !await askDlg({
@@ -81106,7 +81746,7 @@ html.os-darwin.native-menu #menubar .mproj {
       kitPads({
         pads: KB2.pads,
         sel: KB2.sel,
-        name,
+        name: name2,
         group: group2,
         pick: (i) => (KB2.sel = i, keep3(), drawPads()),
         drop: (i, no) => put4(no, i),
@@ -81116,7 +81756,7 @@ html.os-darwin.native-menu #menubar .mproj {
       kitPadPanel({
         pad: KB2.pads[KB2.sel],
         i: KB2.sel,
-        name,
+        name: name2,
         group: group2,
         change: (v) => (snap(true), KB2.pads[KB2.sel] = { ...KB2.pads[KB2.sel], ...v }, keep3(), "choke" in v ? drawPads() : undoBtns()),
         hear: () => hit(KB2.sel),
@@ -81478,9 +82118,9 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   function renderSetup(keep5) {
     const sc2 = $("#setupBody").scrollTop;
-    const head4 = $("#setupHead");
-    head4.textContent = "";
-    head4.append(
+    const head5 = $("#setupHead");
+    head5.textContent = "";
+    head5.append(
       el("h2", { id: "setupTitle" }, "Quick Setup"),
       el("div", { class: "steps" }),
       el("button", { class: "btn sm", onclick: closeSetup }, "Close")
@@ -81860,13 +82500,13 @@ html.os-darwin.native-menu #menubar .mproj {
     });
   }
   function saveSlot() {
-    const name2 = ($("#slotName").value || "").trim().slice(0, 40) || "Song " + (/* @__PURE__ */ new Date()).toLocaleDateString();
+    const name3 = ($("#slotName").value || "").trim().slice(0, 40) || "Song " + (/* @__PURE__ */ new Date()).toLocaleDateString();
     const o = readSlots();
-    const had = !!o[name2];
-    o[name2] = { saved: Date.now(), data: JSON.stringify(S) };
+    const had = !!o[name3];
+    o[name3] = { saved: Date.now(), data: JSON.stringify(S) };
     if (writeSlots(o)) {
       renderSlots();
-      toast((had ? 'Updated "' : 'Saved "') + name2 + '"');
+      toast((had ? 'Updated "' : 'Saved "') + name3 + '"');
     }
   }
   function loadSlot(n) {
@@ -82003,14 +82643,14 @@ html.os-darwin.native-menu #menubar .mproj {
     }
   }
   function projRecent(path2) {
-    const name2 = path2.split(/[\\/]/).pop().replace(/\.(json|mc707)$/i, "");
-    const l = [{ name: name2, path: path2 }, ...projRecents().filter((r) => r.path !== path2)].slice(0, 8);
+    const name3 = path2.split(/[\\/]/).pop().replace(/\.(json|mc707)$/i, "");
+    const l = [{ name: name3, path: path2 }, ...projRecents().filter((r) => r.path !== path2)].slice(0, 8);
     try {
       localStorage.setItem(RECK, JSON.stringify(l));
     } catch (e) {
     }
   }
-  function projLoadText(text2, name2, path2) {
+  function projLoadText(text2, name3, path2) {
     let s;
     try {
       s = JSON.parse(text2);
@@ -82027,7 +82667,7 @@ html.os-darwin.native-menu #menubar .mproj {
     if (!S.midiOut) S.midiOut = m;
     UI.sel = null;
     afterReplaceKeepUndo();
-    PROJ.name = (name2 || "").replace(/\.(json|mc707)$/i, "");
+    PROJ.name = (name3 || "").replace(/\.(json|mc707)$/i, "");
     PROJ.path = path2 || "";
     PROJ.dirty = false;
     if (path2) projRecent(path2);
@@ -83481,7 +84121,7 @@ html.os-darwin.native-menu #menubar .mproj {
       liveRender();
     };
     let fam = cur2.fam || FAMS[0], q = "";
-    const grid2 = el("div", { class: "lpGrid", role: "list" }), head4 = el("div", { class: "lpListHead" }), rail = el("nav", { class: "lpRail", "aria-label": "Families" });
+    const grid2 = el("div", { class: "lpGrid", role: "list" }), head5 = el("div", { class: "lpListHead" }), rail = el("nav", { class: "lpRail", "aria-label": "Families" });
     const draw2 = () => {
       const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean), hit2 = (s) => words.every(
         (w) => (s.name + " " + (s.vibe || "") + " " + FAMLABEL[s.fam] + " " + Math.round(s.bpm[2])).toLowerCase().includes(w)
@@ -83512,8 +84152,8 @@ html.os-darwin.native-menu #menubar .mproj {
         ]
       );
       const [c] = FAM_LOOK[fam] || ["var(--hot)"];
-      head4.style.setProperty("--ac", words.length || fam === "all" ? "var(--hot)" : c);
-      head4.replaceChildren(
+      head5.style.setProperty("--ac", words.length || fam === "all" ? "var(--hot)" : c);
+      head5.replaceChildren(
         el("h4", {}, words.length ? "Search" : fam === "all" ? "Every Style" : FAMLABEL[fam]),
         el("span", {}, list4.length + (list4.length === 1 ? " style" : " styles")),
         ...words.length ? [] : [el("p", {}, FAM_BLURB[fam])]
@@ -83615,7 +84255,7 @@ html.os-darwin.native-menu #menubar .mproj {
           search,
           el("button", { type: "button", class: "btn on lpKeep", onclick: () => pick8(cur2.id) }, "Keep " + cur2.name + " →")
         ),
-        el("div", { class: "lpMain" }, rail, el("div", { class: "lpList" }, head4, grid2)),
+        el("div", { class: "lpMain" }, rail, el("div", { class: "lpList" }, head5, grid2)),
         el(
           "div",
           { class: "lpFoot" },
@@ -83955,9 +84595,9 @@ html.os-darwin.native-menu #menubar .mproj {
           { mode: "live", sel: "#lvAuto" }
         ],
         [
-          "Loop rec: choose the track to record to, how long and the Quantize, then press ● Rec (it starts the jam if it’s stopped). Come in when the count-down reaches the start; the track goes quiet while you record and your notes appear as you play. The take then waits, with the set unchanged, until you press ▶ Play; ★ makes the scene keep it.",
-          "Grow a take on its card: ＋ Overdub adds a layer as it plays (↶ Undo layer takes it off), Vary plays it a little differently some times round, ½× and 2× change its speed, and ⤓ My patterns keeps it for Song Mode.",
-          { mode: "live", sel: ".riffPanel .riffBtn" }
+          "The Looper: each melody track has a pad worked by one button. Tap it to record from the next bar (it starts the jam if it’s stopped), and tap again to close the loop: it plays at once, as long as you played (1, 2, 4 or 8 bars). Tap a playing loop to overdub, a layer every time round, and tap again to stop overdubbing. ■ stops a loop; ↶ and ↷ take an overdub off and put it back.",
+          "⟲ Capture turns what you just played into a loop, with no need to record first. Keys: L the loop, Z undo, X redo, C capture. Length, Quantize and Overdub (add or replace) are under ⚙; past takes are under History.",
+          { mode: "live", sel: ".lpPads" }
         ],
         "Optional: a USB controller keyboard as well, for mutes, key changes and live solos (Raven mode)."
       ],
@@ -84025,7 +84665,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const dn2 = DEVS[DEV].name, list4 = tutorials(dn2);
     let tut = list4.find((t) => t.id === at2) || null, cur2 = page;
     const close3 = () => ov.remove();
-    const head4 = el("div", { class: "cmHead" }), body = el("div", { class: "tutBody", tabindex: "-1" });
+    const head5 = el("div", { class: "cmHead" }), body = el("div", { class: "tutBody", tabindex: "-1" });
     const open3 = (t, p = 0) => {
       tut = t;
       cur2 = Math.max(0, Math.min(t ? t.pages.length - 1 : 0, p));
@@ -84082,7 +84722,7 @@ html.os-darwin.native-menu #menubar .mproj {
       })
     );
     function drawHub() {
-      head4.replaceChildren(el("h3", {}, "Tutorials"), closeBtn());
+      head5.replaceChildren(el("h3", {}, "Tutorials"), closeBtn());
       const [setup, ...modes] = list4;
       const card3 = (t, big) => el(
         "button",
@@ -84108,7 +84748,7 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     function drawTut() {
       const pg = tut.pages[cur2], last3 = cur2 === tut.pages.length - 1, setupLeft = tut.id !== "setup" && doneOf(list4[0]) < list4[0].keys.length;
-      head4.replaceChildren(
+      head5.replaceChildren(
         el("button", { type: "button", class: "btn sm", onclick: () => open3(null) }, "‹ All tutorials"),
         el("h3", {}, tut.title),
         bar2(tut),
@@ -84196,7 +84836,7 @@ html.os-darwin.native-menu #menubar .mproj {
           else if (/^[1-9]$/.test(e.key)) open3(tut, +e.key - 1);
         }
       },
-      el("div", { class: "ptBox tutBox" }, head4, body)
+      el("div", { class: "ptBox tutBox" }, head5, body)
     );
     document.body.append(ov);
     draw2();
@@ -85788,7 +86428,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const f = forms[o.form] || forms.call;
     return Array.from({ length: n }, (_, i) => f[n >= 4 ? Math.floor(i * 4 / n) % 4 : i % 4]);
   }
-  function take(o, c, r) {
+  function take2(o, c, r) {
     const [lo0, hi0] = REG2[o.reg] || REG2.mid, span = 7 + Math.round(o.range / 100 * 17), mid = (lo0 + hi0) / 2, lo = Math.round(mid - span / 2), hi = Math.round(mid + span / 2), scale = keyNotes(c.root, c.mode, lo - 12, hi + 12), units = phrase2(o, c.bars, r), cont = CONTOUR[o.contour] || CONTOUR.arch, cScale = span > 12 ? 1 : 0.6;
     const pcs0 = chordPcs(c.prog[0], c.mode).map((p) => (c.root + p) % 12);
     let base = scale.reduce((b, n) => pcs0.includes(n % 12) && Math.abs(n - mid) < Math.abs(b - mid) ? n : b, scale[0]);
@@ -85879,7 +86519,7 @@ html.os-darwin.native-menu #menubar .mproj {
   function genLead(o, c, r, tries = 8) {
     let best = null, bs = -1e9;
     for (let i = 0; i < tries; i++) {
-      const notes = take(o, c, r), q = melodyQuality({ notes, bars: c.bars }, "lead"), sc2 = q - clashes(notes, c) * 20;
+      const notes = take2(o, c, r), q = melodyQuality({ notes, bars: c.bars }, "lead"), sc2 = q - clashes(notes, c) * 20;
       if (sc2 > bs) bs = sc2, best = notes;
       if (q >= 85 && sc2 === q) break;
     }
@@ -86237,10 +86877,10 @@ html.os-darwin.native-menu #menubar .mproj {
     put6("perc", { k1: Math.round(2 + f * 6), k2: Math.round(1 + f * 5), human: Math.round(20 + f * 40) });
   }
   var makeScreen = () => PB.screen === "drums" ? drumLayers().forEach((t) => make(t)) : make(PB.type);
-  function patternOf(t, name2, notes) {
+  function patternOf(t, name3, notes) {
     const ty = pbType(t);
     return {
-      name: name2 || ty[1],
+      name: name3 || ty[1],
       type: ty[2],
       bars: PB.ctx.bars,
       notes: (notes || PB.pats[t] || []).map((n) => ({ s: n.s, l: n.l, n: n.n, v: n.v })),
@@ -87347,7 +87987,7 @@ html.os-darwin.native-menu #menubar .mproj {
             "div",
             { class: "pbToolGrid" },
             ...list4.map(
-              ([id, name2, tip]) => el(
+              ([id, name3, tip]) => el(
                 "button",
                 {
                   type: "button",
@@ -87364,7 +88004,7 @@ html.os-darwin.native-menu #menubar .mproj {
                     go2("play");
                   }
                 },
-                name2
+                name3
               )
             )
           )
@@ -87866,7 +88506,7 @@ html.os-darwin.native-menu #menubar .mproj {
     startScenes([{ bars: PB.ctx.bars, parts: ps }], 0, true, opts());
     if (TR.scn) TR.scn.pb = true;
     W4.playing = true;
-    head3();
+    head4();
   }
   function replay() {
     if (!W4.playing) return;
@@ -87875,13 +88515,13 @@ html.os-darwin.native-menu #menubar .mproj {
   function stop2() {
     if (TR.playing && TR.scn && TR.scn.pb) stopAll();
     W4.playing = false;
-    head3();
+    head4();
   }
   function tick() {
     W4.raf = requestAnimationFrame(tick);
     if (!W4.box) return;
     const on3 = TR.playing && TR.mode === "scenes" && TR.scn && TR.scn.pb;
-    if (W4.playing && !on3) W4.playing = false, head3();
+    if (W4.playing && !on3) W4.playing = false, head4();
     W4.box.classList.toggle("playing", !!on3);
     if (on3) {
       const st = (TR.tick - TR.scn.from) % (PB.ctx.bars * 32) / 2;
@@ -87899,11 +88539,11 @@ html.os-darwin.native-menu #menubar .mproj {
     });
   }
   async function saveMine() {
-    const ts = shown5(), name2 = await askName(ts.length > 1 ? PB.screen === "drums" ? "Drums" : "Band" : pbType(ts[0])[1]);
-    if (!name2) return;
+    const ts = shown5(), name3 = await askName(ts.length > 1 ? PB.screen === "drums" ? "Drums" : "Band" : pbType(ts[0])[1]);
+    if (!name3) return;
     let n = 0;
     for (const t of ts)
-      if (notesOf(t).length && userSave(patternOf(t, ts.length > 1 ? name2 + " · " + pbType(t)[1] : name2, notesOf(t))))
+      if (notesOf(t).length && userSave(patternOf(t, ts.length > 1 ? name3 + " · " + pbType(t)[1] : name3, notesOf(t))))
         n++;
     toast(
       n ? "Saved " + n + (n === 1 ? " pattern" : " patterns") + " to My patterns" : "Could not save: the browser storage is full"
@@ -87964,7 +88604,7 @@ html.os-darwin.native-menu #menubar .mproj {
     } else if (a.startsWith("draw:")) {
       const t = a.slice(5);
       W4.displays.filter((d) => d.t === t).forEach((d) => d.draw(PB.pats[t]));
-      head3();
+      head4();
     } else if (a.startsWith("open:")) {
       const t = a.slice(5);
       if (DRUMS2.includes(t)) PB.screen = "drums", PB.drumTab = t;
@@ -87985,7 +88625,7 @@ html.os-darwin.native-menu #menubar .mproj {
     render4();
     replay();
   }
-  function head3() {
+  function head4() {
     const h = W4.box && W4.box.querySelector(".pbHead");
     if (h) h.replaceWith(header());
   }
@@ -88167,7 +88807,7 @@ html.os-darwin.native-menu #menubar .mproj {
     S.midiOut = m;
     if (template) {
       S.bars = 64;
-      S.markers = TEMPLATE.map(([bar2, name2]) => ({ bar: bar2, name: name2 }));
+      S.markers = TEMPLATE.map(([bar2, name3]) => ({ bar: bar2, name: name3 }));
     }
     UI.sel = null;
     afterReplaceKeepUndo();
@@ -88218,12 +88858,12 @@ html.os-darwin.native-menu #menubar .mproj {
       el("small", {}, text2),
       o.tags ? el("span", { class: "stTags" }, ...o.tags.map((t) => el("i", {}, t))) : null
     );
-    const section = (name2, ...cards) => {
+    const section = (name3, ...cards) => {
       cards = cards.filter(Boolean);
       return el(
         "section",
         { class: "stSec" },
-        el("h3", { class: "stSecName" }, name2),
+        el("h3", { class: "stSecName" }, name3),
         el("div", { class: "stGrid " + (cards.length === 4 ? "four" : "three") }, ...cards)
       );
     };
@@ -88719,7 +89359,7 @@ html.os-darwin.native-menu #menubar .mproj {
     if (!now2 && !await allowed(false)) return;
     await connectMidi();
   }
-  async function midiFound(name2) {
+  async function midiFound(name3) {
     if (!autoConnectOn()) return;
     const ins = MIDI.access ? [...MIDI.access.inputs.values()].filter((i) => i.state !== "disconnected") : [];
     const mi = mcFind(ins);
@@ -88741,7 +89381,7 @@ html.os-darwin.native-menu #menubar .mproj {
       } catch (e) {
       }
     }
-    toast(name2 + " connected: " + parts5.join(", ").replace(/, ([^,]*)$/, " and $1"));
+    toast(name3 + " connected: " + parts5.join(", ").replace(/, ([^,]*)$/, " and $1"));
   }
 
   // src/ui/mpj-open.js
@@ -88765,8 +89405,8 @@ html.os-darwin.native-menu #menubar .mproj {
   var tidy2 = (s) => s.replace(/\s+/g, " ").trim();
   function clipPattern2(m, t, k2, file) {
     const c = m.tracks[t].clips[k2], tr = m.tracks[t];
-    const name2 = tidy2((c.sound || tr.sound || m.name || file) + " · T" + (t + 1) + " C" + (k2 + 1));
-    return toPattern(joinNotes(c.slots), { size: c.size, steps: c.steps }, tr.kind === "drum" ? "drum" : "tone", name2);
+    const name3 = tidy2((c.sound || tr.sound || m.name || file) + " · T" + (t + 1) + " C" + (k2 + 1));
+    return toPattern(joinNotes(c.slots), { size: c.size, steps: c.steps }, tr.kind === "drum" ? "drum" : "tone", name3);
   }
   function mpjOpen(u8, file) {
     const m = readMpj(u8);
@@ -89273,9 +89913,9 @@ html.os-darwin.native-menu #menubar .mproj {
     hits.sort(
       (a, b) => b[0] - a[0] || (a[1].bank || "").localeCompare(b[1].bank || "") || (a[1].no || 0) - (b[1].no || 0)
     );
-    const base = role === "drums" ? 1 : 3, fit2 = hits.filter(([n]) => n > base + 1), take2 = (fit2.length >= 12 ? fit2 : hits.slice(0, Math.max(12, fit2.length))).map(([, e]) => e);
+    const base = role === "drums" ? 1 : 3, fit2 = hits.filter(([n]) => n > base + 1), take3 = (fit2.length >= 12 ? fit2 : hits.slice(0, Math.max(12, fit2.length))).map(([, e]) => e);
     const out2 = [...list4, ...mine], seen2 = new Set(out2.map(itemKey));
-    for (const e of take2) {
+    for (const e of take3) {
       if (out2.length >= POOL_MAX) break;
       const it = e.src === "factory" && e.bank ? e.bank + "-" + e.no + " " + e.name : { name: e.name, kind: e.kind, d: e.d };
       const k2 = itemKey(it);
@@ -90025,8 +90665,8 @@ html.os-darwin.native-menu #menubar .mproj {
       }
     };
     nav.append(el("span", { class: "mbrand" }, "MC707 / 101 Toolbox"));
-    M2.forEach(([name2, modes, items]) => {
-      const b = el("button", { class: "mb", role: "menuitem", "aria-haspopup": "true", "aria-expanded": "false" }, name2);
+    M2.forEach(([name3, modes, items]) => {
+      const b = el("button", { class: "mb", role: "menuitem", "aria-haspopup": "true", "aria-expanded": "false" }, name3);
       const d = el("div", { class: "mdrop", role: "menu", hidden: true });
       if (modes) {
         b.dataset.m = modes;
@@ -90116,12 +90756,12 @@ html.os-darwin.native-menu #menubar .mproj {
     });
     let connWas = null;
     const connDraw = () => {
-      const name2 = MIDI.out ? MIDI.out.name : "";
-      if (name2 + "|" + DEV === connWas) return;
-      connWas = name2 + "|" + DEV;
-      conn.classList.toggle("on", !!name2);
-      conn.textContent = name2 ? "● " + (isMcName(name2) ? DEVS[DEV].name : name2) + " connected" : "⚠ Not connected";
-      conn.title = name2 ? "Sending to " + name2 + ". Click for MIDI and sound." : "No " + DEVS[DEV].name + " connected: the app plays with its own sound. Plug it in by USB and click to connect.";
+      const name3 = MIDI.out ? MIDI.out.name : "";
+      if (name3 + "|" + DEV === connWas) return;
+      connWas = name3 + "|" + DEV;
+      conn.classList.toggle("on", !!name3);
+      conn.textContent = name3 ? "● " + (isMcName(name3) ? DEVS[DEV].name : name3) + " connected" : "⚠ Not connected";
+      conn.title = name3 ? "Sending to " + name3 + ". Click for MIDI and sound." : "No " + DEVS[DEV].name + " connected: the app plays with its own sound. Plug it in by USB and click to connect.";
     };
     connDraw();
     setInterval(connDraw, 1e3);
@@ -90142,7 +90782,7 @@ html.os-darwin.native-menu #menubar .mproj {
     addEventListener("blur", closeAll);
     macMenus(() => {
       const mode = document.body.dataset.mode;
-      return M2.filter(([, modes]) => !modes || modes === mode).map(([name2, , items]) => {
+      return M2.filter(([, modes]) => !modes || modes === mode).map(([name3, , items]) => {
         const out2 = [];
         for (const it of items) {
           if (!it) out2.push("-");
@@ -90163,7 +90803,7 @@ html.os-darwin.native-menu #menubar .mproj {
             else out2.push({ label: label2, key, checked: chk ? chk() : null, run: fn });
           }
         }
-        return { label: name2, items: out2 };
+        return { label: name3, items: out2 };
       });
     });
   }
@@ -90820,16 +91460,16 @@ html.os-darwin.native-menu #menubar .mproj {
   }
 
   // src/ui/link-watch.js
-  function midiLost(name2) {
+  function midiLost(name3) {
     let b = $("#linkWarn");
     if (!b) {
       b = el("div", { id: "linkWarn", role: "alert" });
       document.body.append(b);
     }
-    b.textContent = (name2 || devNm()) + " is disconnected. " + (TR.playing ? "The set keeps time; plug the USB cable back in and it picks up where it is." : "Plug the USB cable back in.");
+    b.textContent = (name3 || devNm()) + " is disconnected. " + (TR.playing ? "The set keeps time; plug the USB cable back in and it picks up where it is." : "Plug the USB cable back in.");
     b.hidden = false;
   }
-  function midiBack(name2) {
+  function midiBack(name3) {
     const b = $("#linkWarn");
     if (b) b.hidden = true;
     panic(true);
@@ -90844,7 +91484,7 @@ html.os-darwin.native-menu #menubar .mproj {
       sendMidi([251], TR.nextTime);
     }
     if (S.midiIn) setMidiIn(S.midiIn);
-    toast((name2 || devNm()) + " is back" + (TR.playing ? ", in time with the set" : "") + ".");
+    toast((name3 || devNm()) + " is back" + (TR.playing ? ", in time with the set" : "") + ".");
   }
 
   // src/scene/compose.js
@@ -90878,18 +91518,18 @@ html.os-darwin.native-menu #menubar .mproj {
       S.scale = song.scale;
       UI.sel = null;
       ED.selNotes.clear();
-      const made3 = {};
+      const made4 = {};
       const patOf2 = (keys2) => {
         const id = keys2.join("+");
-        if (made3[id]) return made3[id];
+        if (made4[id]) return made4[id];
         const ps = keys2.map((k2) => song.patterns[k2]), p = ps[0];
         const notes = ps.flatMap((x) => x.notes);
-        made3[id] = addPattern(p.type, p.name, p.bars, notes, {
+        made4[id] = addPattern(p.type, p.name, p.bars, notes, {
           role: p.role,
           key: p.type === "tone" ? { root: song.key, scale: song.scale } : null,
           composed: o.style.id
         });
-        return made3[id];
+        return made4[id];
       };
       const order2 = {};
       let at2 = 0;
@@ -90935,7 +91575,7 @@ html.os-darwin.native-menu #menubar .mproj {
         order2[t].forEach(({ pid, keys: keys2 }, k2) => {
           const clip = { pat: pid };
           if (fs) {
-            const name2 = song.sounds[keys2[0]], drum = song.patterns[keys2[0]].type === "drum", e = name2 && (drum ? fs.kit : fs.tone).get(name2);
+            const name3 = song.sounds[keys2[0]], drum = song.patterns[keys2[0]].type === "drum", e = name3 && (drum ? fs.kit : fs.tone).get(name3);
             if (e) {
               const tone2 = { name: e.name.slice(0, 16), kind: e.kind, d: e.d };
               if (e.mpj) tone2.mpj = e.mpj;
@@ -90943,7 +91583,7 @@ html.os-darwin.native-menu #menubar .mproj {
               q.tones[key] = tone2;
               clip.tone = key;
               nSounds++;
-            } else if (name2) missing.add(name2);
+            } else if (name3) missing.add(name3);
           }
           q.clips[t][k2] = clip;
         });
@@ -91105,7 +91745,7 @@ html.os-darwin.native-menu #menubar .mproj {
   ];
   function sceneFinderOpen(knobs = false) {
     if (document.getElementById("sfOv")) return;
-    const name2 = DEVS[DEV].name;
+    const name3 = DEVS[DEV].name;
     if (knobs !== true) knobs = false;
     scans.length = 0;
     const out2 = el("pre", { class: "sfOut" }, "No scans yet."), status3 = el("div", { class: "hint", role: "status", "aria-live": "polite" }, ""), fill2 = el("i", {}), bar2 = el("div", { class: "wpBar" }, fill2);
@@ -91117,7 +91757,7 @@ html.os-darwin.native-menu #menubar .mproj {
         type: "button",
         class: "btn on",
         onclick: async () => {
-          if (!await zxConnect()) return toast("The " + name2 + " is not connected (or MIDI with SysEx is not allowed)");
+          if (!await zxConnect()) return toast("The " + name3 + " is not connected (or MIDI with SysEx is not allowed)");
           scan.disabled = true;
           const n = scans.length + 1;
           try {
@@ -91189,12 +91829,12 @@ html.os-darwin.native-menu #menubar .mproj {
         el(
           "h3",
           {},
-          knobs ? "Find where the " + name2 + " keeps the knob settings" : "Find where the " + name2 + " keeps its scenes"
+          knobs ? "Find where the " + name3 + " keeps the knob settings" : "Find where the " + name3 + " keeps its scenes"
         ),
         el(
           "p",
           { class: "hint", style: "line-height:1.45" },
-          "Read-only: this only asks the " + name2 + (knobs ? " for data, it changes nothing. Each scan takes a few seconds." : " for data, it changes nothing. Stop playback first. The first scan takes about five minutes (it looks through the whole low address range), later ones one or two.")
+          "Read-only: this only asks the " + name3 + (knobs ? " for data, it changes nothing. Each scan takes a few seconds." : " for data, it changes nothing. Stop playback first. The first scan takes about five minutes (it looks through the whole low address range), later ones one or two.")
         ),
         knobs ? el("ol", { class: "hint sfSteps" }, ...KNOB_STEPS.map((s) => el("li", {}, s))) : el(
           "ol",
@@ -91275,9 +91915,9 @@ html.os-darwin.native-menu #menubar .mproj {
     LT2.sig = sig4;
     save5();
   }
-  var entry = (t, name2) => {
+  var entry = (t, name3) => {
     const pool = tplPool(drumT(t) ? "kit" : "tone", ["factory", "mine", "starter"]);
-    return pool.find((e) => e.name === name2) || null;
+    return pool.find((e) => e.name === name3) || null;
   };
   async function liveTplBytes() {
     await soundsLoad();
@@ -91294,13 +91934,13 @@ html.os-darwin.native-menu #menubar .mproj {
     });
     const have = tracks3.map((x) => x.found.length);
     const scenes = LT2.scenes ? LV.scenes.filter((sc2) => !lvIsFlash(sc2)).slice(0, 128).map((sc2) => ({ bars: sc2.bars, pick: have.map((n) => n ? slotClip(sceneSlot(sc2), n) : -1) })) : [];
-    const name2 = ("LIVE " + st.name).toUpperCase().slice(0, 16), file = name2.replace(/[^\w\- ]+/g, "").trim() || "LIVE TEMPLATE";
-    const made3 = await tplBytes({ name: name2, bpm: LV.bpm, clipBars: 1, tracks: tracks3, scenes, chain: false });
+    const name3 = ("LIVE " + st.name).toUpperCase().slice(0, 16), file = name3.replace(/[^\w\- ]+/g, "").trim() || "LIVE TEMPLATE";
+    const made4 = await tplBytes({ name: name3, bpm: LV.bpm, clipBars: 1, tracks: tracks3, scenes, chain: false });
     return {
-      ...made3,
+      ...made4,
       scenes: scenes.length,
       missing,
-      name: name2,
+      name: name3,
       file,
       roles,
       have,
@@ -91308,21 +91948,21 @@ html.os-darwin.native-menu #menubar .mproj {
     };
   }
   async function ltSave() {
-    let made3;
+    let made4;
     try {
-      made3 = await liveTplBytes();
+      made4 = await liveTplBytes();
     } catch (e) {
       return void toast("Could not make the project: " + (e && e.message || e));
     }
-    const { name: name2, file, missing, roles } = made3;
-    const where2 = await writeFile(file + ".mpj", made3.bytes);
+    const { name: name3, file, missing, roles } = made4;
+    const where2 = await writeFile(file + ".mpj", made4.bytes);
     if (!where2) return;
-    if (LT2.assign) ltAssign(made3);
+    if (LT2.assign) ltAssign(made4);
     liveRenderSettings();
     const li = (...k2) => el("li", {}, ...k2);
     await askDlg({
       title: "Saved " + file + ".mpj",
-      text: made3.clips + " clips with sounds" + (made3.scenes ? " and " + made3.scenes + " scenes" : "") + (missing ? " (" + missing + " sounds were not in your library and were left out)" : "") + ". " + (where2 === "Downloads" ? "It is in your Downloads folder." : "Saved as " + where2 + "."),
+      text: made4.clips + " clips with sounds" + (made4.scenes ? " and " + made4.scenes + " scenes" : "") + (missing ? " (" + missing + " sounds were not in your library and were left out)" : "") + ". " + (where2 === "Downloads" ? "It is in your Downloads folder." : "Saved as " + where2 + "."),
       body: el(
         "ol",
         { class: "hint tplSteps" },
@@ -91344,7 +91984,7 @@ html.os-darwin.native-menu #menubar .mproj {
           ", choose ",
           el("b", {}, "LOAD"),
           " and pick ",
-          el("b", {}, name2),
+          el("b", {}, name3),
           "."
         ),
         LT2.assign ? li(
@@ -91355,19 +91995,19 @@ html.os-darwin.native-menu #menubar .mproj {
       cancel: "Close"
     });
   }
-  function ltAssign(made3) {
+  function ltAssign(made4) {
     const map = cmFix();
-    made3.roles.forEach((role, t) => {
-      const n = made3.have[t], m = map[t];
+    made4.roles.forEach((role, t) => {
+      const n = made4.have[t], m = map[t];
       if (!n) return;
       m.n = n;
       for (let k2 = 0; k2 < n; k2++) {
         m.types[k2] = ctOf(role, t);
-        m.names[k2] = made3.names[t][k2].slice(0, 16);
+        m.names[k2] = made4.names[t][k2].slice(0, 16);
       }
       m.names.length = n;
     });
-    LV.sceneClips = { on: true, n: made3.have.slice(), style: LV.style };
+    LV.sceneClips = { on: true, n: made4.have.slice(), style: LV.style };
     saveLive();
     scheduleSave();
   }
@@ -91902,13 +92542,13 @@ html.os-darwin.native-menu #menubar .mproj {
     ["High", 5, "G", -24, 24],
     ["High freq", 10, "L", FREQS, "Hz"]
   ];
-  var band = (name2, at2) => [
-    [name2 + " threshold", at2 + 2, "G", -60, 0],
-    [name2 + " ratio", at2 + 3, "L", RATIOS],
-    [name2 + " attack", at2, "L", ATTACK, "ms"],
-    [name2 + " release", at2 + 1, "M"],
-    [name2 + " knee", at2 + 4, "R", 0, 30, "dB"],
-    [name2 + " gain", at2 + 5, "H", -48, 48]
+  var band = (name3, at2) => [
+    [name3 + " threshold", at2 + 2, "G", -60, 0],
+    [name3 + " ratio", at2 + 3, "L", RATIOS],
+    [name3 + " attack", at2, "L", ATTACK, "ms"],
+    [name3 + " release", at2 + 1, "M"],
+    [name3 + " knee", at2 + 4, "R", 0, 30, "dB"],
+    [name3 + " gain", at2 + 5, "H", -48, 48]
   ];
   var MASTER_COMP = [
     ["Compressor", 0, "S"],
@@ -91935,8 +92575,8 @@ html.os-darwin.native-menu #menubar .mproj {
   var TV = {};
   var panText3 = (v) => v === 0 ? "C" : v < 0 ? "L" + -v : v + "R";
   function slotControl(p, i) {
-    const [name2, kind, a, b, c, d] = p;
-    const base = { key: i, name: name2 };
+    const [name3, kind, a, b, c, d] = p;
+    const base = { key: i, name: name3 };
     if (kind === "S") return { ...base, min: 0, max: 1, list: ["OFF", "ON"] };
     if (kind === "N") return { ...base, min: 0, max: NOTES.length - 1, list: NOTES };
     if (kind === "L") return { ...base, min: 0, max: a.length - 1, list: a, unit: b || "" };
@@ -91974,8 +92614,8 @@ html.os-darwin.native-menu #menubar .mproj {
       };
     });
   }
-  function byteControl([name2, at2, kind, a, b, c]) {
-    const base = { key: at2, name: name2 };
+  function byteControl([name3, at2, kind, a, b, c]) {
+    const base = { key: at2, name: name3 };
     if (kind === "S") return { ...base, min: 0, max: 1, list: ["OFF", "ON"] };
     if (kind === "L") return { ...base, min: 0, max: a.length - 1, list: a, unit: b || "" };
     if (kind === "G") return { ...base, min: a, max: b, off: 64, text: (v) => (v > 0 ? "+" : "") + v + " dB" };
@@ -91995,8 +92635,8 @@ html.os-darwin.native-menu #menubar .mproj {
     const t = typeOf2(sec);
     let title = "", controls2 = [], note2 = "";
     if (sec === "rev" || sec === "cho") {
-      const [name2, ps] = (sec === "rev" ? REV_PARAMS : CHO_PARAMS)[t] || ["", []];
-      title = (sec === "rev" ? "Reverb" : "Delay / chorus") + (t ? ": " + name2 : "");
+      const [name3, ps] = (sec === "rev" ? REV_PARAMS : CHO_PARAMS)[t] || ["", []];
+      title = (sec === "rev" ? "Reverb" : "Delay / chorus") + (t ? ": " + name3 : "");
       controls2 = ps.map(slotControl);
       note2 = !t ? "Choose a type on the strip first (or Read from MC-707)." : !ps.length ? "This type’s settings are not mapped yet: shape it on the MC-707." : "New: the settings follow the manual’s order for this type. If one does not do what it says, tell us.";
     } else if (sec === "mfx") {

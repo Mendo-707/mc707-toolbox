@@ -64,6 +64,8 @@ test('Loop rec: from a stopped jam, counts in, records with the track quiet, the
   await page.evaluate(() => {
     __pick('Record to', 6);
     __pick('Length', 2);
+    /* (a take plays straight away by default: this one waits for ▶ Play) */
+    __pick('When the take is in', 'wait');
     __btn('● Rec').click();
     __to(8);
   });
@@ -203,6 +205,8 @@ test('Loop rec: ■ Stop ends early, Cancel and nothing played make no take, Aga
 test('Loop rec: count-in, Quantize 1/8, play straight away, keep the track playing', async () => {
   const { page, errors } = await setUp(SAVED);
   await page.evaluate(() => (document.querySelector('#lvF-loops').open = true));
+  /* the choices are under ⚙ */
+  await page.locator('.riffPanel .riffOpts > summary').click();
   await page.locator('.riffPanel select[aria-label="Quantize"]').selectOption('8');
   await page.evaluate(() => {
     document.querySelector('#lvPadSet').click();
@@ -307,6 +311,7 @@ test('Loop rec on the MC-707’s keys: the track played first, and playing anoth
 test('Loop rec: Quantize a take again, from the notes as played (triplets too, and back to Off)', async () => {
   const { page, errors } = await setUp(SAVED);
   await page.evaluate(() => (document.querySelector('#lvF-loops').open = true));
+  await page.locator('.riffPanel .riffOpts > summary').click();
   await page.locator('.riffPanel select[aria-label="Quantize"]').selectOption('off');
   const played = await page.evaluate(() => {
     const a = window.__app;
@@ -330,6 +335,8 @@ test('Loop rec: Quantize a take again, from the notes as played (triplets too, a
       .notes.map(n => n.s);
   });
   assert.deepEqual(played, [0.5, 4, 7.5, 15.5], 'Off: as played, to a 32nd');
+  /* the takes are under History */
+  await page.locator('.riffPanel .riffHist > summary').click();
   const q = page.locator('.riffTakes li').first().locator('select.riffQ');
   const notes = () =>
     page.evaluate(() =>

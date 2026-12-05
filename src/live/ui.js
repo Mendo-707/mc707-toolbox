@@ -564,7 +564,7 @@ export function liveInit() {
     'div',
     { class: 'lvRight' },
     /* playing your own loops comes first: these were below the fold under Energy, Moves and Knobs */
-    fold('loops', 'Loop rec', true, loopPanel()),
+    fold('loops', 'Looper', true, loopPanel()),
     el(
       'div',
       { class: 'lvPanel' },

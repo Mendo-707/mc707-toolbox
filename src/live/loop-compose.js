@@ -32,6 +32,7 @@ import { lvOn, lvSortCues } from './cues.js';
 import { liveBuild } from './set-builder.js';
 import { liveRender } from './panels.js';
 import { RIFF, riffArm, riffCancel, riffOnTake, riffPanel, riffPin, riffSet, RIFF_COUNT } from './riff.js';
+import { loopPads } from './looper.js';
 
 const OPTS = 'mc707-live-loopcompose';
 /**
@@ -132,7 +133,7 @@ function record() {
     if (RIFF.state === 'off') return fail();
     /* a bar of the beat alone, then your loop */
     RIFF.start = bar + 32;
-    RIFF.end = RIFF.start + RIFF.bars * 32;
+    RIFF.end = RIFF.start + (RIFF.bars || 8) * 32;
   } else {
     riffArm();
     if (RIFF.state === 'off') return fail();
@@ -288,6 +289,7 @@ const sel = (label, val, opts, on, disabled) =>
 export function loopPanel() {
   const compose1 = () => LC.mode === 'compose';
   return riffPanel({
+    pads: loopPads,
     listen: fn => listeners.add(fn),
     options: going => {
       const beat = compose1() && LC.over === 'beat';

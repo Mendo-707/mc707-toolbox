@@ -195,9 +195,9 @@ const chapters = dn => [
         { mode: 'live', sel: '#lvAuto' }
       ],
       [
-        'Loop rec: choose the track to record to, how long and the Quantize, then press ● Rec (it starts the jam if it’s stopped). Come in when the count-down reaches the start; the track goes quiet while you record and your notes appear as you play. The take then waits, with the set unchanged, until you press ▶ Play; ★ makes the scene keep it.',
-        'Grow a take on its card: ＋ Overdub adds a layer as it plays (↶ Undo layer takes it off), Vary plays it a little differently some times round, ½× and 2× change its speed, and ⤓ My patterns keeps it for Song Mode.',
-        { mode: 'live', sel: '.riffPanel .riffBtn' }
+        'The Looper: each melody track has a pad worked by one button. Tap it to record from the next bar (it starts the jam if it’s stopped), and tap again to close the loop: it plays at once, as long as you played (1, 2, 4 or 8 bars). Tap a playing loop to overdub, a layer every time round, and tap again to stop overdubbing. ■ stops a loop; ↶ and ↷ take an overdub off and put it back.',
+        '⟲ Capture turns what you just played into a loop, with no need to record first. Keys: L the loop, Z undo, X redo, C capture. Length, Quantize and Overdub (add or replace) are under ⚙; past takes are under History.',
+        { mode: 'live', sel: '.lpPads' }
       ],
       'Optional: a USB controller keyboard as well, for mutes, key changes and live solos (Raven mode).'
     ],

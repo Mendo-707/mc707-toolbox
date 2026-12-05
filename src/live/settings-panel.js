@@ -206,7 +206,12 @@ export function padsSection(b) {
     'mu:lead',
     'next',
     'prev',
-    'stop'
+    'stop',
+    'lp:tap',
+    'lp:stop',
+    'lp:undo',
+    'lp:redo',
+    'lp:cap'
   ].forEach(a => opts.push([a, LV_LABEL[a]]));
   NOTEN.forEach((n, i) => opts.push(['key:' + i, 'Key ' + n]));
   S.tracks.forEach((t, i) => opts.push(['mt:' + i, 'Mute ' + t.name]));

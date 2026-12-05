@@ -213,6 +213,7 @@ function lvActKind(a) {
   return (
     {
       sw: 'Swap',
+      lp: 'Looper',
       mu: 'Mute',
       mt: 'Mute',
       fill: 'Fill',

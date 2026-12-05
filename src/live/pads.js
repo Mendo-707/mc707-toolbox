@@ -1,9 +1,8 @@
 // The 16 Live pads: press and release, and the knobs sent to the MC-707.
 //
-// Reads: S, LV, MIDI.
-import { $, toast } from '../core/dom.js';
-import { S } from '../core/state.js';
-import { MIDI } from '../services/midi.js';
+// Reads: LV.
+import { loopAct } from './looper.js';
+import { $ } from '../core/dom.js';
 import { LV, MUG } from './state.js';
 import { lvRestCC, lvSendCC } from './moves.js';
 import { AU } from '../services/synth.js';
@@ -111,6 +110,7 @@ export function liveAct(a) {
     const base = LV.cues.filter(c => c.type === 'energy').pop();
     return liveEnergy((base ? base.n : LV.energy) + (a === 'en:up' ? 1 : -1));
   }
+  if (a.startsWith('lp:')) return loopAct(a);
   if (a.startsWith('sw:')) return liveSwap(a.slice(3));
   if (a.startsWith('mu:')) return liveMute(tracksFor(MUG[a.slice(3)]));
   if (a.startsWith('mt:')) return liveMute([+a.slice(3)]);

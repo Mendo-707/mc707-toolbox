@@ -340,7 +340,12 @@ export const LV_LABEL = {
   'en:up': 'Energy up',
   'en:down': 'Energy down',
   auto: 'Auto-pilot',
-  lock: 'Lock loop'
+  lock: 'Lock loop',
+  'lp:tap': 'Loop: rec / dub',
+  'lp:stop': 'Loop: stop',
+  'lp:undo': 'Loop: undo',
+  'lp:redo': 'Loop: redo',
+  'lp:cap': 'Loop: capture'
 };
 export const NOTEN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 export const noteLbl = n => NOTEN[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1);
