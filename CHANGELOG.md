@@ -2,6 +2,10 @@
 
 Every release of MC707 / 101 Toolbox (called MC-707 Toolbox before 1.7), newest first.
 
+## New in 2.2
+
+- **2.2.0: The Looper**: Live Mode's Loop rec reworked like a hardware looper (a pad per track, tap to record, close, overdub and play; undo and redo whole layers; Capture what you just played; Auto length, replace overdubs). Drum rolls and flams like the MC-707's sub steps (x2, x3, x4, Flam) in the pattern editor and the Pattern Builder, written to the MC-707 as sub steps. Deeper right-click edits: timing nudges, velocity ramps, legato and staccato, row rolls and ghost notes, move or copy a row, swing in the notes, bar copies on Edit bars, a note menu in the Pattern Builder roll, Kit Builder pad menus. Open in Pattern Builder from the pattern editor (and back to the clip), a clearer Play pattern button, a tidier Fill Tones window, nested right-click submenus no longer clipped, and Live's right column fades where there's more to scroll.
+
 ## New in 2.1
 
 - **2.1.5: Live Mode**: tracks no longer go silent while shown as playing (the app's own notes coming back early or late from the MC-707 were taken for you playing). Plus fixes for all 92 bugs found in a full code audit: Save no longer writes a new or demo song over your open file; un-keeping a Loop Rec take brings the scene's part back; fine-snapped clips survive saving; copied clips keep their own curves; ZenCore undo past 200 edits; Synth Mode's Mono switch; Pattern Builder swing, undo and open voicings; MC-101 tracks no longer share channels; shortcuts stay out of the song behind dialogs; basslines no longer lifted an octave in their own key; and many smaller fixes.
