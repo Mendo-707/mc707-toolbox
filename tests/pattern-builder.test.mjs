@@ -154,7 +154,8 @@ test('Pattern Builder window: parts, the drums stacked, editing, locks, XY, the 
   assert.ok(tops[0] < tops[1] && tops[1] < tops[2], 'stacked');
   assert.equal(await page.getAttribute('.pbTabs button.on', 'aria-selected'), 'true');
   assert.equal(await page.textContent('.pbTabs button.on'), 'Hi-Hats');
-  /* a click on the grid adds a hit */
+  /* a click on the grid adds a hit (once the stage has settled its row heights) */
+  await page.waitForTimeout(600);
   const kitBox = await page.locator('.pbLayer[data-t=kit] canvas').boundingBox();
   const kits = () => page.evaluate(() => window.__app.pb.PB.pats.kit.length);
   const k0 = await kits();
