@@ -25,10 +25,12 @@ export function updTransport() {
   pb.innerHTML = on ? ICON.stop + ' Stop' : ICON.play + ' Play';
   pb.classList.toggle('on', on);
   const a = $('#bAud');
-  if (a) {
-    const p = curPat();
-    a.textContent = TR.playing && TR.mode === 'pat' && TR.pat === p ? 'Stop pattern' : 'Play pattern';
-    a.classList.toggle('on', TR.playing && TR.mode === 'pat' && TR.pat === p);
+  /* the pattern editor's Play pattern (the Shape view's Play from clip keeps its own words) */
+  if (a && a.dataset.pat) {
+    const p = curPat(),
+      on2 = TR.playing && TR.mode === 'pat' && TR.pat === p;
+    a.textContent = on2 ? '■ Stop pattern' : '▶ Play pattern';
+    a.classList.toggle('on', on2);
   }
   $$('.li .aud').forEach(b => {
     const on2 = TR.playing && TR.mode === 'pat' && TR.pat === b._pat;

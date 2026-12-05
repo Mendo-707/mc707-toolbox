@@ -143,6 +143,16 @@
 .pbIdea {
   font-weight: 700;
 }
+/* the way back to the clip it came from: the one to press when you're done */
+.pbOv .btn.pbBack {
+  font-weight: 700;
+  background: #2ee6c8;
+  border-color: transparent;
+  color: #0b1d1a;
+}
+.pbOv .btn.pbBack:hover {
+  filter: brightness(1.08);
+}
 .pbClose {
   position: absolute;
   top: 16px;

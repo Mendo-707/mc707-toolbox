@@ -222,3 +222,22 @@
 #work:has(> #editor.empty) > #split {
   display: none;
 }
+/* Play pattern: the main button of the editor's tools, green to play, the app's red while it plays */
+#edHead .btn.edPlay,
+.btn.edPlay {
+  font-weight: 700;
+  font-size: 13px;
+  padding: 3px 12px;
+  background: #22a85a;
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 2px 8px color-mix(in srgb, #22a85a 35%, transparent);
+}
+.btn.edPlay:hover {
+  background: #1f9a52;
+}
+#edHead .btn.edPlay.on,
+.btn.edPlay.on {
+  background: var(--hot);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--hot) 40%, transparent);
+}

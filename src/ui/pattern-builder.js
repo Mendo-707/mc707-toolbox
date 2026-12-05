@@ -36,6 +36,7 @@ import {
   undo
 } from './pb-state.js';
 import { chordStrip, sessionStrip } from './pb-harmony.js';
+import { pbClipBack, pbClipDone, pbClipKind, pbLoadClip } from './pb-clip.js';
 import { drumsView, pickView, toneView } from './pb-screens.js';
 import { bandKept, bandMake, bandPlaying, bandView } from './pb-band.js';
 
@@ -169,6 +170,14 @@ function openEditor() {
   scheduleSave();
   toast('In the pattern editor as a project pattern: place it with Place at playhead');
 }
+function backToClip() {
+  if (!pbClipBack()) return;
+  stop();
+  close();
+  pbClipDone();
+  renderArr();
+  toast('Back in the clip');
+}
 function newIdea() {
   const ts = [current()];
   ts.forEach(t => (remember(t), make(t, true)));
@@ -281,7 +290,13 @@ function header() {
           b('Place in song', placeSong, {
             title: 'Put ' + (sc === 'tone' ? 'it' : 'them') + ' in the song at the playhead, each on its track'
           }),
-          sc !== 'band' ? b('Edit…', openEditor, { title: 'Open ' + pbType(t)[1] + ' in the pattern editor' }) : ''
+          sc !== 'band' ? b('Edit…', openEditor, { title: 'Open ' + pbType(t)[1] + ' in the pattern editor' }) : '',
+          sc !== 'band' && pbClipKind() === t
+            ? b('↩ Back to the clip', backToClip, {
+                class: 'btn pbBack',
+                title: 'Put ' + pbType(t)[1] + ' back into the clip it came from (Ctrl+Z in the song undoes it)'
+              })
+            : ''
         )
       : '',
     el(
@@ -382,9 +397,11 @@ function close() {
   W.ov = W.box = W.onKey = null;
 }
 /** Open the Pattern Builder (on a kind's screen when given one). */
-export function patternBuilderOpen(type) {
+export function patternBuilderOpen(type, fromClip = false) {
   close();
-  if (type) {
+  if (!fromClip) pbClipDone();
+  if (type && /^full/.test(type)) PB.screen = 'drums';
+  else if (type) {
     if (DRUMS.includes(type)) ((PB.screen = 'drums'), (PB.drumTab = type));
     else ((PB.screen = 'tone'), (PB.type = type));
   } else if (PB.screen === 'band') PB.screen = 'tone';
@@ -404,3 +421,10 @@ export function patternBuilderOpen(type) {
   W.ov.focus();
 }
 export const patternBuilderShown = () => !!W.ov;
+/** Open in Pattern Builder (the pattern editor): the clip's pattern as the builder's part, to send back. */
+export function patternBuilderFromClip(c) {
+  const r = pbLoadClip(c);
+  if (!r) return;
+  patternBuilderOpen(r.kind, true);
+  if (r.long) toast('Its first 8 bars are in the builder (the most it makes); the rest stays as it is');
+}

@@ -133,7 +133,7 @@ import { applyComposed, composeNow } from './scene/compose.js';
 import { TB, tbBytes, templateBuilderOpen } from './ui/template-builder.js';
 import { mpjRead } from './core/mpj-write.js';
 import { KB, kitBuilderOpen } from './ui/kit-builder.js';
-import { patternBuilderOpen } from './ui/pattern-builder.js';
+import { patternBuilderFromClip, patternBuilderOpen } from './ui/pattern-builder.js';
 import { PB } from './ui/pb-state.js';
 import { PAD_NOTES, auditionAt, auditionBytes, kitBytes } from './ui/kit-data.js';
 import { KR, trimHit } from './ui/kit-record.js';
@@ -222,6 +222,7 @@ initDesktop();
 // Fill in the hooks first: lower modules call these through core/hooks.js, never by import.
 Object.assign(hooks, {
   composeNow,
+  pbFromClip: patternBuilderFromClip,
   templateBuilder: templateBuilderOpen,
   liveTemplate: liveTemplateSection,
   fillTones: fillTonesOpen,

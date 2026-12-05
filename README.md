@@ -156,6 +156,7 @@ Sound design for tones, simple to start and as deep as you want: **🧪 Slime La
 - **Tones:** basslines (11 feels, locked to the kick if you like), chords (voicings and rhythms), pads, leads (a motif developed into a phrase) and arps, in 14 modes, with chord substitutes and named progressions.
 - **Editing:** drum grids and a piano roll, lockable notes, and creative tools (mutate, new pitches or rhythm, reverse, invert, double or half time, thin out, fill in).
 - **Fill Out the Band** writes the other parts to go with the one you made. **Place in Song** puts it on its track, **⤓ My Patterns** keeps it.
+- **From a clip:** **Open in Pattern Builder** in the pattern editor brings that clip's pattern in to work on with these tools; **↩ Back to the clip** puts it back (one undo in the song).
 
 ## More tools
 

@@ -1143,6 +1143,25 @@ input[type='range'] {
 #work:has(> #editor.empty) > #split {
   display: none;
 }
+/* Play pattern: the main button of the editor's tools, green to play, the app's red while it plays */
+#edHead .btn.edPlay,
+.btn.edPlay {
+  font-weight: 700;
+  font-size: 13px;
+  padding: 3px 12px;
+  background: #22a85a;
+  border-color: transparent;
+  color: #fff;
+  box-shadow: 0 2px 8px color-mix(in srgb, #22a85a 35%, transparent);
+}
+.btn.edPlay:hover {
+  background: #1f9a52;
+}
+#edHead .btn.edPlay.on,
+.btn.edPlay.on {
+  background: var(--hot);
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--hot) 40%, transparent);
+}
 </style>
     <style>
 /* Right-click menus and the clip options panel. */
@@ -13503,6 +13522,16 @@ body[data-mode='scene'] #scene {
 }
 .pbIdea {
   font-weight: 700;
+}
+/* the way back to the clip it came from: the one to press when you're done */
+.pbOv .btn.pbBack {
+  font-weight: 700;
+  background: #2ee6c8;
+  border-color: transparent;
+  color: #0b1d1a;
+}
+.pbOv .btn.pbBack:hover {
+  filter: brightness(1.08);
 }
 .pbClose {
   position: absolute;
@@ -32145,18 +32174,21 @@ html.os-darwin.native-menu #menubar .mproj {
         )
       );
     const edOn = () => p.type === "tone" && ED.playOn != null && ED.playOnClip === c.id && S.tracks[ED.playOn] && S.tracks[ED.playOn].type === "tone" && devOn(ED.playOn) ? ED.playOn : c.t;
-    tools2.append(
+    const playing3 = TR.playing && TR.mode === "pat" && TR.pat === p;
+    tools2.prepend(
       el(
         "button",
         {
-          class: "btn sm",
+          class: "btn edPlay" + (playing3 ? " on" : ""),
           id: "bAud",
+          "data-pat": "1",
+          title: "Loop this pattern on its own (the song stops while it plays)",
           onclick: () => {
             if (TR.playing && TR.mode === "pat" && TR.pat === p) stopPlay();
             else startPat(p, edOn(), ED.aud);
           }
         },
-        "Play pattern"
+        playing3 ? "■ Stop pattern" : "▶ Play pattern"
       ),
       ...p.type === "tone" ? [
         el(
@@ -32176,6 +32208,13 @@ html.os-darwin.native-menu #menubar .mproj {
           )
         )
       ] : [],
+      act(
+        "Open in Pattern Builder",
+        () => hooks.pbFromClip(c),
+        "Work on this pattern with the Pattern Builder's tools, then send it back to this clip"
+      )
+    );
+    tools2.append(
       ...recordSample(c, p),
       ...c.view ? [] : [
         act("Save to My patterns", () => saveToMine(c), "Keep this pattern in your own library, for every song"),
@@ -78153,10 +78192,10 @@ html.os-darwin.native-menu #menubar .mproj {
     pb.innerHTML = on3 ? ICON.stop + " Stop" : ICON.play + " Play";
     pb.classList.toggle("on", on3);
     const a = $("#bAud");
-    if (a) {
-      const p = curPat();
-      a.textContent = TR.playing && TR.mode === "pat" && TR.pat === p ? "Stop pattern" : "Play pattern";
-      a.classList.toggle("on", TR.playing && TR.mode === "pat" && TR.pat === p);
+    if (a && a.dataset.pat) {
+      const p = curPat(), on22 = TR.playing && TR.mode === "pat" && TR.pat === p;
+      a.textContent = on22 ? "■ Stop pattern" : "▶ Play pattern";
+      a.classList.toggle("on", on22);
     }
     $$(".li .aud").forEach((b) => {
       const on22 = TR.playing && TR.mode === "pat" && TR.pat === b._pat;
@@ -87544,6 +87583,56 @@ html.os-darwin.native-menu #menubar .mproj {
     }
   }
 
+  // src/ui/pb-clip.js
+  var FROM = { p: null, kind: null, span: 0 };
+  var TONES2 = ["bass", "chords", "pad", "lead", "pluck"];
+  function kindFor(c, p) {
+    const list4 = p.type === "drum" ? drumLayers() : TONES2;
+    const on3 = list4.find((k2) => trackFor2(k2) === c.t);
+    if (on3) return on3;
+    const role = roleOf(c.t) === "acid" ? "bass" : roleOf(c.t);
+    if (list4.includes(role)) return role;
+    return p.type === "drum" ? list4[0] : "lead";
+  }
+  function pbLoadClip(c) {
+    const p = c && patOf(c);
+    if (!p) return null;
+    const kind = kindFor(c, p);
+    const bars3 = [1, 2, 4, 8].find((b) => b >= Math.min(8, p.bars || 1)) || 8;
+    remember3(kind);
+    PB.ctx.bars = bars3;
+    if (p.key && MODES.some((m) => m[0] === p.key.scale)) {
+      PB.ctx.root = p.key.root;
+      PB.ctx.mode = p.key.scale;
+    }
+    const span = bars3 * 16;
+    PB.pats[kind] = p.notes.filter((n) => n.s < span).map((n) => ({ s: n.s, l: Math.min(n.l, span - n.s), n: n.n, v: n.v }));
+    PB.edited[kind] = true;
+    if (p.type === "drum") {
+      PB.screen = "drums";
+      if (drumSetup() === "split") PB.drumTab = kind;
+      else PB.drumFocus = kind;
+    } else {
+      PB.screen = "tone";
+      PB.type = kind;
+    }
+    keep4();
+    Object.assign(FROM, { p, kind, span });
+    return { kind, drums: p.type === "drum", long: (p.bars || 1) > 8 };
+  }
+  var pbClipKind = () => FROM.p ? FROM.kind : null;
+  function pbClipBack() {
+    const p = FROM.p, t = FROM.kind;
+    if (!p || !PB.pats[t]) return false;
+    const end = (p.bars || 1) * 16;
+    pushUndo();
+    p.notes = PB.pats[t].filter((n) => n.s < Math.min(end, FROM.span)).map((n) => ({ s: n.s, l: Math.min(n.l, end - n.s), n: n.n, v: n.v })).concat(p.notes.filter((n) => n.s >= FROM.span));
+    touch(p);
+    scheduleSave();
+    return true;
+  }
+  var pbClipDone = () => Object.assign(FROM, { p: null, kind: null, span: 0 });
+
   // src/ui/pb-canvas.js
   var css2 = (cv, v, d) => getComputedStyle(cv).getPropertyValue(v).trim() || d;
   function fit(cv, h) {
@@ -88693,6 +88782,14 @@ html.os-darwin.native-menu #menubar .mproj {
     scheduleSave();
     toast("In the pattern editor as a project pattern: place it with Place at playhead");
   }
+  function backToClip() {
+    if (!pbClipBack()) return;
+    stop2();
+    close2();
+    pbClipDone();
+    renderArr();
+    toast("Back in the clip");
+  }
   function newIdea() {
     const ts = [current()];
     ts.forEach((t) => (remember3(t), make(t, true)));
@@ -88788,7 +88885,11 @@ html.os-darwin.native-menu #menubar .mproj {
         b("Place in song", placeSong, {
           title: "Put " + (sc2 === "tone" ? "it" : "them") + " in the song at the playhead, each on its track"
         }),
-        sc2 !== "band" ? b("Edit…", openEditor2, { title: "Open " + pbType(t)[1] + " in the pattern editor" }) : ""
+        sc2 !== "band" ? b("Edit…", openEditor2, { title: "Open " + pbType(t)[1] + " in the pattern editor" }) : "",
+        sc2 !== "band" && pbClipKind() === t ? b("↩ Back to the clip", backToClip, {
+          class: "btn pbBack",
+          title: "Put " + pbType(t)[1] + " back into the clip it came from (Ctrl+Z in the song undoes it)"
+        }) : ""
       ) : "",
       el(
         "button",
@@ -88874,9 +88975,11 @@ html.os-darwin.native-menu #menubar .mproj {
     if (W4.ov) W4.ov.remove();
     W4.ov = W4.box = W4.onKey = null;
   }
-  function patternBuilderOpen(type) {
+  function patternBuilderOpen(type, fromClip = false) {
     close2();
-    if (type) {
+    if (!fromClip) pbClipDone();
+    if (type && /^full/.test(type)) PB.screen = "drums";
+    else if (type) {
       if (DRUMS2.includes(type)) PB.screen = "drums", PB.drumTab = type;
       else PB.screen = "tone", PB.type = type;
     } else if (PB.screen === "band") PB.screen = "tone";
@@ -88894,6 +88997,12 @@ html.os-darwin.native-menu #menubar .mproj {
     render4();
     tick();
     W4.ov.focus();
+  }
+  function patternBuilderFromClip(c) {
+    const r = pbLoadClip(c);
+    if (!r) return;
+    patternBuilderOpen(r.kind, true);
+    if (r.long) toast("Its first 8 bars are in the builder (the most it makes); the rest stays as it is");
   }
 
   // src/ui/start-screen.js
@@ -92909,6 +93018,7 @@ html.os-darwin.native-menu #menubar .mproj {
   initDesktop();
   Object.assign(hooks, {
     composeNow,
+    pbFromClip: patternBuilderFromClip,
     templateBuilder: templateBuilderOpen,
     liveTemplate: liveTemplateSection,
     fillTones: fillTonesOpen,

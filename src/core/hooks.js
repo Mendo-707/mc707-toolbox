@@ -26,6 +26,7 @@
 //   midiBack           src/ui/link-watch.js
 //   midiFound          src/ui/auto-connect.js
 //   midiLost           src/ui/link-watch.js
+//   pbFromClip         src/ui/pattern-builder.js (the pattern editor's Open in Pattern Builder)
 //   recMidi            src/song/recording-midi.js
 //   recStop            src/song/recording-midi.js
 //   refreshIns         src/ui/saved-songs.js

@@ -393,18 +393,22 @@ export function renderEdHead() {
     devOn(ED.playOn)
       ? ED.playOn
       : c.t;
-  tools.append(
+  const playing = TR.playing && TR.mode === 'pat' && TR.pat === p;
+  /* hearing the pattern comes first in the tools, and looks like the main button it is */
+  tools.prepend(
     el(
       'button',
       {
-        class: 'btn sm',
+        class: 'btn edPlay' + (playing ? ' on' : ''),
         id: 'bAud',
+        'data-pat': '1',
+        title: 'Loop this pattern on its own (the song stops while it plays)',
         onclick: () => {
           if (TR.playing && TR.mode === 'pat' && TR.pat === p) stopPlay();
           else startPat(p, edOn(), ED.aud);
         }
       },
-      'Play pattern'
+      playing ? '■ Stop pattern' : '▶ Play pattern'
     ),
     ...(p.type === 'tone'
       ? [
@@ -426,6 +430,13 @@ export function renderEdHead() {
           )
         ]
       : []),
+    act(
+      'Open in Pattern Builder',
+      () => hooks.pbFromClip(c),
+      "Work on this pattern with the Pattern Builder's tools, then send it back to this clip"
+    )
+  );
+  tools.append(
     ...recordSample(c, p),
     ...(c.view
       ? []
