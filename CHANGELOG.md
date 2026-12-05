@@ -4,6 +4,7 @@ Every release of MC707 / 101 Toolbox (called MC-707 Toolbox before 1.7), newest 
 
 ## New in 2.1
 
+- **2.1.5: Live Mode**: tracks no longer go silent while shown as playing (the app's own notes coming back early or late from the MC-707 were taken for you playing). Plus fixes for all 92 bugs found in a full code audit: Save no longer writes a new or demo song over your open file; un-keeping a Loop Rec take brings the scene's part back; fine-snapped clips survive saving; copied clips keep their own curves; ZenCore undo past 200 edits; Synth Mode's Mono switch; Pattern Builder swing, undo and open voicings; MC-101 tracks no longer share channels; shortcuts stay out of the song behind dialogs; basslines no longer lifted an octave in their own key; and many smaller fixes.
 - **2.1.4: Live Mode fix**: a lead (or any track) that showed as playing but made no sound now plays. The app had taken its own notes, echoed back by the MC-707, for you playing the track, and left it to you.
 - **2.1.3: Smoother start and MC-107 ready**: a loading box with a progress meter while the app starts, no more page stuck in the top-left corner of the desktop window, Live Mode fits a 1920×1200 screen, and the app recognises the MC-107's new firmware.
 - **2.1.2: Synth Mode in the new look**: its strips and the docked ZenCore editor now share the app's panels, the teal accent and type, and it follows the light theme.
