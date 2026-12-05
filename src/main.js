@@ -196,6 +196,7 @@ import { ZS, libraryJSON } from './zen/zc-sounds.js';
 import { FW_REC, fwFields, fwKitBytes, fwKits, fwRecord, fwTone, fwTones } from './zen/zc-factory.js';
 import { newSound } from './zen/zc-tone.js';
 import { hooks } from './core/hooks.js';
+import { showMenu } from './ui/menu.js';
 import { liveTemplateSection, liveTplBytes, ltAssign } from './ui/live-template.js';
 import { finishLibrary, lvPool } from './library/pools.js';
 import { STYLES } from './library/styles.js';
@@ -314,6 +315,7 @@ PROJ.t = projTitle;
   /* Test hook: the automated tests in tests/ reach the app's internals through this. The app itself never uses it. */
   window.__app = {
     wiz: { plan: wizPlan, def: defaultWiz },
+    showMenu,
     STYLES,
     zen: {
       open: zenOpen,

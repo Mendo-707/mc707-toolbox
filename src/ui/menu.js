@@ -32,6 +32,9 @@ export function showMenu(x, y, items, doc = document) {
         const fit = () =>
           requestAnimationFrame(() => {
             sm.style.top = '-5px';
+            sm.style.maxHeight = sm.style.overflowY = '';
+            const h = innerHeight - 12;
+            if (sm.getBoundingClientRect().height > h) ((sm.style.maxHeight = h + 'px'), (sm.style.overflowY = 'auto'));
             const r = sm.getBoundingClientRect();
             let dy = 0;
             if (r.bottom > innerHeight - 6) dy = r.bottom - (innerHeight - 6);

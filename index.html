@@ -1227,8 +1227,8 @@ input[type='range'] {
   left: 100%;
   top: -5px;
   z-index: 301;
-  max-height: calc(100vh - 12px);
-  overflow-y: auto;
+  /* not a scroll box (that would clip a submenu inside it): it scrolls only when taller than the window */
+  overflow: visible;
 }
 .cmenu .cmi.sub:hover > .subm,
 .cmenu .cmi.sub.open > .subm {
@@ -26725,6 +26725,9 @@ html.os-darwin.native-menu #menubar .mproj {
         if (it.sub) {
           const fit2 = () => requestAnimationFrame(() => {
             sm.style.top = "-5px";
+            sm.style.maxHeight = sm.style.overflowY = "";
+            const h = innerHeight - 12;
+            if (sm.getBoundingClientRect().height > h) sm.style.maxHeight = h + "px", sm.style.overflowY = "auto";
             const r2 = sm.getBoundingClientRect();
             let dy = 0;
             if (r2.bottom > innerHeight - 6) dy = r2.bottom - (innerHeight - 6);
@@ -93209,6 +93212,7 @@ html.os-darwin.native-menu #menubar .mproj {
       });
     window.__app = {
       wiz: { plan: wizPlan, def: defaultWiz },
+      showMenu,
       STYLES,
       zen: {
         open: zenOpen,
