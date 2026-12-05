@@ -851,6 +851,19 @@ export function liveInit() {
   );
   const sets = liveSettingsPage(playOpts);
   root.append(top, hero, el('div', { class: 'lvMain' }, left, fx), sets);
+  /* when the column scrolls on its own, fade the edge that has more past it, so a cut row reads as "scroll" */
+  const edges = () => {
+    const more = fx.scrollHeight - fx.clientHeight > 2;
+    fx.classList.toggle('moreUp', more && fx.scrollTop > 2);
+    fx.classList.toggle('moreDown', more && fx.scrollTop < fx.scrollHeight - fx.clientHeight - 2);
+  };
+  fx.addEventListener('scroll', edges, { passive: true });
+  fx.addEventListener('toggle', () => requestAnimationFrame(edges), true);
+  if (window.ResizeObserver) {
+    const ro = new window.ResizeObserver(edges);
+    [fx, ...fx.children].forEach(c => ro.observe(c));
+  }
+  requestAnimationFrame(edges);
   const xy = $('#lvXY');
   const xyMove = ev => {
     const r = xy.getBoundingClientRect();

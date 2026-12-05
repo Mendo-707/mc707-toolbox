@@ -2097,6 +2097,16 @@ input[type='number'] {
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
     padding-right: 2px;
+    padding-bottom: 14px;
+  }
+  .lvRight.moreDown {
+    mask-image: linear-gradient(#000 calc(100% - 56px), #0000);
+  }
+  .lvRight.moreUp {
+    mask-image: linear-gradient(#0000, #000 24px);
+  }
+  .lvRight.moreUp.moreDown {
+    mask-image: linear-gradient(#0000, #000 24px, #000 calc(100% - 56px), #0000);
   }
 }
 /* and 1920×1080: flatter pads still, so it fits there too */

@@ -5039,6 +5039,16 @@ input[type='number'] {
     overscroll-behavior: contain;
     scrollbar-gutter: stable;
     padding-right: 2px;
+    padding-bottom: 14px;
+  }
+  .lvRight.moreDown {
+    mask-image: linear-gradient(#000 calc(100% - 56px), #0000);
+  }
+  .lvRight.moreUp {
+    mask-image: linear-gradient(#0000, #000 24px);
+  }
+  .lvRight.moreUp.moreDown {
+    mask-image: linear-gradient(#0000, #000 24px, #000 calc(100% - 56px), #0000);
   }
 }
 /* and 1920×1080: flatter pads still, so it fits there too */
@@ -69503,6 +69513,10 @@ html.os-darwin.native-menu #menubar .mproj {
     ["8t", "1/8 triplets"]
   ];
   var GRID = { off: 0, 16: 1, 8: 2, "16t": 2 / 3, "8t": 4 / 3 };
+  var reveal = (e) => {
+    const d = e.currentTarget.parentElement;
+    if (!d.open) requestAnimationFrame(() => d.isConnected && d.scrollIntoView({ block: "nearest", behavior: "smooth" }));
+  };
   function riffQuantize(raw, q, bars3) {
     const g = GRID[q] || 0, steps2 = bars3 * 16, seen2 = /* @__PURE__ */ new Set(), out2 = [];
     for (const x of raw) {
@@ -70246,7 +70260,7 @@ html.os-darwin.native-menu #menubar .mproj {
         },
         el(
           "summary",
-          {},
+          { onclick: reveal },
           "⚙ " + [
             RIFF2.bars ? bars2(RIFF2.bars) : "Auto length",
             RIFF2.quant === "off" ? "not quantized" : "quantize " + RIFF2.quant.replace("t", "T"),
@@ -70380,7 +70394,7 @@ html.os-darwin.native-menu #menubar .mproj {
           { class: "riffHist", open: histOpen, ontoggle: (e) => histOpen = e.target.open },
           el(
             "summary",
-            { class: "riffH" },
+            { class: "riffH", onclick: reveal },
             "History · " + riffTakes().length + (riffTakes().length === 1 ? " take" : " takes")
           ),
           takes.length ? el(
@@ -77610,6 +77624,18 @@ html.os-darwin.native-menu #menubar .mproj {
     );
     const sets = liveSettingsPage(playOpts);
     root.append(top, hero, el("div", { class: "lvMain" }, left, fx), sets);
+    const edges = () => {
+      const more2 = fx.scrollHeight - fx.clientHeight > 2;
+      fx.classList.toggle("moreUp", more2 && fx.scrollTop > 2);
+      fx.classList.toggle("moreDown", more2 && fx.scrollTop < fx.scrollHeight - fx.clientHeight - 2);
+    };
+    fx.addEventListener("scroll", edges, { passive: true });
+    fx.addEventListener("toggle", () => requestAnimationFrame(edges), true);
+    if (window.ResizeObserver) {
+      const ro = new window.ResizeObserver(edges);
+      [fx, ...fx.children].forEach((c) => ro.observe(c));
+    }
+    requestAnimationFrame(edges);
     const xy = $("#lvXY");
     const xyMove = (ev) => {
       const r = xy.getBoundingClientRect();

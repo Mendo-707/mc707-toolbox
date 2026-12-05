@@ -66,6 +66,12 @@ export const RIFF_QUANT = [
   ['8t', '1/8 triplets']
 ];
 const GRID = { off: 0, 16: 1, 8: 2, '16t': 2 / 3, '8t': 4 / 3 };
+/* opening ⚙ or History at the bottom of a scrolling column: bring what opened into view */
+const reveal = e => {
+  const d = e.currentTarget.parentElement;
+  if (!d.open) requestAnimationFrame(() => d.isConnected && d.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+};
+
 /**
  * A take's notes snapped to a grid (Quantize), from the notes as played: positions to the nearest step (one
  * landing on the loop's end goes round to its start), lengths to whole steps, one note per pitch and step.
@@ -1042,7 +1048,7 @@ export function riffPanel(ext = {}) {
       },
       el(
         'summary',
-        {},
+        { onclick: reveal },
         '⚙ ' +
           [
             RIFF.bars ? bars(RIFF.bars) : 'Auto length',
@@ -1199,7 +1205,7 @@ export function riffPanel(ext = {}) {
         { class: 'riffHist', open: histOpen, ontoggle: e => (histOpen = e.target.open) },
         el(
           'summary',
-          { class: 'riffH' },
+          { class: 'riffH', onclick: reveal },
           'History · ' + riffTakes().length + (riffTakes().length === 1 ? ' take' : ' takes')
         ),
         takes.length
