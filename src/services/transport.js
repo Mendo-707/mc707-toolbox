@@ -126,7 +126,8 @@ export function processTick(tick, time) {
     sendMidi([0xf8], time + td / 3);
     sendMidi([0xf8], time + (td * 2) / 3);
   }
-  if (S.metro && tick % 8 === 0) click(time, tick % 32 === 0);
+  /* the metronome, or the Looper's count-in (TR.countIn: the tick recording starts on) */
+  if ((S.metro || tick < TR.countIn) && tick % 8 === 0) click(time, tick % 32 === 0);
   const sw = swingWarp(tick, td);
   TR.subTd = sw.subTd;
   const nt = time + sw.off;
@@ -540,6 +541,7 @@ export function stopAll() {
     try {
       f();
     } catch (e) {}
+  TR.countIn = 0;
   if (!TR.playing) return;
   TICKER.stop();
   TR.playing = false;
@@ -574,6 +576,7 @@ export const REC = {
   chordPos: 0,
   lastT: 0,
   metroWas: false,
+  countIn: 0,
   warned: false,
   pat: null,
   ti: 0,

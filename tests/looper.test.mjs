@@ -7,13 +7,15 @@ import assert from 'node:assert/strict';
 import { openApp, closeBrowser, readFixture } from './helpers.mjs';
 
 after(closeBrowser);
+/* these tests time recordings from the next bar line (the quick start, not the count-in) */
+const QUICK = { 'mc707-live-loop-rec': JSON.stringify({ cv: 2, count: 'bar' }) };
 
 const SAVED = {
   'mc707-song-mode-v1': readFixture('song-v0.10.json'),
   'mc707-live': readFixture('live-settings-v0.10.json')
 };
-async function setUp() {
-  const { page, errors } = await openApp({ storage: SAVED });
+async function setUp(quick = true) {
+  const { page, errors } = await openApp({ storage: quick ? { ...QUICK, ...SAVED } : SAVED });
   await page.click('#menubar .mtab[data-mode=live]');
   await page.waitForTimeout(200);
   await page.evaluate(() => document.querySelector('#lvMidi').click());
@@ -211,5 +213,48 @@ test('Looper: ⟲ Capture makes what you just played a loop, without arming', as
   ]);
   assert.ok(r2.playing, 'it loops from the next bar');
   assert.equal(r2.st, 'play');
+  assert.deepEqual(errors, []);
+});
+
+test('Looper: a bar’s count-in by default (it clicks), two bars to choose, the quick start still there', async () => {
+  const { page, errors } = await setUp(false);
+  const r = await page.evaluate(() => {
+    const a = window.__app;
+    const t = +document.querySelector('.lpPad').dataset.t;
+    __to(40);
+    __tap(t);
+    const one = { st: __st(t), countIn: a.TR.countIn };
+    __to(95);
+    one.before = __st(t);
+    __to(97);
+    one.after = __st(t);
+    return { t, one };
+  });
+  /* tapped on beat 2 of bar 2: the next bar line is bar 3 (tick 64), then a bar's count-in: tick 96 */
+  assert.equal(r.one.st, 'wait');
+  assert.equal(r.one.countIn, 96, 'the count-in clicks up to the start');
+  assert.equal(r.one.before, 'wait');
+  assert.equal(r.one.after, 'rec');
+  /* two bars, from ⚙ (once the loop is closed: it can't change while recording) */
+  await page.evaluate(() => {
+    __tap(+document.querySelector('.lpPad').dataset.t);
+    __to(window.__app.TR.tick + 300);
+  });
+  const sel = page.locator('select', { has: page.locator('option[value=count2]') }).first();
+  await page.evaluate(() => document.querySelector('#lvF-loops .riffOpts')?.setAttribute('open', ''));
+  await sel.selectOption('count2');
+  const two = await page.evaluate(() => {
+    const a = window.__app;
+    /* another pad, on beat 1 of a bar: the next bar line two beats on, then two bars */
+    const t2 = +document.querySelectorAll('.lpPad')[1].dataset.t;
+    __to(Math.ceil(a.TR.tick / 32) * 32 + 32);
+    const at = a.TR.tick;
+    __tap(t2);
+    return { at, countIn: a.TR.countIn, st: __st(t2) };
+  });
+  assert.equal(two.st, 'wait');
+  assert.equal(two.countIn, two.at + 32 + 64);
+  const opts = JSON.parse(await page.evaluate('localStorage.getItem("mc707-live-loop-rec")'));
+  assert.equal(opts.count, 'count2', 'kept');
   assert.deepEqual(errors, []);
 });

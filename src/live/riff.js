@@ -97,9 +97,12 @@ export function riffQuantize(raw, q, bars) {
   return out.sort((a, b) => a.s - b.s || a.n - b.n);
 }
 export const RIFF_COUNT = [
-  ['bar', 'On the next bar'],
-  ['count', 'After a bar’s count-in']
+  ['bar', 'On the next bar (quick)'],
+  ['count', 'After a bar’s count-in'],
+  ['count2', 'After two bars’ count-in']
 ];
+/* the count-in's bars before recording starts (from a stopped jam, the bar the jam plays first is one) */
+const countBars = () => ({ count: 1, count2: 2 })[RIFF.count] || 0;
 /**
  * The recording and its settings: state off, wait (counting in to the start) or rec; track (-1: the track
  * you play), bars, quant, count, auto (play a take straight away), quiet (the track's own part stops while
@@ -110,7 +113,10 @@ export const RIFF = {
   track: -1,
   bars: 0,
   quant: '16',
-  count: 'bar',
+  /* a bar's count-in by default (the next bar line alone could be two beats away: too quick) */
+  count: 'count',
+  /* the count-in's beats click (the metronome's sound) */
+  click: true,
   auto: true,
   quiet: true,
   /* overdub: 'add' (layers on top) or 'replace' (what it passes over goes) */
@@ -137,14 +143,16 @@ export const RIFF = {
   /* the recording is LoopCompose's (live/loop-compose.js) */
   lc: false
 };
-const SAVED = ['track', 'bars', 'quant', 'count', 'auto', 'quiet', 'dubMode', 'pads'];
+const SAVED = ['track', 'bars', 'quant', 'count', 'click', 'auto', 'quiet', 'dubMode', 'pads'];
 try {
   const o = JSON.parse(localStorage.getItem(OPTS) || '{}');
   for (const k of SAVED) if (k in o) RIFF[k] = o[k];
+  /* (before 2.2.1 the default was the next bar line: those move to the count-in once) */
+  if (!o.cv && o.count === 'bar') RIFF.count = 'count';
 } catch (e) {}
 const saveOpts = () => {
   try {
-    localStorage.setItem(OPTS, JSON.stringify(Object.fromEntries(SAVED.map(k => [k, RIFF[k]]))));
+    localStorage.setItem(OPTS, JSON.stringify({ cv: 2, ...Object.fromEntries(SAVED.map(k => [k, RIFF[k]])) }));
   } catch (e) {}
 };
 
@@ -235,10 +243,14 @@ export function riffArm(track) {
     liveStart(LV.cur);
     if (!lvOn()) return;
   }
-  /* at least two beats to get ready, a whole bar more with the count-in */
-  const bar = fresh ? 32 : Math.ceil((TR.tick + 16) / 32) * 32,
-    start = RIFF.count === 'count' && !fresh ? bar + 32 : bar,
+  /* at least two beats to get ready, and the count-in's bars more (from a stopped jam, its first bar is
+     the first of them) */
+  const cb = countBars(),
+    bar = fresh ? 32 : Math.ceil((TR.tick + 16) / 32) * 32,
+    start = bar + (fresh ? Math.max(0, cb - 1) : cb) * 32,
     open = !RIFF.bars;
+  /* the count-in clicks up to the start */
+  TR.countIn = RIFF.click ? start : 0;
   Object.assign(RIFF, {
     state: 'wait',
     from: TR.tick,
@@ -279,6 +291,7 @@ export function riffCancel() {
   RIFF.notes = [];
   RIFF.held = {};
   RIFF.dub = null;
+  TR.countIn = 0;
   handBack(t);
   changed();
   took(null, TR.tick);
@@ -1310,6 +1323,7 @@ export function riffSettings() {
         'quiet',
         'The set’s own part on the track you record to stops while you record'
       ),
+      check('Click the count-in', 'click', 'The beats click (the metronome’s sound) until recording starts'),
       check('Play a take straight away', 'auto', 'Otherwise a take waits until you press ▶ Play')
     ),
     el(
@@ -1320,7 +1334,7 @@ export function riffSettings() {
     el(
       'p',
       { class: 'hint' },
-      'Recording always starts on a bar line at least two beats away (a whole bar more with the count-in); from a stopped jam it starts the jam and records after one bar. Takes are kept between sessions; a scene that keeps one (★) still has it next time.'
+      'Recording always starts on a bar line at least two beats away, plus the count-in’s bars; from a stopped jam it starts the jam, and its first bar counts in. Takes are kept between sessions; a scene that keeps one (★) still has it next time.'
     )
   );
 }

@@ -9,6 +9,8 @@ import assert from 'node:assert/strict';
 import { openApp, closeBrowser, readFixture } from './helpers.mjs';
 
 after(closeBrowser);
+/* these tests time recordings from the next bar line (the quick start, not the count-in) */
+const QUICK = { 'mc707-live-loop-rec': JSON.stringify({ cv: 2, count: 'bar' }) };
 
 const SAVED = {
   'mc707-song-mode-v1': readFixture('song-v0.10.json'),
@@ -16,7 +18,7 @@ const SAVED = {
 };
 
 test('LoopCompose: a bass loop, the set written on its chords, then a new loop and a fresh set', async () => {
-  const { page, errors } = await openApp({ storage: SAVED });
+  const { page, errors } = await openApp({ storage: { ...QUICK, ...SAVED } });
   await page.click('#menubar .mtab[data-mode=live]');
   await page.waitForTimeout(200);
   await page.evaluate(() => document.querySelector('#lvMidi').click());
@@ -151,7 +153,7 @@ test('LoopCompose: a bass loop, the set written on its chords, then a new loop a
 });
 
 test('LoopCompose: a set composed around a take you already have, coming in on the next bar; ✕ ends it', async () => {
-  const { page, errors } = await openApp({ storage: SAVED });
+  const { page, errors } = await openApp({ storage: { ...QUICK, ...SAVED } });
   await page.click('#menubar .mtab[data-mode=live]');
   await page.waitForTimeout(200);
   await page.evaluate(() => document.querySelector('#lvMidi').click());

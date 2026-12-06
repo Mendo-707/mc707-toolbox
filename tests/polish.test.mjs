@@ -6,9 +6,11 @@ import assert from 'node:assert/strict';
 import { openApp, closeBrowser, readFixture } from './helpers.mjs';
 
 after(closeBrowser);
+/* these tests time recordings from the next bar line (the quick start, not the count-in) */
+const QUICK = { 'mc707-live-loop-rec': JSON.stringify({ cv: 2, count: 'bar' }) };
 
 test('The top bar shows the connection in every mode; click connects', async () => {
-  const { page, errors } = await openApp();
+  const { page, errors } = await openApp({ storage: QUICK });
   const pill = page.locator('#mConn');
   /* (Synth Mode connects by itself, so it is not in this round) */
   for (const m of ['song', 'scene', 'live']) {
@@ -47,7 +49,7 @@ test('Song Mode: Compose opens the Song wizard; with no pattern selected the edi
 });
 
 test('Scene Mode with nothing in it does not say All written', async () => {
-  const { page, errors } = await openApp();
+  const { page, errors } = await openApp({ storage: QUICK });
   await page.click('#menubar .mtab[data-mode=scene]');
   const top = await page.locator('.scnTop').textContent();
   assert.match(top, /Nothing to write yet/);
@@ -70,7 +72,7 @@ test('Template builder: Escape closes it at once; the first time it takes the so
 });
 
 test('Live Mode: the Looper, with LoopCompose in it, opens the right column', async () => {
-  const { page, errors } = await openApp();
+  const { page, errors } = await openApp({ storage: QUICK });
   await page.click('#menubar .mtab[data-mode=live]');
   const top = await page.evaluate(() => {
     const d = document.querySelector('.lvRight').children[0];

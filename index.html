@@ -26065,7 +26065,7 @@ html.os-darwin.native-menu #menubar .mproj {
       sendMidi([248], time + td / 3);
       sendMidi([248], time + td * 2 / 3);
     }
-    if (S.metro && tick2 % 8 === 0) click(time, tick2 % 32 === 0);
+    if ((S.metro || tick2 < TR.countIn) && tick2 % 8 === 0) click(time, tick2 % 32 === 0);
     const sw = swingWarp(tick2, td);
     TR.subTd = sw.subTd;
     const nt = time + sw.off;
@@ -26424,6 +26424,7 @@ html.os-darwin.native-menu #menubar .mproj {
         f();
       } catch (e) {
       }
+    TR.countIn = 0;
     if (!TR.playing) return;
     TICKER.stop();
     TR.playing = false;
@@ -26455,6 +26456,7 @@ html.os-darwin.native-menu #menubar .mproj {
     chordPos: 0,
     lastT: 0,
     metroWas: false,
+    countIn: 0,
     warned: false,
     pat: null,
     ti: 0,
@@ -37191,8 +37193,9 @@ html.os-darwin.native-menu #menubar .mproj {
     modelFor: "",
     bankOk: /* @__PURE__ */ new Set(),
     onIdle: null,
-    pace: 0
-    /* ms between queued writes when set (the clip notes write slower), else PACE */
+    pace: 0,
+    at: /* @__PURE__ */ new Map()
+    /* when each address was last written (a dragged parameter goes at most every SAME ms) */
   };
   var setState = (s) => {
     ZX.state = s;
@@ -37244,6 +37247,7 @@ html.os-darwin.native-menu #menubar .mproj {
     }
   }
   var PACE = 6;
+  var SAME = 40;
   function zxWrite(l, data) {
     const b = bankBTrack(l);
     if (b >= 0 && !ZX.bankOk.has(b)) return;
@@ -37253,10 +37257,25 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   function pump() {
     ZX.timer = 0;
-    const it = ZX.q.entries().next();
-    if (it.done) return;
-    const [l, data] = it.value;
+    if (!ZX.q.size) return;
+    const now2 = performance.now();
+    let pick8 = null, wait3 = Infinity;
+    for (const [l2, data2] of ZX.q) {
+      const w = (ZX.at.get(l2) ?? -1e9) + SAME - now2;
+      if (w <= 0) {
+        pick8 = [l2, data2];
+        break;
+      }
+      wait3 = Math.min(wait3, w);
+    }
+    if (!pick8) {
+      ZX.timer = setTimeout(pump, Math.ceil(wait3));
+      return;
+    }
+    const [l, data] = pick8;
     ZX.q.delete(l);
+    ZX.at.set(l, now2);
+    if (ZX.at.size > 5e3) ZX.at.clear();
     try {
       rawSend(dt1(l, data));
     } catch (e) {
@@ -56706,11 +56725,11 @@ html.os-darwin.native-menu #menubar .mproj {
     fader2.style.setProperty("--hi", s.lvl / 127 * 100 + "%");
     const meter = el("i", { class: "mxMeterFill" });
     const light = el("i", { class: "mxLight", title: "Lights with the notes going out" });
-    const tg = (lab, cls, on3, fn, title, pend) => el(
+    const tg = (lab, cls, on3, fn, title, pend2) => el(
       "button",
       {
         type: "button",
-        class: "mxTg " + cls + (on3 ? " on" : "") + (pend ? " pend" : ""),
+        class: "mxTg " + cls + (on3 ? " on" : "") + (pend2 ? " pend" : ""),
         "aria-pressed": String(on3),
         title,
         onclick: fn
@@ -57027,16 +57046,23 @@ html.os-darwin.native-menu #menubar .mproj {
     const now2 = F.now.track[t];
     return [
       { choices: F.choices(), cur: now2 ? now2.id : null, busy: !!(now2 && now2.busy) },
-      async (id) => {
-        const run2 = F.trackFx(t, id);
-        redraw2();
-        const ok = await run2.catch(() => false);
-        redraw2();
-        if (ok === "slow") toast("The MC-707 is slow to take the effect: check it on the MC-707, or choose it again");
-        else if (!ok) toast(NOT);
+      /* stepping through the effects (arrow keys on the chooser) sends only where it stops: each new type
+         makes the MC-707 set its effect up again, a gap in the sound every time */
+      (id) => {
+        clearTimeout(fxWait[t]);
+        fxWait[t] = setTimeout(async () => {
+          const run2 = F.trackFx(t, id);
+          redraw2();
+          const ok = await run2.catch(() => false);
+          redraw2();
+          if (ok === "slow") toast("The MC-707 is slow to take the effect: check it on the MC-707, or choose it again");
+          else if (!ok) toast(NOT);
+        }, FX_WAIT);
       }
     ];
   }
+  var FX_WAIT = 180;
+  var fxWait = {};
   function knobAssignFor(t, n, redraw2) {
     const K2 = hooks.knobs;
     if (!K2) return null;
@@ -69948,15 +69974,20 @@ html.os-darwin.native-menu #menubar .mproj {
     return out2.sort((a, b) => a.s - b.s || a.n - b.n);
   }
   var RIFF_COUNT = [
-    ["bar", "On the next bar"],
-    ["count", "After a bar’s count-in"]
+    ["bar", "On the next bar (quick)"],
+    ["count", "After a bar’s count-in"],
+    ["count2", "After two bars’ count-in"]
   ];
+  var countBars = () => ({ count: 1, count2: 2 })[RIFF2.count] || 0;
   var RIFF2 = {
     state: "off",
     track: -1,
     bars: 0,
     quant: "16",
-    count: "bar",
+    /* a bar's count-in by default (the next bar line alone could be two beats away: too quick) */
+    count: "count",
+    /* the count-in's beats click (the metronome's sound) */
+    click: true,
     auto: true,
     quiet: true,
     /* overdub: 'add' (layers on top) or 'replace' (what it passes over goes) */
@@ -69983,15 +70014,16 @@ html.os-darwin.native-menu #menubar .mproj {
     /* the recording is LoopCompose's (live/loop-compose.js) */
     lc: false
   };
-  var SAVED = ["track", "bars", "quant", "count", "auto", "quiet", "dubMode", "pads"];
+  var SAVED = ["track", "bars", "quant", "count", "click", "auto", "quiet", "dubMode", "pads"];
   try {
     const o = JSON.parse(localStorage.getItem(OPTS) || "{}");
     for (const k2 of SAVED) if (k2 in o) RIFF2[k2] = o[k2];
+    if (!o.cv && o.count === "bar") RIFF2.count = "count";
   } catch (e) {
   }
   var saveOpts = () => {
     try {
-      localStorage.setItem(OPTS, JSON.stringify(Object.fromEntries(SAVED.map((k2) => [k2, RIFF2[k2]]))));
+      localStorage.setItem(OPTS, JSON.stringify({ cv: 2, ...Object.fromEntries(SAVED.map((k2) => [k2, RIFF2[k2]])) }));
     } catch (e) {
     }
   };
@@ -70053,7 +70085,8 @@ html.os-darwin.native-menu #menubar .mproj {
       liveStart(LV.cur);
       if (!lvOn()) return;
     }
-    const bar2 = fresh4 ? 32 : Math.ceil((TR.tick + 16) / 32) * 32, start = RIFF2.count === "count" && !fresh4 ? bar2 + 32 : bar2, open3 = !RIFF2.bars;
+    const cb = countBars(), bar2 = fresh4 ? 32 : Math.ceil((TR.tick + 16) / 32) * 32, start = bar2 + (fresh4 ? Math.max(0, cb - 1) : cb) * 32, open3 = !RIFF2.bars;
+    TR.countIn = RIFF2.click ? start : 0;
     Object.assign(RIFF2, {
       state: "wait",
       from: TR.tick,
@@ -70089,6 +70122,7 @@ html.os-darwin.native-menu #menubar .mproj {
     RIFF2.notes = [];
     RIFF2.held = {};
     RIFF2.dub = null;
+    TR.countIn = 0;
     handBack(t);
     changed();
     took(null, TR.tick);
@@ -70906,6 +70940,7 @@ html.os-darwin.native-menu #menubar .mproj {
           "quiet",
           "The set’s own part on the track you record to stops while you record"
         ),
+        check2("Click the count-in", "click", "The beats click (the metronome’s sound) until recording starts"),
         check2("Play a take straight away", "auto", "Otherwise a take waits until you press ▶ Play")
       ),
       el(
@@ -70916,7 +70951,7 @@ html.os-darwin.native-menu #menubar .mproj {
       el(
         "p",
         { class: "hint" },
-        "Recording always starts on a bar line at least two beats away (a whole bar more with the count-in); from a stopped jam it starts the jam and records after one bar. Takes are kept between sessions; a scene that keeps one (★) still has it next time."
+        "Recording always starts on a bar line at least two beats away, plus the count-in’s bars; from a stopped jam it starts the jam, and its first bar counts in. Takes are kept between sessions; a scene that keeps one (★) still has it next time."
       )
     );
   }
@@ -73053,12 +73088,32 @@ html.os-darwin.native-menu #menubar .mproj {
     const last3 = LV.ccLast[t + ":" + MIX_CC[key]];
     return last3 != null ? last3 : lvMixRest(t, MIX_CC[key]);
   }
+  var GAP3 = 25;
+  var pend = /* @__PURE__ */ new Map();
+  var saveT2 = 0;
   function lvMixSet(t, key, v, nt) {
     LV.mix[key][t] = v;
-    saveLive();
-    lvSendCC(t, MIX_CC[key], v, nt);
+    clearTimeout(saveT2);
+    saveT2 = setTimeout(saveLive, 400);
+    const k2 = t + ":" + key, p = pend.get(k2) || { at: -1e9, timer: 0 };
+    pend.set(k2, p);
+    p.v = v;
+    const wait3 = p.at + GAP3 - performance.now();
+    if (wait3 <= 0) {
+      clearTimeout(p.timer);
+      p.timer = 0;
+      p.at = performance.now();
+      lvSendCC(t, MIX_CC[key], v, nt);
+    } else if (!p.timer)
+      p.timer = setTimeout(() => {
+        p.timer = 0;
+        p.at = performance.now();
+        lvSendCC(t, MIX_CC[key], p.v);
+      }, wait3);
   }
+  var lvMixFlush = () => (clearTimeout(saveT2), saveLive());
   function lvMixReset(t, nt) {
+    for (const [k2, p] of pend) if (k2.startsWith(t + ":")) clearTimeout(p.timer), p.timer = 0;
     for (const [k2, d] of [["lvl", 100], ["pan", 64], ["rev", null], ["cho", 0], ...MIX_KNOBS.map((k3) => [k3, null])]) {
       LV.mix[k2][t] = d;
       lvSendCC(t, MIX_CC[k2], lvMixRest(t, MIX_CC[k2]), nt);
@@ -73148,7 +73203,7 @@ html.os-darwin.native-menu #menubar .mproj {
     if (LV.hist.length > 16) LV.hist.shift();
   }
   function lvBarSnap(tick2) {
-    const pend = LV.cues.find((c) => c.type === "brk" && c.tick < tick2 + 32), fl = LV.flash && tick2 >= LV.flash.start ? LV.flash : pend && pend.b ? pend.b : null, snap3 = [];
+    const pend2 = LV.cues.find((c) => c.type === "brk" && c.tick < tick2 + 32), fl = LV.flash && tick2 >= LV.flash.start ? LV.flash : pend2 && pend2.b ? pend2.b : null, snap3 = [];
     for (let t = 0; t < 8; t++) {
       let c = null;
       const rollT = fl && (fl.kind === "roll" || fl.kind === "drop") ? fl.kind === "roll" ? kitTrack() : lvBT() : -1;
@@ -73448,9 +73503,9 @@ html.os-darwin.native-menu #menubar .mproj {
     const sc2 = LV.scenes[LV.cur];
     if (!sc2 || LV.stopAt != null) return;
     const loop2 = sc2.bars * 32, total = lvAutoTotal(sc2);
-    const pend = LV.cues.some((c) => c.type === "scene" || c.type === "blend");
-    if (!pend && !LV.jam) lvAutoPlan();
-    if (!pend && rel >= total - 64 && LV.apCued !== LV.sceneStart) {
+    const pend2 = LV.cues.some((c) => c.type === "scene" || c.type === "blend");
+    if (!pend2 && !LV.jam) lvAutoPlan();
+    if (!pend2 && rel >= total - 64 && LV.apCued !== LV.sceneStart) {
       LV.apCued = LV.sceneStart;
       const plan2 = lvAutoPlan(), first = plan2 && plan2.list[0], idx = first ? first.idx : lvAutoPick(), fire = LV.sceneStart + Math.max(total, Math.ceil((rel + 64) / loop2) * loop2), nx = LV.scenes[idx];
       if (first ? first.fresh && lvAutoFresh(nx.kind, true) : lvAutoFresh(nx.kind)) {
@@ -73874,9 +73929,9 @@ html.os-darwin.native-menu #menubar .mproj {
       toast("Press Start Jam first, then hit Break");
       return;
     }
-    const pend = LV.cues.find((c) => c.type === "brk");
-    if (pend) {
-      LV.cues = LV.cues.filter((c) => c !== pend);
+    const pend2 = LV.cues.find((c) => c.type === "brk");
+    if (pend2) {
+      LV.cues = LV.cues.filter((c) => c !== pend2);
       LV.ver++;
       toast("Break cancelled");
       return;
@@ -74480,11 +74535,11 @@ html.os-darwin.native-menu #menubar .mproj {
       LV.jam = null;
       LV.cues = LV.cues.filter((c) => c.type !== "moves");
     }
-    const pend = LV.cues.find((c) => c.type === "scene");
+    const pend2 = LV.cues.find((c) => c.type === "scene");
     LV.cues = LV.cues.filter(
       (c) => c.type !== "scene" && c.type !== "gap" && c.type !== "thin" && !(c.type === "fill" && c.auto)
     );
-    if (pend && pend.idx === idx) {
+    if (pend2 && pend2.idx === idx) {
       LV.ver++;
       toast("Cue cancelled");
       return;
@@ -77121,7 +77176,7 @@ html.os-darwin.native-menu #menubar .mproj {
     soloT = t;
   }
   function stripFor2(t) {
-    const tr = S.tracks[t], eff = lvEffMute(t), pend = lvOn() && eff !== !!LV.mute[t] ? eff ? "mute" : "unmute" : "";
+    const tr = S.tracks[t], eff = lvEffMute(t), pend2 = lvOn() && eff !== !!LV.mute[t] ? eff ? "mute" : "unmute" : "";
     const dim = lvUserOwns(t) ? "You’re playing it" : lvEmute(t) ? "Out (energy)" : "";
     const [fx, onFx] = trackFxFor(t, refresh3);
     return mixStrip(
@@ -77137,7 +77192,7 @@ html.os-darwin.native-menu #menubar .mproj {
         cho: lvMixNow(t, "cho"),
         mute: eff,
         solo: soloT === t,
-        pending: pend,
+        pending: pend2,
         dim,
         knobs: MIX_KNOBS.map((key, n) => ({
           key,
@@ -93686,6 +93741,7 @@ html.os-darwin.native-menu #menubar .mproj {
     addEventListener("pagehide", () => {
       try {
         flushSave();
+        lvMixFlush();
         stopAll();
         panic(true);
       } catch (e) {

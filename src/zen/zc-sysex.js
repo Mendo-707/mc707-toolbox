@@ -104,7 +104,8 @@ export const ZX = {
   modelFor: '' /* the device setting and port it was learnt for */,
   bankOk: new Set() /* MC-107 tracks 5-8 that answered a read at the MC-707's address */,
   onIdle: null /* called each time the write queue empties */,
-  pace: 0 /* ms between queued writes when set (the clip notes write slower), else PACE */
+  pace: 0 /* ms between queued writes when set (the clip notes write slower), else PACE */,
+  at: new Map() /* when each address was last written (a dragged parameter goes at most every SAME ms) */
 };
 const setState = s => {
   ZX.state = s;
@@ -165,8 +166,11 @@ function rawSend(bytes) {
 }
 
 /* Writes go through a queue: one message every 6 ms, and a parameter dragged quickly sends only its
-   latest value. */
-const PACE = 6;
+   latest value, at most every SAME ms (25 a second). A knob turned fast in a mixer or the editor used to
+   send a write on every move: dozens a second at one effect setting, which the MC-707 answers with
+   crackles and dropouts while it plays. The last value always goes out. */
+const PACE = 6,
+  SAME = 40;
 /** Write bytes at a linear address (queued). */
 export function zxWrite(l, data) {
   const b = bankBTrack(l);
@@ -177,10 +181,27 @@ export function zxWrite(l, data) {
 }
 function pump() {
   ZX.timer = 0;
-  const it = ZX.q.entries().next();
-  if (it.done) return;
-  const [l, data] = it.value;
+  if (!ZX.q.size) return;
+  /* the first write whose address hasn't just been written; else wait for the soonest */
+  const now = performance.now();
+  let pick = null,
+    wait = Infinity;
+  for (const [l, data] of ZX.q) {
+    const w = (ZX.at.get(l) ?? -1e9) + SAME - now;
+    if (w <= 0) {
+      pick = [l, data];
+      break;
+    }
+    wait = Math.min(wait, w);
+  }
+  if (!pick) {
+    ZX.timer = setTimeout(pump, Math.ceil(wait));
+    return;
+  }
+  const [l, data] = pick;
   ZX.q.delete(l);
+  ZX.at.set(l, now);
+  if (ZX.at.size > 5000) ZX.at.clear();
   /* a send that throws (the port closing mid-write) must not stop the queue: zxFlush would wait forever */
   try {
     rawSend(dt1(l, data));

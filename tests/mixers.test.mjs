@@ -92,7 +92,11 @@ test('Live mixer: its own mix, sent at Start, mutes on the beat', async () => {
   /* Live's level for track 2 is its own: the song's stays as it was */
   const s2 = win.locator('.mxStrip').nth(1);
   await setRange(s2.locator('.mxFader'), 64);
-  assert.equal(await page.evaluate('JSON.parse(localStorage.getItem("mc707-live")).mix.lvl[1]'), 64, 'saved with Live');
+  /* saved with Live once the fader rests */
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('mc707-live') || '{}').mix?.lvl?.[1] === 64, null, {
+    timeout: 3000,
+    polling: 100
+  });
   assert.equal(await page.evaluate('(window.__app.S.tracks[1].cc || {})[7]'), undefined, 'the song’s mix untouched');
   /* Start sends Live's mix */
   await page.evaluate('window.__out.length = 0');

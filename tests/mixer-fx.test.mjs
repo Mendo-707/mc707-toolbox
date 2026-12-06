@@ -22,6 +22,8 @@ test('Mixer effects: a track’s effect in all its sounds, and the master FX', a
   await sel.focus();
   const label = await sel.locator('option', { hasText: 'Delay: dotted 1/8 ping-pong' }).getAttribute('value');
   await sel.selectOption(label);
+  /* (the chooser sends once it rests a moment: stepping through types sends only the last) */
+  await win.waitForTimeout(400);
   await win.waitForFunction(() => !document.querySelector('.mxFx.busy'), null, { timeout: 20000 });
   const slots = await page.evaluate(() => [0, 7, 16].map(k => window.__app.zen.slotAddr('tone', 3, k) + 0x80));
   for (const at of slots) {

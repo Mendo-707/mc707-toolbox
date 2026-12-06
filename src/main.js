@@ -197,6 +197,7 @@ import { ZS, libraryJSON } from './zen/zc-sounds.js';
 import { FW_REC, fwFields, fwKitBytes, fwKits, fwRecord, fwTone, fwTones } from './zen/zc-factory.js';
 import { newSound } from './zen/zc-tone.js';
 import { hooks } from './core/hooks.js';
+import { lvMixFlush } from './live/mix.js';
 import { showMenu } from './ui/menu.js';
 import { liveTemplateSection, liveTplBytes, ltAssign } from './ui/live-template.js';
 import { finishLibrary, lvPool } from './library/pools.js';
@@ -294,6 +295,7 @@ PROJ.t = projTitle;
   addEventListener('pagehide', () => {
     try {
       flushSave();
+      lvMixFlush();
       stopAll();
       panic(true);
     } catch (e) {}

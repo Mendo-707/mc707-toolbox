@@ -17,16 +17,23 @@ export function trackFxFor(t, redraw) {
   const now = F.now.track[t];
   return [
     { choices: F.choices(), cur: now ? now.id : null, busy: !!(now && now.busy) },
-    async id => {
-      const run = F.trackFx(t, id);
-      redraw();
-      const ok = await run.catch(() => false);
-      redraw();
-      if (ok === 'slow') toast('The MC-707 is slow to take the effect: check it on the MC-707, or choose it again');
-      else if (!ok) toast(NOT);
+    /* stepping through the effects (arrow keys on the chooser) sends only where it stops: each new type
+       makes the MC-707 set its effect up again, a gap in the sound every time */
+    id => {
+      clearTimeout(fxWait[t]);
+      fxWait[t] = setTimeout(async () => {
+        const run = F.trackFx(t, id);
+        redraw();
+        const ok = await run.catch(() => false);
+        redraw();
+        if (ok === 'slow') toast('The MC-707 is slow to take the effect: check it on the MC-707, or choose it again');
+        else if (!ok) toast(NOT);
+      }, FX_WAIT);
     }
   ];
 }
+const FX_WAIT = 180,
+  fxWait = {};
 
 /**
  * What knob n (0-3) of track t controls, for mixStrip's knobs: {choices, cur, on}, or null without the

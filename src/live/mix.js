@@ -26,13 +26,39 @@ export function lvMixNow(t, key) {
   return last != null ? last : lvMixRest(t, MIX_CC[key]);
 }
 /** Set a control: it becomes the track's rest and goes to the MC-707 at once. */
+/* A knob or fader dragged fast moves many times a second: its CC goes at most every GAP ms (the last value
+   always, GAP after the one before), and the Live state is saved once the drag rests, not on every move
+   (writing it each time stalled the page enough to make the notes stumble). */
+const GAP = 25,
+  pend = new Map();
+let saveT = 0;
 export function lvMixSet(t, key, v, nt) {
   LV.mix[key][t] = v;
-  saveLive();
-  lvSendCC(t, MIX_CC[key], v, nt);
+  clearTimeout(saveT);
+  saveT = setTimeout(saveLive, 400);
+  const k = t + ':' + key,
+    p = pend.get(k) || { at: -1e9, timer: 0 };
+  pend.set(k, p);
+  p.v = v;
+  const wait = p.at + GAP - performance.now();
+  if (wait <= 0) {
+    clearTimeout(p.timer);
+    p.timer = 0;
+    p.at = performance.now();
+    lvSendCC(t, MIX_CC[key], v, nt);
+  } else if (!p.timer)
+    p.timer = setTimeout(() => {
+      p.timer = 0;
+      p.at = performance.now();
+      lvSendCC(t, MIX_CC[key], p.v);
+    }, wait);
 }
+/** Save a mix change that is still waiting (leaving the page). */
+export const lvMixFlush = () => (clearTimeout(saveT), saveLive());
 /** Put a track's mix back to the defaults. */
 export function lvMixReset(t, nt) {
+  /* a drag's last value still waiting would undo the reset */
+  for (const [k, p] of pend) if (k.startsWith(t + ':')) (clearTimeout(p.timer), (p.timer = 0));
   for (const [k, d] of [['lvl', 100], ['pan', 64], ['rev', null], ['cho', 0], ...MIX_KNOBS.map(k => [k, null])]) {
     LV.mix[k][t] = d;
     lvSendCC(t, MIX_CC[k], lvMixRest(t, MIX_CC[k]), nt);

@@ -9,6 +9,8 @@ import assert from 'node:assert/strict';
 import { openApp, closeBrowser, readFixture } from './helpers.mjs';
 
 after(closeBrowser);
+/* these tests time recordings from the next bar line (the quick start, not the count-in) */
+const QUICK = { 'mc707-live-loop-rec': JSON.stringify({ cv: 2, count: 'bar' }) };
 
 const SAVED = {
   'mc707-song-mode-v1': readFixture('song-v0.10.json'),
@@ -17,7 +19,7 @@ const SAVED = {
 /* Live Mode with a keyboard (FLkey from the saved settings); the clock run by hand, what you hear being what
    the scheduler has reached; started unless `stopped` */
 async function setUp(storage, stopped) {
-  const { page, errors } = await openApp({ storage });
+  const { page, errors } = await openApp({ storage: { ...QUICK, ...storage } });
   await page.click('#menubar .mtab[data-mode=live]');
   await page.waitForTimeout(200);
   await page.evaluate(() => document.querySelector('#lvMidi').click());
@@ -241,7 +243,7 @@ test('Loop rec: count-in, Quantize 1/8, play straight away, keep the track playi
 });
 
 test('Loop rec on the MC-707’s keys: the track played first, and playing another track says so', async () => {
-  const { page, errors } = await openApp();
+  const { page, errors } = await openApp({ storage: QUICK });
   const r = await page.evaluate(async () => {
     const a = window.__app,
       LV = a.LV;
