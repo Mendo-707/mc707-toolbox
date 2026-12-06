@@ -100,13 +100,15 @@ export async function openApp(o = {}) {
       .catch(() => {});
   const ctx = await b.newContext({
     viewport: o.viewport || { width: 1400, height: 950 },
-    deviceScaleFactor: o.scale || 1
+    deviceScaleFactor: o.scale || 1,
+    ...(o.colorScheme ? { colorScheme: o.colorScheme } : {})
   });
   const page = await ctx.newPage();
   OPEN.push(ctx);
   const errors = [];
   page.on('pageerror', e => errors.push(String((e && e.message) || e)));
   await page.addInitScript(MIDI_MOCK + SEEDED_RANDOM);
+  if (o.init) await page.addInitScript(o.init);
   /* connecting by itself is off, so each test connects when it means to (autoconnect.test.mjs turns it on) */
   const storage = {
     'mc707-awake': '0',

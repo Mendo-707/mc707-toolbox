@@ -4,6 +4,21 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>MC707 / 101 Toolbox</title>
+    <script>
+      /* the theme before anything is drawn (as core/theme.js applies it): dark unless you chose light or
+         the computer's, so the start box and screen never show light for a moment and then turn dark */
+      (function () {
+        var t = 'dark';
+        try {
+          t = localStorage.getItem('mc707-theme') || 'dark';
+        } catch (e) {}
+        if (t !== 'system') {
+          if (t !== 'light') t = 'dark';
+          document.documentElement.dataset.theme = t;
+          document.documentElement.style.colorScheme = t;
+        }
+      })();
+    </script>
     <link
       rel="icon"
       type="image/png"
@@ -55,11 +70,9 @@
       </div>
     </div>
     <script>
-      /* the box in the theme you chose, with the app's icon, its meter filling over as long as the last start took */
+      /* the box with the app's icon, its meter filling over as long as the last start took */
       (function () {
         try {
-          var t = localStorage.getItem('mc707-theme');
-          if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
           var ms = +localStorage.getItem('mc707-boot-ms');
           if (ms > 300 && ms < 30000) document.documentElement.style.setProperty('--bootT', ms + 'ms');
         } catch (e) {}
