@@ -4,6 +4,7 @@ Every release of MC707 / 101 Toolbox (called MC-707 Toolbox before 1.7), newest 
 
 ## New in 2.2
 
+- **2.2.1: Knobs turned fast no longer break the sound**: writes to the MC-707 are paced (an effect setting at most 25 times a second, a Live mixer knob's CC 40 times a second, the last value always sent), the Live mixer saves once a knob rests, and the Effect chooser sends where it stops. The Looper counts in a full bar by default (or two, or the quick next-bar start), with a click. The start screen no longer flashes light before turning dark.
 - **2.2.0: The Looper**: Live Mode's Loop rec reworked like a hardware looper (a pad per track, tap to record, close, overdub and play; undo and redo whole layers; Capture what you just played; Auto length, replace overdubs). Drum rolls and flams like the MC-707's sub steps (x2, x3, x4, Flam) in the pattern editor and the Pattern Builder, written to the MC-707 as sub steps. Deeper right-click edits: timing nudges, velocity ramps, legato and staccato, row rolls and ghost notes, move or copy a row, swing in the notes, bar copies on Edit bars, a note menu in the Pattern Builder roll, Kit Builder pad menus. Open in Pattern Builder from the pattern editor (and back to the clip), a clearer Play pattern button, a tidier Fill Tones window, nested right-click submenus no longer clipped, and Live's right column fades where there's more to scroll.
 
 ## New in 2.1
