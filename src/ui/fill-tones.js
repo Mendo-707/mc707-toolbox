@@ -481,7 +481,8 @@ export async function fillTonesOpen() {
         if (r && r.snd.kind !== 'kit') jobs.push({ t, k, r });
       });
     let done = 0,
-      extra = 0;
+      extra = 0,
+      cancelled = false;
     const ran = await writeSession('Filling tones', async ui => {
       const tracks = new Set();
       /* Every track written plays its clips' own sounds (Sound Source CLIP), so each clip can have a
@@ -502,6 +503,8 @@ export async function fillTonesOpen() {
           extra++;
         }
       }
+      /* cancelled while it looked: nothing written at all */
+      if (ui.cancelled) return;
       /* the tracks play their clips' own sounds: set first, so each clip, selected again once its sound
          is in, plays the new one */
       for (const t of new Set(jobs.map(j => j.t))) zxWrite(trackSetAddr(t) + 4, [1]);
@@ -525,15 +528,17 @@ export async function fillTonesOpen() {
         tracks.add(j.t);
         done++;
       }
+      cancelled = ui.cancelled && done < jobs.length;
       await zxFlush();
       /* each track ends on its first clip */
       for (const t of tracks) await reselect(t, 0);
     });
     if (ran === null) return;
     scheduleSave();
+    if (!done) return void toast('Cancelled: nothing sent');
     close();
     toast(
-      'Sent ' +
+      (cancelled ? 'Cancelled after ' : 'Sent ') +
         done +
         ' sound' +
         (done === 1 ? '' : 's') +
@@ -546,6 +551,9 @@ export async function fillTonesOpen() {
   draw();
   ov.addEventListener('keydown', e => e.key === 'Escape' && close());
   document.body.append(ov);
+  /* (focus in the dialog, so Escape closes it straight away) */
+  ov.tabIndex = -1;
+  ov.focus({ preventScroll: true });
 }
 
 /* ---- the pools: per genre and job, the sounds suggestions come from ---- */
@@ -680,4 +688,7 @@ function poolsOpen(gid, after) {
   draw();
   ov.addEventListener('keydown', e => e.key === 'Escape' && (e.stopPropagation(), close()));
   document.body.append(ov);
+  /* (focus in the dialog, so Escape closes it straight away) */
+  ov.tabIndex = -1;
+  ov.focus({ preventScroll: true });
 }

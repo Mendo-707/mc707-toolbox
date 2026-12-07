@@ -225,6 +225,8 @@ export async function audioRecord() {
     AUDREC.on = false;
     AUDREC.busy = false;
     capDetach();
+    /* (the inputs are let go: level meters showing before have nothing to show) */
+    AUDREC.metering = false;
     AUDREC.sinks = [];
     if (TR.playing) stopPlay();
     if (saved) {

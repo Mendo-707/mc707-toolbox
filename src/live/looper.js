@@ -16,7 +16,7 @@
 // Owns: LOOPER (the chosen pad). Reads: RIFF, LV, S, TR.
 import { el, toast } from '../core/dom.js';
 import { S } from '../core/state.js';
-import { TRACK_COLORS } from '../core/device.js';
+import { TRACK_COLORS, devNum, devOn } from '../core/device.js';
 import { FACMAP } from '../library/index.js';
 import { TR } from '../services/transport.js';
 import { showMenu } from '../ui/menu.js';
@@ -51,9 +51,10 @@ import {
 export const LOOPER = { sel: -1 };
 
 /** The melody tracks there are loop pads for. */
-export const loopTracks = () => S.tracks.map((x, t) => t).filter(t => S.tracks[t].type === 'tone');
+/* (an MC-101 has 4 tracks: only those) */
+export const loopTracks = () => S.tracks.map((x, t) => t).filter(t => S.tracks[t].type === 'tone' && devOn(t));
 const take = t => (RIFF.pads[t] ? FACMAP.get(RIFF.pads[t]) : null);
-const name = t => (S.tracks[t] ? S.tracks[t].name : 'Track ' + (t + 1));
+const name = t => (S.tracks[t] ? S.tracks[t].name : 'Track ' + devNum(t));
 
 /**
  * What a pad is doing: 'empty' | 'wait' (counting in) | 'rec' | 'dub' | 'play' | 'cued' (starting or
@@ -101,6 +102,8 @@ export function loopTap(t = loopTarget()) {
 }
 /** ■: the loop stops (the set's own part plays again), or the recording on the pad is cancelled. */
 export function loopStop(t = loopTarget()) {
+  /* (no melody track: nothing to do) */
+  if (t == null || t < 0) return;
   LOOPER.sel = t;
   const st = padState(t);
   if (st === 'wait' || st === 'rec') return riffCancel();
@@ -110,6 +113,8 @@ export function loopStop(t = loopTarget()) {
 }
 /** Clear: the pad is empty (its take stays in History, and ↷ brings it back). */
 export function loopClear(t = loopTarget()) {
+  /* (no melody track: nothing to do) */
+  if (t == null || t < 0) return;
   const f = take(t);
   if (!f) return;
   if (RIFF.state !== 'off' && RIFF.t === t) riffCancel();
@@ -122,6 +127,8 @@ export function loopClear(t = loopTarget()) {
 }
 /** ↶: the last layer off; with none left, the pad cleared. */
 export function loopUndo(t = loopTarget()) {
+  /* (no melody track: nothing to do) */
+  if (t == null || t < 0) return;
   LOOPER.sel = t;
   if (RIFF.state !== 'off' && RIFF.t === t) {
     /* an overdub going: it stops, and what it added comes off */
@@ -141,6 +148,8 @@ export function loopUndo(t = loopTarget()) {
 }
 /** ↷: the last layer undone back on, or a cleared loop back on its pad. */
 export function loopRedo(t = loopTarget()) {
+  /* (no melody track: nothing to do) */
+  if (t == null || t < 0) return;
   LOOPER.sel = t;
   const f = take(t);
   if (f && riffRedoLayer(f.id)) return void toast('Layer back on ' + f.name);
@@ -218,7 +227,7 @@ export function loopPads() {
   };
   changedHere = () => box.isConnected && draw();
   draw();
-  riffOnChange(() => box.isConnected && draw());
+  riffOnChange(draw, box);
   /* the playheads and the count-in move between redraws */
   let n = 0;
   const move = () => {
@@ -259,7 +268,7 @@ function pad(t, chosen) {
       title: TAP_TIP[st] + (chosen ? ' (key L)' : ''),
       onclick: () => loopTap(t)
     },
-    st === 'wait' && beats <= 4 ? String(beats) : sym
+    st === 'wait' ? String(beats) : sym
   );
   /* an empty pad says what it would do only when it is the one the keys work on */
   const info =

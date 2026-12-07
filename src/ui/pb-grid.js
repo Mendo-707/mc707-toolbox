@@ -193,8 +193,11 @@ export function drumGrid(opts) {
       here = stepNotes({ notes }, lane, st),
       now = rollOf(here);
     const ed = f => () => {
-      const P = { notes };
+      const P = { notes },
+        was = JSON.stringify(notes);
       f(P);
+      /* (a flam with no room before it changes nothing: no edit to remember) */
+      if (JSON.stringify(P.notes) === was) return;
       notes = P.notes;
       draw();
       opts.onEdit(sorted(notes));

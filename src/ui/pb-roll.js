@@ -14,6 +14,8 @@ import { chordName, inMode, snapKey, symShow } from '../library/pb-theory.js';
 import { css, fit, font, grid, rr, velPaint } from './pb-canvas.js';
 import { popover } from './pb-controls.js';
 import { legato, staccato } from '../song/editor-ops.js';
+/* a pitch's name (C4…); a row below MIDI note 0 has none */
+const noteName = p => (p < 0 || p > 127 ? '' : NOTE_NAMES[p % 12] + (Math.floor(p / 12) - 1));
 
 const KW = 46,
   TOP = 24,
@@ -43,6 +45,12 @@ export function toneRoll(opts) {
     len = () => opts.bars * 16;
   const edit = () => opts.onEdit(notes.map(n => ({ ...n })).sort((a, b) => a.s - b.s || a.n - b.n));
 
+  /* notes copied d steps later, cut to the pattern's end */
+  const dup = (ns, d) =>
+    ns
+      .map(n => ({ ...n, s: n.s + d, lk: false }))
+      .filter(n => n.s < len())
+      .map(n => ({ ...n, l: Math.max(0.25, Math.min(n.l, len() - n.s)) }));
   function draw(ns, c) {
     if (ns) ((notes = ns.map(n => ({ ...n }))), sel.clear());
     if (c) ctx = c;
@@ -79,7 +87,7 @@ export function toneRoll(opts) {
         g.fillStyle = mute;
         g.font = font(cv, 10);
         g.textBaseline = 'middle';
-        g.fillText(NOTE_NAMES[p % 12] + (Math.floor(p / 12) - 1), 4, y + rh / 2);
+        g.fillText(noteName(p), 4, y + rh / 2);
       }
     }
     if (!small) chords(g, w, cw, steps, ink);
@@ -181,7 +189,7 @@ export function toneRoll(opts) {
       const locked = list.every(n => n.lk);
       popover(
         a,
-        n1 ? list.length + ' notes' : NOTE_NAMES[hit.n % 12] + (Math.floor(hit.n / 12) - 1),
+        n1 ? list.length + ' notes' : noteName(hit.n),
         [
           ['Note'],
           [
@@ -190,7 +198,7 @@ export function toneRoll(opts) {
             act(l => {
               const lo = Math.min(...l.map(n => n.s)),
                 hi = Math.max(...l.map(n => n.s + n.l)),
-                copy = l.map(n => ({ ...n, s: n.s + (hi - lo), lk: false })).filter(n => n.s < len());
+                copy = dup(l, hi - lo);
               notes = notes.concat(copy);
               sel.clear();
               copy.forEach(n => sel.add(n));
@@ -248,7 +256,7 @@ export function toneRoll(opts) {
       /* a new note: drag for its length */
       const s = Math.floor((x - kw) / v.cw),
         p = v.hi - Math.floor((y - top) / v.rh),
-        nn = { s, l: 2, n: e.altKey ? p : snapKey(p, ctx.root, ctx.mode), v: 100 };
+        nn = { s, l: Math.max(1, Math.min(2, len() - s)), n: e.altKey ? p : snapKey(p, ctx.root, ctx.mode), v: 100 };
       notes = notes.concat(nn);
       sel.clear();
       sel.add(nn);
@@ -338,7 +346,7 @@ export function toneRoll(opts) {
     else if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'd' && list.length) {
       const a = Math.min(...list.map(n => n.s)),
         b = Math.max(...list.map(n => n.s + n.l)),
-        copy = list.map(n => ({ ...n, s: n.s + (b - a), lk: false })).filter(n => n.s < len());
+        copy = dup(list, b - a);
       sel.clear();
       notes = notes.concat(copy);
       copy.forEach(n => sel.add(n));

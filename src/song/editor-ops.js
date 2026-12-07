@@ -5,7 +5,7 @@
 //
 // Each takes the pattern and changes it in place (the callers wrap them in edOp, one undo step).
 // Reads: nothing (the pattern it is given).
-import { setRoll, stepHits } from './step-rolls.js';
+import { setRoll, stepHits, stepOfNote } from './step-rolls.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const r3 = v => Math.round(v * 1000) / 1000;
@@ -113,6 +113,30 @@ export function humanizeTime(p, amt = 0.04, rnd = Math.random) {
     n.s = r3(clamp(n.s + (rnd() * 2 - 1) * amt, 0, end - 0.05));
   });
 }
+/** The whole pattern on the 1/16 grid (drum rolls and flams stay as they are). */
+export function quantizeAll(p) {
+  const keep = rollNotes(p);
+  p.notes.forEach(n => {
+    if (keep.has(n)) return;
+    n.s = clamp(Math.round(n.s), 0, p.bars * 16 - 1);
+    n.l = Math.max(1, Math.round(n.l));
+  });
+}
+/** Back to front. A drum hit moves as a whole, so a roll stays a roll and a flam's grace stays before its hit. */
+export function reverseNotes(p) {
+  const N = p.bars * 16;
+  if (p.type !== 'drum') {
+    p.notes.forEach(n => (n.s = Math.max(0, N - n.s - n.l)));
+    return;
+  }
+  const hits = stepHits(p);
+  p.notes = [];
+  for (const h of hits) {
+    const st = N - 1 - h.st;
+    if (st < 0 || st >= N) continue;
+    if (!setRoll(p, h.id, st, h.roll || 1, h.v)) setRoll(p, h.id, st, 1, h.v);
+  }
+}
 /** Every hit or roll in the pattern back to a single hit. */
 export function unrollAll(p) {
   for (const h of stepHits(p)) if (h.roll !== 1) setRoll(p, h.id, h.st, 1);
@@ -120,30 +144,70 @@ export function unrollAll(p) {
 
 /* ---------- a bar ---------- */
 let BAR = null;
-const inBar = (n, i) => n.s >= i * 16 && n.s < (i + 1) * 16;
+/* the bar a note belongs to: its step's (a flam's grace note, a hair before beat 1, goes with its hit; a
+   note pushed a little early by Humanize goes with its step) */
+const barOfs = p => {
+  const rows = new Map();
+  for (const n of p.notes) (rows.get(n.n) || rows.set(n.n, []).get(n.n)).push(n);
+  const m = new Map();
+  for (const n of p.notes) m.set(n, Math.floor(stepOfNote(n, rows.get(n.n)) / 16));
+  return m;
+};
+let BARS = null;
+const inBar = (n, i) => (BARS ? BARS.get(n) : Math.floor(n.s / 16)) === i;
+/* (run fn with each note's bar worked out once, from the pattern as it was) */
+const withBars = (p, fn) => {
+  BARS = barOfs(p);
+  try {
+    return fn();
+  } finally {
+    BARS = null;
+  }
+};
 /** Bar i's notes into every other bar. */
-export function barToAll(p, i) {
+export const barToAll = (p, i) => withBars(p, () => barToAll1(p, i));
+function barToAll1(p, i) {
   const src = p.notes.filter(n => inBar(n, i));
   p.notes = p.notes.filter(n => inBar(n, i));
-  for (let b = 0; b < p.bars; b++) if (b !== i) p.notes.push(...src.map(n => ({ ...n, s: r3(n.s + (b - i) * 16) })));
+  for (let b = 0; b < p.bars; b++)
+    if (b !== i)
+      p.notes.push(
+        ...fits(
+          p,
+          src.map(n => ({ ...n, s: r3(n.s + (b - i) * 16) }))
+        )
+      );
 }
+/* (a grace note moved before the first bar has nowhere to go) */
+const fits = (p, ns) => ns.filter(n => n.s >= 0 && n.s < p.bars * 16);
 /** Bar i copied over bar i + 1. */
-export function barToNext(p, i) {
-  if (i + 1 >= p.bars) return false;
+export const barToNext = (p, i) => (i + 1 >= p.bars ? false : withBars(p, () => barToNext1(p, i)));
+function barToNext1(p, i) {
   const src = p.notes.filter(n => inBar(n, i));
   p.notes = p.notes.filter(n => !inBar(n, i + 1));
-  p.notes.push(...src.map(n => ({ ...n, s: r3(n.s + 16) })));
+  p.notes.push(
+    ...fits(
+      p,
+      src.map(n => ({ ...n, s: r3(n.s + 16) }))
+    )
+  );
   return true;
 }
-export const barClear = (p, i) => (p.notes = p.notes.filter(n => !inBar(n, i)));
-export function barCopy(p, i) {
+export const barClear = (p, i) => withBars(p, () => (p.notes = p.notes.filter(n => !inBar(n, i))));
+export const barCopy = (p, i) => withBars(p, () => barCopy1(p, i));
+function barCopy1(p, i) {
   BAR = { type: p.type, notes: p.notes.filter(n => inBar(n, i)).map(n => ({ ...n, s: n.s - i * 16 })) };
 }
 export const barCanPaste = p => !!BAR && BAR.type === p.type;
-export function barPaste(p, i) {
-  if (!barCanPaste(p)) return;
+export const barPaste = (p, i) => (barCanPaste(p) ? withBars(p, () => barPaste1(p, i)) : false);
+function barPaste1(p, i) {
   p.notes = p.notes.filter(n => !inBar(n, i));
-  p.notes.push(...BAR.notes.map(n => ({ ...n, s: r3(n.s + i * 16) })));
+  p.notes.push(
+    ...fits(
+      p,
+      BAR.notes.map(n => ({ ...n, s: r3(n.s + i * 16) }))
+    )
+  );
 }
 /** Is there any roll or flam in the pattern? (for menus) */
 export const hasRolls = p => p.type === 'drum' && stepHits(p).some(h => h.roll !== 1);

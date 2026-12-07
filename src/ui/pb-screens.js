@@ -122,6 +122,7 @@ const TOOL_GROUPS = [
 ];
 const trackLabel = t => {
   const tr = trackFor(t);
+  if (tr < 0) return 'No ' + (pbType(t)[2] === 'drum' ? 'drum' : 'tone') + ' track in your Track Setup';
   return (sharesTrack(t) ? 'Shares ' : '') + 'Track ' + (devNum(tr) || tr + 1) + ' · ' + S.tracks[tr].name;
 };
 /* the drum parts the start screen offers, for the drum setup */

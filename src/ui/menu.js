@@ -29,15 +29,17 @@ export function showMenu(x, y, items, doc = document) {
         return;
       }
       if (it.sub) {
+        /* (the window the menu is in: a popped-out mixer's is shorter than the app's) */
         const fit = () =>
           requestAnimationFrame(() => {
+            const H = (sm.ownerDocument.defaultView || window).innerHeight;
             sm.style.top = '-5px';
             sm.style.maxHeight = sm.style.overflowY = '';
-            const h = innerHeight - 12;
+            const h = H - 12;
             if (sm.getBoundingClientRect().height > h) ((sm.style.maxHeight = h + 'px'), (sm.style.overflowY = 'auto'));
             const r = sm.getBoundingClientRect();
             let dy = 0;
-            if (r.bottom > innerHeight - 6) dy = r.bottom - (innerHeight - 6);
+            if (r.bottom > H - 6) dy = r.bottom - (H - 6);
             if (r.top - dy < 6) dy = r.top - 6;
             sm.style.top = -5 - dy + 'px';
           });

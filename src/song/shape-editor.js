@@ -310,10 +310,12 @@ export function initShape() {
       SH.sel = h.i;
       SH.drag = { kind: 'pt' };
     } else {
-      const pts = shapePts(c, true);
-      pts.push([snapU(h.u), e.shiftKey ? Math.round(h.v / 0.05) * 0.05 : h.v]);
+      const pts = shapePts(c, true),
+        np = [snapU(h.u), e.shiftKey ? Math.round(h.v / 0.05) * 0.05 : h.v];
+      pts.push(np);
+      /* (stable: a new point at an x another already has goes after it; the one selected is the new one) */
       pts.sort((a, b) => a[0] - b[0]);
-      SH.sel = pts.findIndex(q => q[0] === snapU(h.u));
+      SH.sel = pts.indexOf(np);
       SH.drag = { kind: 'pt' };
     }
     scheduleUI();

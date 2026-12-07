@@ -339,4 +339,7 @@ export function pumpOpen(t, k) {
   ov.addEventListener('keydown', e => e.key === 'Escape' && close());
   ov.addEventListener('click', e => e.target === ov && close());
   document.body.append(ov);
+  /* (focus in the dialog, so Escape closes it straight away) */
+  ov.tabIndex = -1;
+  ov.focus({ preventScroll: true });
 }

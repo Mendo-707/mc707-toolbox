@@ -15,6 +15,7 @@ import { deleteClip, dupClip } from './arrangement-input.js';
 import { toneTracks } from './library-panel.js';
 import { clipOptionsEl } from './clip-options.js';
 import { stepHits } from './step-rolls.js';
+import { reverseNotes } from './editor-ops.js';
 import { recGroup } from './recording-midi.js';
 import { shapeHead } from './shape-editor.js';
 import { closeView, placeView, saveToMine, viewLabel } from './lib-view.js';
@@ -290,13 +291,7 @@ export function renderEdHead() {
     ),
     act('◀', () => edDo(p => shiftNotes(p, -1)), 'Shift left one step'),
     act('▶', () => edDo(p => shiftNotes(p, 1)), 'Shift right one step'),
-    act('Reverse', () =>
-      edDo(p =>
-        p.notes.forEach(n => {
-          n.s = Math.max(0, p.bars * 16 - n.s - n.l);
-        })
-      )
-    ),
+    act('Reverse', () => edDo(reverseNotes)),
     act(
       'Double',
       () => {
@@ -391,6 +386,8 @@ export function renderEdHead() {
       edDo(p => {
         p.bars = cb.bars;
         p.notes = cb.notes.map(n => ({ ...n }));
+        /* (the bars chosen to hear may be past a shorter pattern's end now) */
+        if (ED.aud && ED.aud[1] > p.bars) ED.aud = null;
       });
     })
   );

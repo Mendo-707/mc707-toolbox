@@ -199,8 +199,15 @@ export function refreshBarSel() {
     b.addEventListener('contextmenu', e => {
       e.preventDefault();
       const op = (fn, msg) => () => {
+        /* an undo step only for a real change (the notes as they were go in it) */
+        const was = JSON.stringify(p.notes);
+        if (fn(p) === false || JSON.stringify(p.notes) === was) return;
+        const now = p.notes;
+        p.notes = JSON.parse(was);
         pushUndo();
-        if (fn(p) === false) return;
+        p.notes = now;
+        /* (notes copied or cleared: a selection of the old ones means nothing now) */
+        ED.selNotes.clear();
         touch(p);
         layoutEditor();
         refreshBarSel();
@@ -619,20 +626,24 @@ export function initEditor() {
       if (isDrum) {
         const ns = stepNotes(p, r.id, st),
           now = rollOf(ns);
-        pushUndo();
         if (ED.rollBrush) {
           const kind = now.roll === ED.rollBrush ? 1 : ED.rollBrush;
-          if (!setRoll(p, r.id, st, kind)) toast('A flam needs a step before it for its grace note');
-          else audition(c.t, r.id, now.v || 100);
+          /* (nothing changes, and no undo step, where a flam has no room) */
+          if (kind === 'flam' && st === 0) return void toast('A flam needs a step before it for its grace note');
+          pushUndo();
+          setRoll(p, r.id, st, kind);
+          audition(c.t, r.id, now.v || 100);
           ED.drag = { type: 'paint', mode: 'roll', kind, last: st + ':' + r.id };
         } else if (ns.length) {
           /* loud → ghost → off → loud, the whole roll or flam together */
+          pushUndo();
           if (now.v <= 55) clearStep(p, r.id, st);
           else {
             setRoll(p, r.id, st, now.roll, now.v >= 115 ? 42 : 127);
             audition(c.t, r.id, now.v >= 115 ? 42 : 127);
           }
         } else {
+          pushUndo();
           p.notes.push({ s: st, l: 1, n: r.id, v: 100 });
           audition(c.t, r.id, 100);
           ED.drag = { type: 'paint', mode: 'add', last: st + ':' + r.id };
@@ -651,7 +662,8 @@ export function initEditor() {
         ED.drag = { type: 'paint', mode: 'remove', last: st + ':' + r.id };
       } else {
         pushUndo();
-        const n = { s: st, l: Math.max(1, ED.snap >= 1 ? ED.snap : 1), n: r.id, v: 100 };
+        /* (no longer than what is left of the pattern) */
+        const n = { s: st, l: Math.min(g.N - st, Math.max(1, ED.snap >= 1 ? ED.snap : 1)), n: r.id, v: 100 };
         p.notes.push(n);
         audition(c.t, r.id, 100);
         touch(p);
@@ -748,7 +760,7 @@ export function initEditor() {
       }
       const hit = p.notes.find(n => n.n === r.id && st >= Math.floor(n.s) && st < Math.ceil(n.s + n.l - 0.001));
       if (d.mode === 'add' && !hit) {
-        p.notes.push({ s: st, l: isDrum ? 1 : Math.max(1, ED.snap >= 1 ? ED.snap : 1), n: r.id, v: 100 });
+        p.notes.push({ s: st, l: Math.min(g.N - st, Math.max(1, ED.snap >= 1 ? ED.snap : 1)), n: r.id, v: 100 });
         audition(c.t, r.id, 100);
       } else if (d.mode === 'remove' && hit) p.notes.splice(p.notes.indexOf(hit), 1);
       else return;

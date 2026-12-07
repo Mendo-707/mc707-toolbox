@@ -407,7 +407,9 @@ export function liveRenderKnobs() {
       ['drums', 'Drums'],
       ['tone', 'Tone parts']
     ].forEach(([v, l]) => kt.append(el('option', { value: v }, l)));
-    S.tracks.forEach((t, i) => kt.append(el('option', { value: i }, t.name)));
+    /* (an MC-101's 4 tracks only) */
+    S.tracks.forEach((t, i) => devOn(i) && kt.append(el('option', { value: i }, t.name)));
     kt.value = String(LV.ktarget);
+    if (kt.value !== String(LV.ktarget)) kt.value = 'all';
   }
 }

@@ -623,7 +623,11 @@ export function auditionLib(m, forceTrack) {
     stopPlay();
     return;
   }
-  startPat(m, forceTrack != null ? forceTrack : previewTrackFor(m));
+  const t = forceTrack != null ? forceTrack : previewTrackFor(m);
+  /* a Track Setup of all drums (or all tones) has no track to hear this on */
+  if (!S.tracks[t] || S.tracks[t].type !== m.type)
+    return void toast('No ' + (m.type === 'drum' ? 'drum' : 'tone') + ' track to hear it on (Track Setup)');
+  startPat(m, t);
 }
 export function quickAdd(src) {
   const m = metaOf(src);

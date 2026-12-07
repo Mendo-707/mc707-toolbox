@@ -57,6 +57,9 @@ export function setRoll(p, id, st, kind, v) {
   if (kind === 'flam') {
     p.notes.push({ s: Math.round((st - GRACE) * 1000) / 1000, l: GRACE, n: id, v: Math.max(1, Math.round(vel * 0.6)) });
     p.notes.push({ s: st, l: 1, n: id, v: vel });
+  } else if ((kind | 0) <= 1 && old.length === 1 && Math.abs(old[0].s - st) < 0.06) {
+    /* one hit already (a tone's note keeps its length): only the velocity, when given */
+    p.notes.push({ ...old[0], v: v ? vel : old[0].v });
   } else {
     const k = Math.max(1, Math.min(4, kind | 0));
     for (let j = 0; j < k; j++)

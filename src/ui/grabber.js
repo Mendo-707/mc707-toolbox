@@ -148,7 +148,8 @@ export async function grabStart() {
   /* one track grabbed from the built-in sounds while the song or Live plays: only that track is heard */
   if (grabPv() && (TR.mode === 'live' || TR.mode === 'song') && def.track != null && !saved) {
     GRAB.pv = { was: S.tracks.map(t => ({ solo: t.solo, mute: t.mute })), preview: S.preview };
-    if (TR.mode === 'song') S.preview = true;
+    /* the app's own sound on, Song or Live, so the grab hears the track */
+    S.preview = true;
     S.tracks.forEach((t, i) => {
       t.solo = i === def.track;
       if (i === def.track) t.mute = false;

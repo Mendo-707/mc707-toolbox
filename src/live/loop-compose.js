@@ -21,6 +21,7 @@
 //
 // Owns: LC (the session and its choices), LV.lc (the chords the composed set follows, read by
 // live/set-builder.js), localStorage 'mc707-live-loopcompose' (the choices). Reads: LV, RIFF, TR, S.
+import { devOn } from '../core/device.js';
 import { el, toast } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { FACMAP } from '../library/index.js';
@@ -31,7 +32,7 @@ import { LV, saveLive } from './state.js';
 import { lvOn, lvSortCues } from './cues.js';
 import { liveBuild } from './set-builder.js';
 import { liveRender } from './panels.js';
-import { RIFF, riffArm, riffCancel, riffOnTake, riffPanel, riffPin, riffSet, RIFF_COUNT } from './riff.js';
+import { RIFF, riffArm, riffCancel, riffOnTake, riffPanel, riffPin, riffSet, RIFF_COUNT, whileShown } from './riff.js';
 import { loopPads } from './looper.js';
 
 const OPTS = 'mc707-live-loopcompose';
@@ -98,7 +99,8 @@ function beatScene() {
    bar (the jam starts if stopped) and your loop from the bar after. Over the set: as Loop rec records. */
 function record() {
   const t = RIFF.track;
-  if (t >= 0 && (!S.tracks[t] || S.tracks[t].type !== 'tone')) return void toast('Choose a melody track to record to');
+  if (t >= 0 && (!S.tracks[t] || S.tracks[t].type !== 'tone' || !devOn(t)))
+    return void toast('Choose a melody track to record to');
   const alone = LC.over === 'beat' || !lvOn();
   if (alone) {
     if (LC.auto == null) LC.auto = LV.auto;
@@ -290,7 +292,7 @@ export function loopPanel() {
   const compose1 = () => LC.mode === 'compose';
   return riffPanel({
     pads: loopPads,
-    listen: fn => listeners.add(fn),
+    listen: (fn, node) => whileShown(listeners, fn, node),
     options: going => {
       const beat = compose1() && LC.over === 'beat';
       const rows = [

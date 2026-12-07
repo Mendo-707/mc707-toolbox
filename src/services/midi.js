@@ -61,8 +61,9 @@ let GAP = null,
 const ONMS = new Map(); /* key → ms its last note-on was sent at */
 /** performance.now() time (ms) of an AudioContext time (s). */
 export function ctxMs(at) {
-  /* no audio clock yet (nothing has played): the message goes now */
-  if (!AU.ctx) return performance.now();
+  /* no audio clock yet (nothing has played), or no time given: the message goes now (a missing time was
+     NaN here, and a port refuses a NaN timestamp: the message was lost) */
+  if (!AU.ctx || !Number.isFinite(at)) return performance.now();
   const now = performance.now(),
     g = now - AU.ctx.currentTime * 1000;
   if (GAP == null || g < GAP || g > GAP + 100) GAP = g;

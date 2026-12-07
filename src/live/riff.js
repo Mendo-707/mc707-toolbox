@@ -29,11 +29,13 @@ import { el, toast } from '../core/dom.js';
 import { CTL } from './controller.js';
 import { S } from '../core/state.js';
 import { poolOf } from '../core/tracks.js';
+import { devOn } from '../core/device.js';
 import { FACMAP } from '../library/index.js';
 import { touch } from '../core/song-model.js';
 import { hashStr, mulberry } from '../core/random.js';
 import { userSave } from '../library/user-lib.js';
 import { TR, tickDur } from '../services/transport.js';
+import { MIDI } from '../services/midi.js';
 import { LV } from './state.js';
 import { lvNow } from './themes.js';
 import { lvOn } from './cues.js';
@@ -189,8 +191,25 @@ const listeners = new Set(),
 /** Call fn(take, tick) when a recording ends: the take made, or null (cancelled, or nothing played). */
 export const riffOnTake = fn => takers.add(fn);
 const took = (f, tick) => takers.forEach(fn => fn(f, tick));
-/** Call fn when the recording or the takes change (to redraw). */
-export const riffOnChange = fn => listeners.add(fn);
+/**
+ * Add fn to a set of callbacks for as long as node is on the page: once it has been and isn't any more
+ * (the panel drawn again, Live Mode left), the next call drops it, so old panels don't pile up.
+ */
+export function whileShown(set, fn, node) {
+  if (!node) return void set.add(fn);
+  let seen = false;
+  const born = performance.now();
+  const w = (...a) => {
+    if (node.isConnected) {
+      seen = true;
+      return fn(...a);
+    }
+    if (seen || performance.now() - born > 10000) set.delete(w);
+  };
+  set.add(w);
+}
+/** Call fn when the recording or the takes change (to redraw): while node is shown, when given. */
+export const riffOnChange = (fn, node) => whileShown(listeners, fn, node);
 const changed = () => {
   listeners.forEach(fn => fn());
   animate();
@@ -233,9 +252,8 @@ export function riffArm(track) {
     solo = LV.ctl ? LV.ctl.soloT : -1;
   /* the track chosen; or a keyboard's solo track; or the first the MC-707's keys play */
   let t = want >= 0 ? want : CTL.inp && solo >= 0 ? solo : -1;
-  if (t >= 0 && (!S.tracks[t] || S.tracks[t].type !== 'tone')) t = -1;
-  if (t < 0 && !LV.perfOn && !CTL.inp)
-    return void toast('Turn on playing the MC-707 yourself (Live › Settings), or connect a keyboard, to record');
+  if (t >= 0 && (!S.tracks[t] || S.tracks[t].type !== 'tone' || !devOn(t))) t = -1;
+  if (t < 0 && !MIDI.out && !CTL.inp) return void toast('Connect the MC-707 or a keyboard to record');
   if (t >= 0 && CTL.inp && LV.ctl) LV.ctl.soloT = t;
   /* stopped: the jam starts, and a bar plays before recording so you can find the groove */
   const fresh = !lvOn();
@@ -634,16 +652,30 @@ export function riffDelete(id) {
   if (f && riffPlaying(f.track) === id) riffBack(f.track);
   RIFF.cued = RIFF.cued.filter(c => c.id !== id);
   kept = kept.filter(g => g.id !== id);
-  if (RIFF.last === id) RIFF.last = null;
+  forget([id]);
   storeTakes();
   changed();
+}
+/* deleted takes: gone from the library's map and from any loop pad they sat on */
+function forget(ids) {
+  for (const id of ids) {
+    FACMAP.delete(id);
+    if (RIFF.last === id) RIFF.last = null;
+    for (const t in RIFF.pads) if (RIFF.pads[t] === id) delete RIFF.pads[t];
+  }
+  saveOpts();
 }
 /** Settings › Loop rec › Delete the takes no scene keeps. */
 export function riffDeleteUnused() {
   const used = usedIds(),
     n = kept.length;
-  kept = kept.filter(f => used.has(f.id));
-  if (RIFF.last && !used.has(RIFF.last)) RIFF.last = null;
+  /* (a pinned take stays: it's playing; one playing but not pinned goes back to the set's part) */
+  const pinned = new Set(Object.values(LV.pin || {})),
+    gone = kept.filter(f => !used.has(f.id) && !pinned.has(f.id));
+  for (const f of gone) if (riffPlaying(f.track) === f.id) riffBack(f.track);
+  RIFF.cued = RIFF.cued.filter(c => !gone.some(f => f.id === c.id));
+  kept = kept.filter(f => !gone.includes(f));
+  forget(gone.map(f => f.id));
   storeTakes();
   changed();
   toast(n - kept.length ? 'Deleted ' + (n - kept.length) + ' takes' : 'No takes to delete');
@@ -702,6 +734,9 @@ export function riffDub(id, cont = false) {
     cont,
     dubG: Date.now(),
     replace: RIFF.dubMode === 'replace',
+    /* started just before the loop goes round: the first pass runs a whole time round as well */
+    passes: 0,
+    longFirst: cont && round - start < 8,
     /* where in the loop this pass starts (for Replace), in 16ths */
     cutFrom: ((((start - top.start) % L) + L) % L) / 2
   });
@@ -733,7 +768,7 @@ function dubDone(bars, now = false) {
     bars
   );
   /* a Replace pass: the stretch it went over (the whole loop after the first pass) */
-  const whole = !now && RIFF.passes > 0,
+  const whole = !now && (RIFF.passes > 0 || RIFF.longFirst),
     cut = RIFF.replace ? (whole ? [0, steps] : [RIFF.cutFrom, now ? upTo : steps]) : null,
     /* (each layer of one overdub carries its number, so undo takes the whole overdub off at once) */
     layer = { n: notes, cut, g: RIFF.dubG };
@@ -801,8 +836,20 @@ export function riffSpeed(id, k) {
     k === 2
       ? [0, steps / 2].flatMap(o => ns.map(n => ({ ...n, s: n.s / 2 + o, l: Math.max(0.25, n.l / 2) })))
       : ns.map(n => ({ ...n, s: n.s * 2, l: n.l * 2 })).filter(n => n.s < nb * 16);
-  f.base = sp(f.base || f.raw || f.notes);
-  f.layers = (f.layers || []).map(sp);
+  /* a layer is its notes or {n, cut, g} (an overdub's pass); a Replace pass's cut is one stretch of the
+     loop, which half speed would need twice: with one of those the layers are merged into the base first */
+  const layers = f.layers || [],
+    layer = L => (Array.isArray(L) ? sp(L) : { ...L, n: sp(L.n) });
+  if (layers.some(L => !Array.isArray(L) && L.cut)) {
+    f.base = sp(riffLayered(f));
+    f.layers = [];
+    f.redo = [];
+  } else {
+    f.base = sp(f.base || f.raw || f.notes);
+    f.layers = layers.map(layer);
+    /* (an undone overdub: the list of its layers) */
+    f.redo = (f.redo || []).map(g => (Array.isArray(g) ? g.map(layer) : layer(g)));
+  }
   f.bars = nb;
   rebuild(f);
 }
@@ -917,39 +964,42 @@ function now() {
   const h = heard(),
     tn = trackName(RIFF.t);
   if (RIFF.state === 'wait') {
-    const beats = Math.ceil((RIFF.start - h) / 8);
+    const beats = Math.max(1, Math.ceil((RIFF.start - h) / 8));
+    /* the beats left all the way down (a two-bar count-in is 8 of them); before the count-in's own bars
+       start (the wait to the next bar line), "…" */
+    const inCount = beats <= countBars() * 4 || beats <= 4;
     return {
-      big: beats <= 4 ? String(Math.max(1, beats)) : '…',
-      line:
-        beats <= 4
-          ? 'Get ready: ' +
-            (RIFF.dub ? 'overdubbing ' : 'recording ') +
-            tn +
-            ' in ' +
-            beats +
-            (beats > 1 ? ' beats' : ' beat')
-          : 'Count-in: recording ' + tn + ' starts in a bar',
-      badge: 'REC in ' + Math.max(1, Math.min(beats, 99)),
+      big: inCount ? String(beats) : '…',
+      line: inCount
+        ? 'Get ready: ' +
+          (RIFF.dub ? 'overdubbing ' : 'recording ') +
+          tn +
+          ' in ' +
+          beats +
+          (beats > 1 ? ' beats' : ' beat')
+        : 'Count-in: recording ' + tn + ' starts soon',
+      badge: 'REC in ' + Math.min(beats, 99),
       cls: 'wait'
     };
   }
   if (RIFF.state === 'rec') {
+    /* an open (Auto) loop goes on past its planned bars until you close it: its own count, no "of" */
     const nb = recBars(),
-      bar = Math.min(nb, Math.floor((h - RIFF.start) / 32) + 1);
+      played = Math.floor((h - RIFF.start) / 32) + 1,
+      bar = RIFF.open ? played : Math.min(nb, played);
     return {
       big: '●',
       line:
         (RIFF.dub ? 'Overdubbing ' : 'Recording ') +
         tn +
         ': bar ' +
-        Math.max(1, RIFF.open ? Math.floor((h - RIFF.start) / 32) + 1 : bar) +
+        Math.max(1, bar) +
         (RIFF.open ? ' (tap its pad, or Stop, to close the loop)' : ' of ' + nb),
       badge:
         (RIFF.dub ? '● DUB ' : '● REC ') +
         (RIFF.t >= 0 ? S.tracks[RIFF.t].name + ' ' : '') +
         Math.max(1, bar) +
-        '/' +
-        nb,
+        (RIFF.open ? '' : '/' + nb),
       cls: 'rec'
     };
   }
@@ -990,7 +1040,7 @@ export function riffShow() {
 
 const trackOpts = () => [
   [-1, 'The track I play'],
-  ...S.tracks.map((tr, t) => [t, tr.name]).filter(([t]) => S.tracks[t].type === 'tone')
+  ...S.tracks.map((tr, t) => [t, tr.name]).filter(([t]) => S.tracks[t].type === 'tone' && devOn(t))
 ];
 const sel = (label, val, opts, on, disabled) =>
   el(
@@ -1048,7 +1098,7 @@ export function riffPanel(ext = {}) {
       );
     }
   };
-  views.add(tick);
+  whileShown(views, tick, box);
   const draw = () => {
     const going = RIFF.state !== 'off';
     /* the choices, out of the way under ⚙ (open while you set them) */
@@ -1278,8 +1328,8 @@ export function riffPanel(ext = {}) {
     tick();
   };
   draw();
-  riffOnChange(draw);
-  if (ext.listen) ext.listen(() => box.isConnected && draw());
+  riffOnChange(draw, box);
+  if (ext.listen) ext.listen(draw, box);
   return box;
 }
 /* ▶ Play / ■ Back for a take, or what it is waiting for */

@@ -17,6 +17,7 @@ import { MFX_PARAMS, allParams, decode, sendSound } from './zc-tone.js';
 import { NOTES, mfxParams } from './zc-mfx.js';
 import { FXN } from './zc-fx.js';
 import { CHO_PARAMS, MASTER_COMP, MASTER_EQ, REV_PARAMS } from './zc-total-data.js';
+import { devHw } from '../core/device.js';
 
 const AT = {
   level: lin(0x10000014),
@@ -141,7 +142,8 @@ const unNib = b => (((b[0] & 15) << 12) | ((b[1] & 15) << 8) | ((b[2] & 15) << 4
 
 /** Read a panel's values from the MC-707. Resolves false when it does not answer. */
 export async function totalRead(sec) {
-  if (!(await zxConnect())) return false;
+  /* (an MC-101, or an MC-107, has no total effects) */
+  if (devHw() === '101' || !(await zxConnect())) return false;
   if (sec === 'level') {
     const b = await zxReadIn(AT.level, 1);
     if (!Array.isArray(b)) return false;
@@ -183,7 +185,7 @@ export async function totalRead(sec) {
 }
 /** Set one value (in stored units: a list index, or the number as the control counts it). */
 export async function totalSet(sec, key, v) {
-  if (!(await zxConnect())) return false;
+  if (devHw() === '101' || !(await zxConnect())) return false;
   if (sec === 'level') {
     TV.level = v;
     zxWrite(AT.level, [v]);

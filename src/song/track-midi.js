@@ -152,8 +152,10 @@ function renderMctl() {
       'button',
       {
         class: 'btn',
+        /* (the track as it is now: an undo since the panel opened replaces it) */
         onclick: () => {
-          if (t.cc) for (const n in t.cc) sendCC(MCT.t, +n, t.cc[n]);
+          const tk = S.tracks[MCT.t];
+          if (tk && tk.cc) for (const n in tk.cc) sendCC(MCT.t, +n, tk.cc[n]);
           toast('Sent');
         }
       },
@@ -164,7 +166,10 @@ function renderMctl() {
       {
         class: 'btn',
         onclick: () => {
-          delete t.cc;
+          const tk = S.tracks[MCT.t];
+          if (!tk || !tk.cc) return;
+          pushUndo();
+          delete S.tracks[MCT.t].cc;
           scheduleSave();
           renderMctl();
         }

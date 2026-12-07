@@ -58,7 +58,7 @@ window.__out=[];
     }
     setTimeout(()=>window.__inject(pkt(l,data)),2);
   };
-  const out={id:'o1',name:'MC-707 MIDI 1',type:'output',state:'connected',send:(b,t)=>{window.__out.push([...b]);(window.__times=window.__times||[]).push(t);reply([...b]);}};
+  const out={id:'o1',name:'MC-707 MIDI 1',type:'output',state:'connected',send:(b,t)=>{if(t!==undefined&&!Number.isFinite(t))throw new TypeError('timestamp is not finite');window.__out.push([...b]);(window.__times=window.__times||[]).push(t);reply([...b]);}};
   const port=(id,name)=>{const p={id,name,type:'input',state:'connected',onmidimessage:null,_l:[],
     addEventListener:(t,f)=>{if(t==='midimessage')p._l.push(f);},removeEventListener:(t,f)=>{p._l=p._l.filter(x=>x!==f);},
     _fire:d=>{const e={data:new Uint8Array(d),timeStamp:performance.now()};if(p.onmidimessage)p.onmidimessage(e);p._l.forEach(f=>f(e));}};return p;};

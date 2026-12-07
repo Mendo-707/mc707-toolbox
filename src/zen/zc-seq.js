@@ -146,8 +146,11 @@ export function toPattern(notes, params, type, name) {
       hits = SUB_HITS[x.sub];
     /* a roll's hits, or a flam's grace note, back as notes */
     if (hits)
-      for (let j = 0; j < hits; j++)
-        out.push({ s: Math.round((s + (j * k) / hits) * 1000) / 1000, l: Math.min(l, k / hits), n, v });
+      for (let j = 0; j < hits; j++) {
+        const sj = Math.round((s + (j * k) / hits) * 1000) / 1000;
+        /* (a roll on the last step, pushed late, would run past the end) */
+        if (sj < bars * 16) out.push({ s: sj, l: Math.min(l, k / hits), n, v });
+      }
     else {
       if (x.sub === SUB.flam && s - 0.1 * k >= 0)
         out.push({ s: Math.round((s - 0.1 * k) * 1000) / 1000, l: 0.1 * k, n, v: Math.max(1, Math.round(v * 0.6)) });

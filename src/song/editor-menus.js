@@ -21,8 +21,10 @@ import {
   humanizeTime,
   legato,
   nudgeSel,
+  quantizeAll,
   quantizeSel,
   rampSel,
+  reverseNotes,
   rollRow,
   rowTo,
   sprinkleRolls,
@@ -123,23 +125,9 @@ function patternSub() {
     },
     {
       label: 'Quantize To 1/16',
-      action: () =>
-        edOp(p =>
-          p.notes.forEach(n => {
-            n.s = Math.min(Math.round(n.s), p.bars * 16 - 1);
-            n.l = Math.max(1, Math.round(n.l));
-          })
-        )
+      action: () => edOp(quantizeAll)
     },
-    {
-      label: 'Reverse',
-      action: () =>
-        edOp(p =>
-          p.notes.forEach(n => {
-            n.s = Math.max(0, p.bars * 16 - n.s - n.l);
-          })
-        )
-    },
+    { label: 'Reverse', action: () => edOp(reverseNotes) },
     { label: 'Shift Left One Step', action: () => edOp(p => shiftNotes(p, -1)) },
     { label: 'Shift Right One Step', action: () => edOp(p => shiftNotes(p, 1)) },
     {
@@ -215,6 +203,8 @@ function editorContext(e) {
           action: () =>
             edOp(pp => {
               for (const [id, s] of steps()) setRoll(pp, id, s, k);
+              /* (the notes were made again: the old ones selected are gone) */
+              ED.selNotes.clear();
             })
         }))
       },

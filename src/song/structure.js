@@ -45,11 +45,12 @@ function shiftAfter(at, d) {
   S.clips.forEach(c => {
     if (c.start >= at - 1e-9) c.start = qBar(c.start + d);
   });
+  /* markers sit on whole bars (the transport looks for one at a bar it reaches) */
   S.markers.forEach(m => {
-    if (m.bar >= at) m.bar = Math.max(0, m.bar + d);
+    if (m.bar >= at) m.bar = Math.max(0, Math.round(m.bar + d));
   });
   cmMarks().forEach(m => {
-    if (m.bar >= at) m.bar = Math.max(0, m.bar + d);
+    if (m.bar >= at) m.bar = Math.max(0, Math.round(m.bar + d));
   });
 }
 function placeRange(r, at) {

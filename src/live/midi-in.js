@@ -260,13 +260,14 @@ export function liveMidi(ev) {
   lvPlayedHere(ch, n, true, d[2]);
   return false;
 }
-/* Any other note from the MC-707 is you playing a track yourself (Raven mode takes it over for a while). */
+/* Any other note from the MC-707 is you playing a track yourself: the Looper (and Capture) hear it always;
+   with playing yourself on (Raven mode), the app also hands the track over to you for a while. */
 function lvPlayedHere(ch, n, on, v) {
-  if (!LV.perfOn || !ch) return;
+  if (!ch) return;
   if (on && sentRecently(ch, n, v)) return;
   const t = S.tracks.findIndex((tr, i) => tr.ch === ch && devOn(i));
   if (t < 0) return;
-  lvUserNote(t, on, ch + ':' + n);
+  if (LV.perfOn) lvUserNote(t, on, ch + ':' + n);
   riffKey(t, n, v, on);
 }
 /* The MC-707's Oct buttons shift every pad by 12. Follow them so the pads keep working. */

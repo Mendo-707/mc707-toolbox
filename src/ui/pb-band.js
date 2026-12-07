@@ -87,7 +87,12 @@ export function bandView(go, displays) {
         'header',
         {},
         el('i', { class: 'pbMark', 'aria-hidden': 'true' }, ty[5]),
-        el('div', {}, el('b', {}, ty[1]), el('small', {}, 'Track ' + devNum(tr) + ' · ' + S.tracks[tr].name)),
+        el(
+          'div',
+          {},
+          el('b', {}, ty[1]),
+          el('small', {}, tr < 0 ? 'No track for it here' : 'Track ' + devNum(tr) + ' · ' + S.tracks[tr].name)
+        ),
         src
           ? el('span', { class: 'pbTag' }, 'Your Part')
           : el(

@@ -197,6 +197,8 @@ import { ZS, libraryJSON } from './zen/zc-sounds.js';
 import { FW_REC, fwFields, fwKitBytes, fwKits, fwRecord, fwTone, fwTones } from './zen/zc-factory.js';
 import { newSound } from './zen/zc-tone.js';
 import { hooks } from './core/hooks.js';
+import { riffDelete, riffDeleteUnused, riffSpeed } from './live/riff.js';
+import { buildMidi } from './song/export.js';
 import { lvMixFlush } from './live/mix.js';
 import { showMenu } from './ui/menu.js';
 import { liveTemplateSection, liveTplBytes, ltAssign } from './ui/live-template.js';
@@ -319,6 +321,7 @@ PROJ.t = projTitle;
   window.__app = {
     wiz: { plan: wizPlan, def: defaultWiz },
     showMenu,
+    buildMidi,
     STYLES,
     zen: {
       open: zenOpen,
@@ -429,7 +432,8 @@ PROJ.t = projTitle;
       restCC: lvRestCC,
       humApply: lvHumApply,
       moodSet: lvMoodSet,
-      moodOf
+      moodOf,
+      riff: { speed: riffSpeed, del: riffDelete, delUnused: riffDeleteUnused }
     },
     liveBuildDrop,
     stopAll,

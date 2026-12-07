@@ -64,7 +64,8 @@ export function synthViewSet(v) {
 /** Enter or leave Synth mode (called by the mode switch). */
 export function synthEnter(on) {
   if (!on && docked()) zenClose();
-  if (!on) exp = null;
+  /* leaving: stop watching the editor (it would read every sound again after you'd gone) */
+  if (!on) ((exp = null), clearInterval(wait));
   thruSet(SY.thru, on);
   SYHOOK.activity = on ? flash : null;
   if (on) {
@@ -82,7 +83,22 @@ export function synthEnter(on) {
     if (!SY.names.some(Boolean)) refresh(true);
   }
 }
-async function refresh(quiet) {
+/* the setup jobs (saving, keeping, sending) one at a time: one asked for while another goes waits its
+   turn. Reading the names again doesn't wait (it only reads), and isn't started twice at once. */
+let job = Promise.resolve(),
+  reading = null;
+const inTurn = fn => {
+  const r = job.then(fn);
+  job = r.catch(() => {});
+  return r;
+};
+function refresh(quiet) {
+  /* (the screen drawn now: the editor closing comes back to the strips straight away) */
+  if (reading) return void synthRender();
+  reading = refresh1(quiet).finally(() => (reading = null));
+  return reading;
+}
+async function refresh1(quiet) {
   busy = 'Reading the sounds…';
   synthRender();
   const ok = await readNames();
@@ -149,7 +165,8 @@ function watch() {
   }, 400);
 }
 /* read every sound (the progress shows on the screen) */
-async function readSetup() {
+const readSetup = () => inTurn(readSetup1);
+async function readSetup1() {
   busy = 'Reading all ' + tracks().length + ' sounds…';
   synthRender();
   const o = await setupRead((t, f) => {
@@ -177,7 +194,8 @@ async function keepSetup() {
   const o = await readSetup();
   if (o) toast(setupKeep(name.trim(), o) ? 'Kept ' + name.trim() : 'The browser would not store it (storage full?)');
 }
-async function sendSetup(o) {
+const sendSetup = o => inTurn(() => sendSetup1(o));
+async function sendSetup1(o) {
   busy = 'Sending the setup…';
   synthRender();
   try {

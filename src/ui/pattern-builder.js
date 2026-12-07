@@ -17,6 +17,7 @@ import { pbStyle } from '../library/pb-styles.js';
 import { TR, scenesSwap, startScenes, stopAll } from '../services/transport.js';
 import { openView } from '../song/lib-view.js';
 import { renderArr } from '../song/arrangement.js';
+import { renderEditor } from '../song/editor.js';
 import { renderLibrary } from '../song/library-panel.js';
 import { askDlg } from './dialogs.js';
 import { setMode } from './mode.js';
@@ -51,8 +52,11 @@ const shown = () => (PB.screen === 'drums' ? drumLayers() : PB.screen === 'band'
 const notesOf = t => (PB.screen === 'band' && t !== PB.band.src ? PB.band.parts[t] : PB.pats[t]) || [];
 
 /* ---------- playing ---------- */
-function parts() {
-  const p = (t, notes) => ({ t: trackFor(t), p: { ...patternOf(t), notes: notes || PB.pats[t] || [] } });
+const parts = () => allParts().filter(Boolean);
+function allParts() {
+  /* (a part with no track of its type in the Track Setup isn't heard) */
+  const p = (t, notes) =>
+    trackFor(t) < 0 ? null : { t: trackFor(t), p: { ...patternOf(t), notes: notes || PB.pats[t] || [] } };
   const drums = () =>
     drumLayers()
       .filter(t => !PB.mute[t] && PB.pats[t] && PB.pats[t].length)
@@ -117,8 +121,9 @@ async function askName(what) {
   });
 }
 async function saveMine() {
-  const ts = shown(),
-    name = await askName(ts.length > 1 ? (PB.screen === 'drums' ? 'Drums' : 'Band') : pbType(ts[0])[1]);
+  const ts = shown();
+  if (!ts.some(t => notesOf(t).length)) return void toast('Nothing to save: it’s empty');
+  const name = await askName(ts.length > 1 ? (PB.screen === 'drums' ? 'Drums' : 'Band') : pbType(ts[0])[1]);
   if (!name) return;
   let n = 0;
   for (const t of ts)
@@ -138,9 +143,14 @@ function placeSong() {
     byTrack = new Map();
   for (const t of ts) {
     const tr = trackFor(t);
+    if (tr < 0) continue;
     if (!byTrack.has(tr)) byTrack.set(tr, []);
     byTrack.get(tr).push(t);
   }
+  if (!byTrack.size)
+    return void toast(
+      ts.length ? 'Your Track Setup has no track for this: change it in Track Setup' : 'Nothing to place: it’s empty'
+    );
   pushUndo();
   for (const [tr, list] of byTrack) {
     const p = patternOf(list[0], pbStyle(PB.ctx.style)[1] + ' ' + list.map(t => pbType(t)[1]).join(' + '));
@@ -163,19 +173,27 @@ function placeSong() {
 function openEditor() {
   const t = current(),
     p = patternOf(t, pbStyle(PB.ctx.style)[1] + ' ' + pbType(t)[1]),
-    pid = addPattern(p.type, p.name, p.bars, p.notes, { key: p.key, role: p.role, genre: p.genre });
+    tr = trackFor(t);
+  if (tr < 0) return void toast('Your Track Setup has no track for this: change it in Track Setup');
+  const pid = addPattern(p.type, p.name, p.bars, p.notes, { key: p.key, role: p.role, genre: p.genre });
   close();
   setMode('song');
-  openView({ kind: 'proj', id: pid }, trackFor(t));
+  openView({ kind: 'proj', id: pid }, tr);
   scheduleSave();
   toast('In the pattern editor as a project pattern: place it with Place at playhead');
 }
 function backToClip() {
-  if (!pbClipBack()) return;
+  if (!pbClipBack()) {
+    pbClipDone();
+    render();
+    return void toast('That clip isn’t in the song any more');
+  }
   stop();
   close();
   pbClipDone();
   renderArr();
+  /* the pattern editor underneath shows the clip: draw it again with the new notes */
+  renderEditor();
   toast('Back in the clip');
 }
 function newIdea() {
@@ -306,7 +324,7 @@ function header() {
         class: 'btn pbClose',
         'aria-label': 'Close',
         title: 'Close (Escape from the parts)',
-        onclick: close
+        onclick: () => close()
       },
       '✕'
     )
@@ -387,7 +405,9 @@ function onKey(e) {
     newIdea();
   }
 }
-function close() {
+function close(keepClip = false) {
+  /* closed: no clip to go back to (opening from a clip keeps the one it just brought in) */
+  if (!keepClip) pbClipDone();
   stop();
   cancelAnimationFrame(W.raf);
   if (W.onKey) document.removeEventListener('keydown', W.onKey, true);
@@ -398,8 +418,7 @@ function close() {
 }
 /** Open the Pattern Builder (on a kind's screen when given one). */
 export function patternBuilderOpen(type, fromClip = false) {
-  close();
-  if (!fromClip) pbClipDone();
+  close(fromClip);
   if (type && /^full/.test(type)) PB.screen = 'drums';
   else if (type) {
     if (DRUMS.includes(type)) ((PB.screen = 'drums'), (PB.drumTab = type));

@@ -505,6 +505,9 @@ export async function openNewPat() {
               class: 'btn on',
               id: 'npCreate',
               onclick: () => {
+                /* (no track of this kind in the Track Setup: the list is empty, and +'' would be track 1) */
+                if (trk.value === '' || !S.tracks[+trk.value] || S.tracks[+trk.value].type !== kind)
+                  return void toast('No ' + (kind === 'drum' ? 'drum' : 'tone') + ' track for it (Track Setup)');
                 const t = +trk.value,
                   bars = +len.value;
                 pushUndo();

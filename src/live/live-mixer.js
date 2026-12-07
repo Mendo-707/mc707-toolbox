@@ -104,10 +104,16 @@ function stripFor(t) {
         refresh();
       },
       menu: e =>
-        showMenu(e.clientX, e.clientY, [
-          { label: 'Reset This Track’s Mix', action: () => (lvMixReset(t, lvNow()), refresh()) },
-          { label: 'Unmute Every Track', action: () => (unmuteAll(), refresh()) }
-        ])
+        showMenu(
+          e.clientX,
+          e.clientY,
+          [
+            { label: 'Reset This Track’s Mix', action: () => (lvMixReset(t, lvNow()), refresh()) },
+            { label: 'Unmute Every Track', action: () => (unmuteAll(), refresh()) }
+          ],
+          /* in the window it was clicked in (the mixer pops out) */
+          (e.target && e.target.ownerDocument) || document
+        )
     }
   );
 }

@@ -74,8 +74,10 @@ export function mpjOpen(u8, file) {
     ensureAudio();
     /* anything playing stops: the song, a preview, another sample */
     stopAll();
-    const ch = s.loop ? loopAudio(u8, s.loop) : sampleAudio(u8, s),
-      buf = AU.ctx.createBuffer(ch.length, ch[0].length, s.rate || 44100);
+    const ch = s.loop ? loopAudio(u8, s.loop) : sampleAudio(u8, s);
+    /* (a sample or loop with no sound in it: nothing to play) */
+    if (!ch || !ch.length || !ch[0] || !ch[0].length) return void toast('That one is empty');
+    const buf = AU.ctx.createBuffer(ch.length, ch[0].length, s.rate || 44100);
     ch.forEach((d, i) => buf.copyToChannel(d, i));
     const src = AU.ctx.createBufferSource();
     src.buffer = buf;
@@ -210,8 +212,10 @@ export function mpjOpen(u8, file) {
         m.tracks[t].clips.some((c, k) => full(t, k)) &&
         S.tracks[t].type !== types[t]
     );
+    /* both questions first, then the changes: cancelling the second leaves the Track Setup as it was */
+    let match = false;
     if (wrong.length) {
-      const ok = await askDlg({
+      match = await askDlg({
         title: 'Set the tracks to match the project?',
         text:
           'In the project, ' +
@@ -220,7 +224,6 @@ export function mpjOpen(u8, file) {
         ok: 'Match the tracks',
         cancel: 'Leave them out'
       });
-      if (ok && !(await matchTypes(types))) return;
     }
     if (
       S.scn &&
@@ -234,6 +237,7 @@ export function mpjOpen(u8, file) {
       }))
     )
       return;
+    if (match && !(await matchTypes(types))) return;
     pushUndo();
     let dropped = 0,
       put = 0,
@@ -398,5 +402,8 @@ export function mpjOpen(u8, file) {
   );
   ov.addEventListener('keydown', e => e.key === 'Escape' && (stop(), close()));
   document.body.append(ov);
+  /* (focus in the dialog, so Escape closes it straight away) */
+  ov.tabIndex = -1;
+  ov.focus({ preventScroll: true });
   return m;
 }

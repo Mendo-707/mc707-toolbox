@@ -114,8 +114,20 @@ async function sendMfx(jobs, r, check = true) {
  * Give track t an effect: every clip's sound and the track's own (17 sounds), so it stays whichever
  * clip plays. Resolves false when the MC-707 is not connected, 'slow' when it had not finished after 20 s.
  */
-export async function trackFx(t, id) {
-  const was = FXN.track[t];
+export function trackFx(t, id) {
+  /* one at a time on a track: a choice made while another is going waits for it, and one overtaken by a
+     newer choice is skipped (their writes would interleave, the older landing last) */
+  const g = (GEN[t] = (GEN[t] || 0) + 1),
+    was = FXN.track[t];
+  /* the strip shows it sending from now (while it waits its turn too) */
+  FXN.track[t] = { id, label: labelOf(id), busy: true };
+  const run = (CHAIN[t] || Promise.resolve()).then(() => (g === GEN[t] ? trackFx1(t, id, was) : true));
+  CHAIN[t] = run.catch(() => {});
+  return run;
+}
+const CHAIN = {},
+  GEN = {};
+async function trackFx1(t, id, was) {
   const now = (FXN.track[t] = { id, label: labelOf(id), busy: true });
   try {
     if (!(await zxConnect())) {

@@ -16,13 +16,15 @@ const modeNote = n => {
   if (LV.mode === 'major') return r === 3 || r === 8 || r === 10 ? n + 1 : n;
   return r === 4 || r === 9 || r === 11 ? n - 1 : n;
 };
-/* each pattern's pitch classes tick by tick (32 a bar), kept until the next chord, for the key and mode now */
-const GRID = new Map();
+/* each pattern's pitch classes tick by tick (32 a bar), kept until the next chord, for the key and mode now;
+   kept per notes list, so a take changed in place (an overdub, an undo, its speed) is worked out again */
+const GRID = new WeakMap();
 function gridOf(f) {
   const sh = shiftFor(f, LV.key),
     conv = !!(f.key && lvModeFam(f.key.scale) !== LV.mode),
     key = f.id + '|' + LV.key + '|' + LV.mode;
-  let g = GRID.get(key);
+  const per = GRID.get(f.notes) || new Map();
+  let g = per.get(key);
   if (g) return g;
   const n = f.bars * 32;
   g = Array.from({ length: n }, () => null);
@@ -38,8 +40,9 @@ function gridOf(f) {
       if (g[t]) last = g[t];
       else g[t] = last;
     }
-  if (GRID.size > 400) GRID.clear();
-  GRID.set(key, g);
+  if (per.size > 40) per.clear();
+  per.set(key, g);
+  GRID.set(f.notes, per);
   return g;
 }
 /**

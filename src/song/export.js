@@ -5,6 +5,7 @@
 // Calls up the layers through hooks (core/hooks.js).
 import { clamp, toast } from '../core/dom.js';
 import { S } from '../core/state.js';
+import { devOn } from '../core/device.js';
 import { CRC_T } from '../core/crc.js';
 import { envInterp, velMul } from '../services/mc-controls.js';
 import { hooks } from '../core/hooks.js';
@@ -135,7 +136,8 @@ export function buildMidi(only) {
       }))
     ])
   ];
-  const list = only === undefined ? [0, 1, 2, 3, 4, 5, 6, 7] : [only];
+  /* (an MC-101's 4 tracks only: the others share its channels) */
+  const list = only === undefined ? [0, 1, 2, 3, 4, 5, 6, 7].filter(devOn) : [only];
   for (const ti of list) {
     const t = S.tracks[ti];
     const ch = t.ch - 1;

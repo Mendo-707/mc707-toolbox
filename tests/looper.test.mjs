@@ -94,8 +94,28 @@ test('Looper: tap to record, tap to close (Auto length), tap to overdub every ti
     out.undoNotes = __take(6).notes.length;
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'x' }));
     out.redo = (__take(6).layers || []).length;
+    /* 2× on a take with overdubs: its layers sped up too (it used to throw on them) */
+    const id = __take(6).id,
+      n0 = __take(6).notes.length;
+    a.live.riff.speed(id, 2);
+    out.fast = { bars: __take(6).bars, layers: (__take(6).layers || []).length, notes: __take(6).notes.length, n0 };
+    a.live.riff.speed(id, 0.5);
+    out.slow = { bars: __take(6).bars, notes: __take(6).notes.length };
+    /* deleted (once it's off its track): off its pad, and gone */
+    a.live.riff.del(id);
+    out.delPlaying = !!__take(6);
+    document.querySelector('.lpPad[data-t="6"] .lpStop')?.click();
+    __to(a.TR.tick + 70);
+    a.live.riff.del(id);
+    out.deleted = {
+      pad: JSON.parse(localStorage.getItem('mc707-live-loop-rec')).pads[6] ?? null,
+      fac: !!a.facById(id)
+    };
     return out;
   });
+  assert.deepEqual(r.fast, { bars: 2, layers: r.redo, notes: r.fast.n0 * 2, n0: r.fast.n0 });
+  assert.equal(r.slow.bars, 4, 'half speed: twice as long');
+  assert.deepEqual(r.deleted, { pad: null, fac: false }, 'a deleted take leaves its pad and the library');
   assert.equal(r.wait, 'wait', 'counting in');
   assert.equal(r.rec, 'rec');
   assert.equal(r.bars, 2, 'closed at 2 bars');

@@ -11,7 +11,7 @@ import { saveFile } from '../song/export.js';
 import { askDlg } from './dialogs.js';
 
 /* ---------- projects, folders and exit ---------- */
-PROJ.title = () => projTitle();
+/* (core/state.js calls PROJ.t, set in main.js, to show the title after an undo changes the project) */
 export function projTitle() {
   const n = PROJ.name || 'Untitled';
   document.title = n + (PROJ.dirty ? ' •' : '') + ' – MC707 / 101 Toolbox';

@@ -5,8 +5,8 @@
 //
 // Reads: S.
 import { toast } from '../core/dom.js';
-import { S, pushUndo, scheduleSave } from '../core/state.js';
-import { DEVS, DEV } from '../core/device.js';
+import { S, UI, pushUndo, scheduleSave } from '../core/state.js';
+import { DEVS, DEV, devOn } from '../core/device.js';
 import { hooks } from '../core/hooks.js';
 import { SCN_BARS, SCN_MAX, emptyClips, newRow, sameClip } from '../core/scene-model.js';
 import { ensureBars } from '../core/song-model.js';
@@ -109,6 +109,9 @@ export async function scenesToSong() {
   pushUndo();
   S.clips = [];
   S.markers = [];
+  /* (the MC-707 clip markers belonged to the old arrangement) */
+  S.clipMarks = [];
+  UI.sel = null;
   let at = 0;
   const open = Array(8).fill(null);
   const shut = t => {
@@ -117,7 +120,8 @@ export async function scenesToSong() {
   rs.forEach(r => {
     S.markers.push({ bar: at, name: r.name });
     for (let t = 0; t < 8; t++) {
-      const c = r.pick[t] >= 0 ? clipAt(t, r.pick[t]) : null;
+      /* (an MC-101's 4 tracks only) */
+      const c = devOn(t) && r.pick[t] >= 0 ? clipAt(t, r.pick[t]) : null;
       if (open[t] && sameClip(open[t].cell, c)) open[t].clip.len += r.bars;
       else {
         shut(t);

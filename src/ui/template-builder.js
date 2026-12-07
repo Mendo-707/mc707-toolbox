@@ -504,14 +504,15 @@ async function tbSave(close) {
   } catch (e) {
     return void toast('Could not make the project: ' + ((e && e.message) || e));
   }
-  if (TB.useLayout && devProj()) {
-    const types = TB.tracks.map(kindOf);
-    if (types.some((x, t) => S.tracks[t].type !== x) && !(await matchTypes(types))) return;
-  }
   const name = (TB.name || 'MY TEMPLATE').slice(0, 16),
     file = name.replace(/[^\w\- ]+/g, '').trim() || 'TEMPLATE';
   const where = await writeFile(file + '.mpj', made.bytes);
   if (!where) return;
+  /* the Track Setup follows the template's tracks once it is saved (not before: a cancelled save changes nothing) */
+  if (TB.useLayout && devProj()) {
+    const types = TB.tracks.map(kindOf);
+    if (types.some((x, t) => S.tracks[t].type !== x)) await matchTypes(types);
+  }
   close();
   const li = (...k) => el('li', {}, ...k);
   await askDlg({

@@ -215,18 +215,22 @@ export function patternOf(t, name, notes) {
     genre: PB.ctx.style
   };
 }
-/** The track a kind plays on: the track doing its job, else the kit track or the first tone track. */
+/**
+ * The track a kind plays on: the track doing its job, else the kit track or the first tone track, on this
+ * device (an MC-101's 4 tracks). -1 when the Track Setup has no track of that type at all (all drums, or
+ * all tones): the part can't be placed or played there.
+ */
 export function trackFor(t) {
   /* full kits: the kit track, or Drums 1, 2 and 3 */
   if (/^full/.test(t)) {
-    const drums = S.tracks.map((x, i) => (x.type === 'drum' ? i : -1)).filter(i => i >= 0),
+    const drums = S.tracks.map((x, i) => (x.type === 'drum' && devOn(i) ? i : -1)).filter(i => i >= 0),
       k = +t.slice(4);
-    return drumSetup() === 'one' ? Math.max(0, kitTrack()) : (drums[k - 1] ?? drums[0] ?? 0);
+    return drumSetup() === 'one' ? kitOn() : (drums[k - 1] ?? drums[0] ?? -1);
   }
   const ty = pbType(t),
     tr = trackOf(ty[3]);
   if (tr >= 0 && S.tracks[tr].type === ty[2] && devOn(tr)) return tr;
-  if (ty[2] === 'drum') return Math.max(0, kitTrack());
+  if (ty[2] === 'drum') return kitOn();
   /* a part this device has no track for shares the nearest one: the pad the chords' track, the arp the
      lead's (the MC-101 has Bass, Chords and Lead) */
   const near = { pad: 'chords', pluck: 'lead' }[t];
@@ -234,8 +238,14 @@ export function trackFor(t) {
     const n = trackOf(pbType(near)[3]);
     if (n >= 0 && devOn(n) && S.tracks[n].type === 'tone') return n;
   }
-  return toneTracksAll().find(x => devOn(x)) ?? toneTracksAll()[0] ?? 3;
+  return toneTracksAll().find(x => devOn(x)) ?? -1;
 }
+/* the kit track, if it is a drum track on this device; else the first drum track there is (-1: none) */
+const kitOn = () => {
+  const k = kitTrack();
+  if (k >= 0 && devOn(k) && S.tracks[k].type === 'drum') return k;
+  return S.tracks.findIndex((x, i) => x && x.type === 'drum' && devOn(i));
+};
 /** True when a part has no track of its own on this device and shares another part's. */
 export const sharesTrack = t => {
   const tr = trackOf(pbType(t)[3]);

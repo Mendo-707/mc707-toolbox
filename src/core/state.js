@@ -109,7 +109,7 @@ function backTo(st) {
   if (st.p !== PROJ.path || st.n !== PROJ.name) {
     PROJ.name = st.n;
     PROJ.path = st.p;
-    if (PROJ.title) PROJ.title();
+    if (PROJ.t) PROJ.t();
   }
 }
 /** The song in the app is not the open project file any more (a new, demo or saved-slot song): Save asks
@@ -117,7 +117,7 @@ function backTo(st) {
 export function projDetach() {
   PROJ.name = '';
   PROJ.path = '';
-  if (PROJ.title) PROJ.title();
+  if (PROJ.t) PROJ.t();
 }
 /** Save an undo step. Call BEFORE changing the song. */
 export function pushUndo() {
@@ -160,7 +160,7 @@ export const HOST = window.toolbox || null;
 export const BUSY = { write: '' };
 /** What the desktop app is called here: 'Windows app', 'Mac app' or 'Linux app' (null in a browser). */
 export const APP_NAME = HOST ? { darwin: 'Mac app', linux: 'Linux app' }[HOST.platform] || 'Windows app' : null;
-export const PROJ = { name: '', path: '', dirty: false, t: null, title: null };
+export const PROJ = { name: '', path: '', dirty: false, t: null };
 let saveT = 0;
 /** hold: no backup files written (as the app starts with no song it could load, until the latest backup has
  * been offered back, so the demo song does not take its place). */
