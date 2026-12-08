@@ -3,7 +3,7 @@
 // screenshot of the built app in a window frame beside what it does, in the feature's own colour, and a
 // promo picture of the best of it all (promo.png). Drawn at 1.5x so they stay sharp on high-density
 // screens. Run after npm run build:
-//   node scripts/feature-cards.mjs
+//   node scripts/feature-cards.mjs [--site DIR]
 // Needs the test tools (npm run tools). The screenshots use the tests' stand-in MIDI device.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -312,6 +312,11 @@ await page.setContent(promo(raw));
 await page.waitForTimeout(300);
 await page.screenshot({ path: path.join(OUT, 'promo.png') });
 console.log('made promo.png');
-for (const f of Object.values(raw)) fs.unlinkSync(f);
+/* --site DIR: keep the bare screenshots there (the project site, site/, is made from them) */
+const keep = process.argv.indexOf('--site');
+for (const [k, f] of Object.entries(raw)) {
+  if (keep > 0) fs.copyFileSync(f, path.join(process.argv[keep + 1], k + '.png'));
+  fs.unlinkSync(f);
+}
 await closeBrowser();
 console.log('made 0-banner.png');

@@ -11,9 +11,9 @@ name: Tests
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**', 'templates/**', 'screenshots/**']
+    paths-ignore: ['**.md', 'docs/**', 'templates/**', 'screenshots/**', 'site/**']
   pull_request:
-    paths-ignore: ['**.md', 'docs/**', 'templates/**', 'screenshots/**']
+    paths-ignore: ['**.md', 'docs/**', 'templates/**', 'screenshots/**', 'site/**']
   workflow_dispatch:
 
 concurrency:

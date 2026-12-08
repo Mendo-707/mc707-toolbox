@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MC707 / 101 Toolbox: songs, live sets and sounds for your Roland MC-707</title>
+    <meta
+      name="description"
+      content="Free song arranger, live performance tool and sound editor for the Roland MC-707 and MC-101. Windows, Mac, Linux and in your browser."
+    />
+    <meta name="theme-color" content="#e4e7eb" />
+    <link rel="icon" href="img/icon.png" type="image/png" />
+    <link rel="apple-touch-icon" href="img/icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="MC707 / 101 Toolbox" />
+    <meta
+      property="og:description"
+      content="Write songs, play live sets from 16 pads and edit every sound on your Roland MC-707 or MC-101. Free."
+    />
+    <meta property="og:image" content="https://mendo-707.github.io/mc707-toolbox/site/img/og.jpg" />
+    <meta property="og:url" content="https://mendo-707.github.io/mc707-toolbox/site/" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the content</a>
+
+    <header class="wrap top">
+      <a class="brand" href="#top" id="top"><img src="img/icon.png" alt="" />MC707 / 101 Toolbox</a>
+      <nav aria-label="Site">
+        <a href="#song">Modes</a>
+        <a href="#hardware">Hardware</a>
+        <a href="#get">Download</a>
+        <a href="https://github.com/Mendo-707/mc707-toolbox">GitHub</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <div class="wrap">
+        <section class="hero" aria-labelledby="h1">
+          <div class="hero-text">
+            <h1 id="h1">Songs, live sets and sounds for your MC-707</h1>
+            <p>
+              Write and arrange on your computer, play a set from 16 pads, and edit every sound. One USB cable
+              connects it all. Free for Windows, Mac, Linux and your browser.
+            </p>
+            <div class="hero-cta">
+              <a class="btn btn-main" href="../">Open in your browser</a>
+              <a class="btn" href="#get">Download the app</a>
+            </div>
+            <p class="hero-note">The browser version needs Chrome or Edge for MIDI.</p>
+          </div>
+          <figure class="shot hero-shot">
+            <img
+              src="img/live-1800.webp"
+              srcset="img/live-900.webp 900w, img/live-1800.webp 1800w"
+              sizes="(max-width: 1220px) 100vw, 1180px"
+              width="1800"
+              height="1125"
+              fetchpriority="high"
+              alt="Live Mode playing a set: the scene that is playing, seven scenes, the timeline of tracks, the looper and the 16 pads."
+            />
+          </figure>
+        </section>
+
+        <nav class="modes" aria-label="Modes">
+          <a href="#song" style="--lamp: var(--blue)"><i class="led"></i>Song</a>
+          <a href="#scene" style="--lamp: var(--orange)"><i class="led"></i>Scene</a>
+          <a href="#live" style="--lamp: var(--magenta)"><i class="led"></i>Live</a>
+          <a href="#synth" style="--lamp: var(--green)"><i class="led"></i>Synth</a>
+          <a href="#zencore" style="--lamp: var(--cyan)"><i class="led"></i>ZenCore editor</a>
+          <a href="#lab" style="--lamp: var(--yellow)"><i class="led"></i>Slime Lab</a>
+          <a href="#builder" style="--lamp: var(--red-lamp)"><i class="led"></i>Pattern Builder</a>
+        </nav>
+
+        <section class="mode" id="song" style="--lamp: var(--blue)">
+          <div class="mode-text">
+            <h2><span class="lamp" aria-hidden="true"></span>Song Mode</h2>
+            <p class="lede">Write a whole song, then hear it on the MC-707 note for note.</p>
+            <ul>
+              <li>Draw drums, bass, chords and melodies in a step grid or piano roll, or play them in.</li>
+              <li>Start from over 34,000 patterns in 50 styles, or let the song wizard sketch a song for you.</li>
+              <li>Lay patterns out on a timeline, down to 1/256 of a bar.</li>
+              <li>Record all 8 tracks as separate files over USB, or export MIDI.</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img
+              src="img/song-1800.webp"
+              srcset="img/song-900.webp 900w, img/song-1800.webp 1800w"
+              sizes="(max-width: 900px) 100vw, 780px"
+              width="1800"
+              height="1125"
+              loading="lazy"
+              alt="Song Mode: eight tracks of clips on a timeline, with the chords open in the pattern editor below and the pattern library on the left."
+            />
+          </figure>
+        </section>
+
+        <section class="mode" id="scene" style="--lamp: var(--orange)">
+          <div class="mode-text">
+            <h2><span class="lamp" aria-hidden="true"></span>Scene Mode</h2>
+            <p class="lede">Put the song on the MC-707, so it plays the whole thing by itself.</p>
+            <ul>
+              <li>A clips board laid out like the MC-707's own CLIP screen.</li>
+              <li>Make clips and scenes from your Song Mode arrangement in one click.</li>
+              <li>Write them over USB, or save a project file for the SD card.</li>
+              <li>Still experimental: try it on a project you can lose.</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img
+              src="img/scene-1800.webp"
+              srcset="img/scene-900.webp 900w, img/scene-1800.webp 1800w"
+              sizes="(max-width: 900px) 100vw, 780px"
+              width="1800"
+              height="1125"
+              loading="lazy"
+              alt="Scene Mode: a board of 16 clips per track, and the scene chain above it."
+            />
+          </figure>
+        </section>
+
+        <section class="mode" id="live" style="--lamp: var(--magenta)">
+          <div class="mode-text">
+            <h2><span class="lamp" aria-hidden="true"></span>Live Mode</h2>
+            <p class="lede">Play a set from 16 pads, laid out like the MC-707's.</p>
+            <ul>
+              <li>Pick a style and the app writes seven scenes that fit together.</li>
+              <li>Change scenes, swap parts and drop breaks, fills and builds on the beat.</li>
+              <li>Record your own loops into the set with a one-button looper.</li>
+              <li>Or switch on auto-pilot and let it run the set like a DJ would.</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img
+              src="img/live-crop-1800.webp"
+              srcset="img/live-crop-900.webp 900w, img/live-crop-1800.webp 1800w"
+              sizes="(max-width: 900px) 100vw, 780px"
+              width="1800"
+              height="729"
+              loading="lazy"
+              alt="Live Mode up close: the seven scenes of the set, the timeline, the looper with a loop pad for each melody track, and the 16 pads along the bottom."
+            />
+          </figure>
+        </section>
+
+        <section class="mode" id="synth" style="--lamp: var(--green)">
+          <div class="mode-text">
+            <h2><span class="lamp" aria-hidden="true"></span>Synth Mode</h2>
+            <p class="lede">The MC-707 as an eight-track synth for your DAW, with no plugin.</p>
+            <ul>
+              <li>Each track's audio goes to the DAW over USB; the DAW plays it on that track's MIDI channel.</li>
+              <li>Pick, edit and mix the sound on each track from one screen.</li>
+              <li>Save all eight sounds and the mix as a setup next to your DAW project.</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img
+              src="img/synth-1800.webp"
+              srcset="img/synth-900.webp 900w, img/synth-1800.webp 1800w"
+              sizes="(max-width: 900px) 100vw, 780px"
+              width="1800"
+              height="1125"
+              loading="lazy"
+              alt="Synth Mode: eight channel strips, each with a sound name, level, pan and mute and solo buttons."
+            />
+          </figure>
+        </section>
+
+        <section class="mode" id="zencore" style="--lamp: var(--cyan)">
+          <div class="mode-text">
+            <h2><span class="lamp" aria-hidden="true"></span>ZenCore editor</h2>
+            <p class="lede">Every setting of every tone and drum kit, on a big screen.</p>
+            <ul>
+              <li>Drag envelopes, filters and LFOs and hear the change as you make it.</li>
+              <li>All 91 MFX types, draggable key and velocity zones, and drum kit settings.</li>
+              <li>A sound browser with your sounds and the 2,770 factory tones, read from your own MC-707 update file.</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img
+              src="img/zen-1800.webp"
+              srcset="img/zen-900.webp 900w, img/zen-1800.webp 1800w"
+              sizes="(max-width: 900px) 100vw, 780px"
+              width="1800"
+              height="1125"
+              loading="lazy"
+              alt="The ZenCore editor on its Filter page, with the filter's response curve and its envelope."
+            />
+          </figure>
+        </section>
+
+        <section class="mode" id="lab" style="--lamp: var(--yellow)">
+          <div class="mode-text">
+            <h2><span class="lamp" aria-hidden="true"></span>Slime Lab</h2>
+            <p class="lede">Sound design that starts simple and goes as deep as you like.</p>
+            <ul>
+              <li>Start from one of ten classic sounds, or a blank tone.</li>
+              <li>Shape it with five knobs: Bright, Body, Shape, Motion and Space.</li>
+              <li>Grow six variations, pick one by ear, and go back to any earlier take.</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img
+              src="img/lab-1800.webp"
+              srcset="img/lab-900.webp 900w, img/lab-1800.webp 1800w"
+              sizes="(max-width: 900px) 100vw, 780px"
+              width="1800"
+              height="1125"
+              loading="lazy"
+              alt="The Slime Lab with a bass sound built and six variations to choose from."
+            />
+          </figure>
+        </section>
+
+        <section class="mode" id="builder" style="--lamp: var(--red-lamp)">
+          <div class="mode-text">
+            <h2><span class="lamp" aria-hidden="true"></span>Pattern Builder</h2>
+            <p class="lede">Drums, basslines, chords, pads and leads, made with a plugin's tools.</p>
+            <ul>
+              <li>Built on real music theory, with every note editable.</li>
+              <li>Hats with rolls and accents, Euclidean percussion, and an XY pad from simple to busy.</li>
+              <li>Fill Out the Band writes the other parts to go with the one you made.</li>
+              <li>Place it in your song, or save it to My Patterns.</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <img
+              src="img/pb-1800.webp"
+              srcset="img/pb-900.webp 900w, img/pb-1800.webp 1800w"
+              sizes="(max-width: 900px) 100vw, 780px"
+              width="1800"
+              height="1125"
+              loading="lazy"
+              alt="The Pattern Builder making a lead part, with its controls on the left and a piano roll of the notes."
+            />
+          </figure>
+        </section>
+      </div>
+
+      <section class="band" id="hardware">
+        <div class="wrap">
+          <h2>Made for the MC-707, and works with its relatives</h2>
+          <dl class="hw">
+            <div style="--lamp: var(--green)">
+              <dt>MC-707</dt>
+              <dd>Everything on this page. Some features have only been tested on a simulated MC-707, so reports from real hardware are welcome.</dd>
+            </div>
+            <div style="--lamp: var(--yellow)">
+              <dt>MC-101 (beta)</dt>
+              <dd>Its four tracks (drums, bass, chords, lead). The ZenCore editor is confirmed on a real MC-101. The app switches over when it finds one.</dd>
+            </div>
+            <div style="--lamp: var(--orange)">
+              <dt>MC-107 (experimental)</dt>
+              <dd>For an MC-101 running the community MC-107 firmware, with all 8 tracks on channels 1 to 8.</dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <div class="wrap">
+        <section class="get" id="get">
+          <div>
+            <h2>Download</h2>
+            <ul class="dl">
+              <li>
+                <b>Windows</b>
+                <div>An installer, or a portable .exe with no install.<span>Windows may say "protected your PC": click More info, then Run anyway. The app isn't code-signed.</span></div>
+              </li>
+              <li>
+                <b>Mac</b>
+                <div>A .dmg for Apple silicon or for Intel.<span>macOS can't check it: allow it under System Settings, Privacy &amp; Security, Open Anyway.</span></div>
+              </li>
+              <li>
+                <b>Linux</b>
+                <div>A .deb or an AppImage.<span>On Ubuntu 24.04 the AppImage needs libfuse2t64.</span></div>
+              </li>
+              <li>
+                <b>Browser</b>
+                <div>Nothing to install, in Chrome or Edge.<span>Everything works except real folders and Save As dialogs.</span></div>
+              </li>
+            </ul>
+            <a class="btn btn-main" href="https://github.com/Mendo-707/mc707-toolbox/releases/latest">Get the latest release</a>
+          </div>
+          <div>
+            <h2>Connect it</h2>
+            <ol class="steps">
+              <li>
+                <b>Plug in the MC-707 by USB</b>
+                <span>The app connects by itself. If it doesn't, press Auto-connect MC-707 in the MC-707 menu.</span>
+              </li>
+              <li>
+                <b>Press Play tracks 1 to 8</b>
+                <span>Each track should sound in turn.</span>
+              </li>
+              <li>
+                <b>Set the MC-707's MIDI channels</b>
+                <span>Turn MIDI Rx Auto Channel off, and set Track Channel 1-8 to CH1 to CH8. The app's tutorials walk through it.</span>
+              </li>
+            </ol>
+          </div>
+        </section>
+      </div>
+
+      <section class="final">
+        <div class="wrap">
+          <div>
+            <h2>Try it before you install anything</h2>
+            <p>No accounts, no tracking, and nothing you make leaves your computer.</p>
+          </div>
+          <a class="btn btn-main" href="../">Open in your browser</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <nav aria-label="Project">
+          <a href="https://github.com/Mendo-707/mc707-toolbox">Source on GitHub</a>
+          <a href="https://github.com/Mendo-707/mc707-toolbox/releases">Releases</a>
+          <a href="https://github.com/Mendo-707/mc707-toolbox/blob/main/CHANGELOG.md">What's new</a>
+          <a href="https://github.com/Mendo-707/mc707-toolbox/issues">Report a problem</a>
+          <a href="https://github.com/Mendo-707/mc707-toolbox/blob/main/LICENSE.md">Licence</a>
+        </nav>
+        <p>
+          Free to use, share and change for any noncommercial purpose (PolyForm Noncommercial 1.0.0). An
+          unofficial fan project. Roland and MC-707 are trademarks of Roland Corporation; this project isn't
+          made by, endorsed by or affiliated with Roland, and no Roland sounds or samples are included.
+        </p>
+      </div>
+    </footer>
+
+      </body>
+</html>

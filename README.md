@@ -204,6 +204,7 @@ scripts/        build, development server and code checks
 tests/          automated tests (Playwright, with a simulated MC-707)
 main.js         desktop app window, file dialogs, folders, keep-awake
 preload.js      the small bridge the page uses to reach those features
+site/           the project website (plain HTML and CSS, served by GitHub Pages at /site/)
 docs/           ARCHITECTURE.md, and the pictures in this README (scripts/feature-cards.mjs makes them)
 AGENTS.md       how to work on the code (for people and coding agents)
 ```
