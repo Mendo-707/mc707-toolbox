@@ -75,9 +75,12 @@ jobs:
       - name: Build the Linux apps
         if: runner.os == 'Linux'
         run: npm run ${{ matrix.dist }}
+      # the release gets its own copy of the files below, so this one only needs to last a day
+      # (artifacts count against the account's storage, and the default is 90 days)
       - uses: actions/upload-artifact@v4
         with:
           name: MC-707-Toolbox-${{ runner.os }}
+          retention-days: 1
           path: ${{ matrix.files }}
       - name: Attach them to the release
         if: github.event_name == 'release' || github.event.inputs.tag != ''

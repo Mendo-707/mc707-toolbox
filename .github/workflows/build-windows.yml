@@ -40,9 +40,12 @@ jobs:
         shell: bash
         run: node -e "const f='package.json',p=require('./'+f);p.build.win.signAndEditExecutable=true;require('fs').writeFileSync(f,JSON.stringify(p,null,2))"
       - run: npm run dist
+      # the release gets its own copy of the files below, so this one only needs to last a day
+      # (artifacts count against the account's storage, and the default is 90 days)
       - uses: actions/upload-artifact@v4
         with:
           name: MC-707-Toolbox
+          retention-days: 1
           path: |
             dist/MC-707-Toolbox-Setup.exe
             dist/MC-707-Toolbox.exe
