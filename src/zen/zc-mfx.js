@@ -1,6 +1,8 @@
 // MFX types for the editor: the parameters a type puts in the 32 MFX slots, and how a slot's stored
-// value (-20000 to +20000) turns into what you see (list entries from 0, whole numbers as they are,
-// decimals scaled: 0.05-10.00 Hz is stored as 5-1000).
+// value (-20000 to +20000) turns into what you see (list entries from 0, decimals scaled: 0.05-10.00 Hz
+// is stored as 5-1000). A whole-number setting that goes below zero (a gain of -15 to +15 dB, a pan of
+// L64 to 63R) is stored from zero, as the MC-707 keeps it: 0 dB is stored as 15 and centre pan as 64.
+// Read from a real unit's Distortion, Chorus, Space-D and Hexa-Chorus. (Decimal ones are not checked yet.)
 //
 // Reads: MFX_TYPES.
 import { MFX_TYPES } from './zc-mfx-data.js';
@@ -25,11 +27,13 @@ export function mfxParams(type) {
     return { name, kind: 'R', lo: a, hi: b, unit: c || '' };
   });
 }
+/* a whole-number setting that goes below zero is stored from zero */
+const base = sp => (sp.kind === 'R' && sp.lo < 0 ? sp.lo : 0);
 /** The stored slot value for a shown value. */
-export const stored = (sp, v) => (sp.kind === 'D' ? Math.round(v * 10 ** sp.dec) : Math.round(v));
+export const stored = (sp, v) => (sp.kind === 'D' ? Math.round(v * 10 ** sp.dec) : Math.round(v) - base(sp));
 /** The shown value for a stored slot value (kept inside the parameter's range). */
 export function shown(sp, s) {
-  const v = sp.kind === 'D' ? s / 10 ** sp.dec : s;
+  const v = sp.kind === 'D' ? s / 10 ** sp.dec : s + base(sp);
   return Math.max(sp.lo, Math.min(sp.hi, v));
 }
 /** Text for a shown value. */
@@ -47,6 +51,7 @@ export function mfxDefaults(type) {
     let v = sp.lo;
     if (/^Level$|Level$/.test(sp.name) && sp.kind === 'R' && sp.hi === 127) v = 127;
     else if (sp.unit === 'dB' && sp.lo < 0) v = 0;
+    else if (sp.kind === 'R' && sp.lo < 0 && sp.hi > 0 && !sp.unit) v = 0;
     else if (sp.unit === 'pan' || sp.unit === 'cent' || sp.unit === 'semi' || sp.unit === '%') v = Math.max(sp.lo, 0);
     else if (sp.unit === 'bal') v = 50;
     else if (sp.kind === 'R' && sp.hi === 127) v = 64;

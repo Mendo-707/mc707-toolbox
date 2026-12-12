@@ -15780,9 +15780,9 @@ html.os-darwin.native-menu #menubar .mproj {
     return { hits: kickHits(p), period: p.bars * 16 };
   }) : [];
   function clipMarkAt(q, pats, t, k2) {
-    const c = q.clips[t][k2], base = clipMark(c, pats, q.tones);
-    if (!c || !c.pump) return base;
-    return fnv(base + JSON.stringify([c.pump, pumpKicks(q, pats, pumpSource(q, pats, t, k2))]));
+    const c = q.clips[t][k2], base2 = clipMark(c, pats, q.tones);
+    if (!c || !c.pump) return base2;
+    return fnv(base2 + JSON.stringify([c.pump, pumpKicks(q, pats, pumpSource(q, pats, t, k2))]));
   }
   var stateOf = (was, now2) => !was ? "new" : was === now2 ? "written" : was === "!" + now2 ? "odd" : "changed";
   function clipState(q, pats, t, k2) {
@@ -15869,8 +15869,8 @@ html.os-darwin.native-menu #menubar .mproj {
   var parseNote = (s) => {
     const m = /^([A-G])([#b]?)(-?\d)$/.exec(s);
     if (!m) throw new Error("bad note " + s);
-    const base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0);
-    return (+m[3] + 1) * 12 + base;
+    const base2 = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0);
+    return (+m[3] + 1) * 12 + base2;
   };
   var LANES = [
     ["Kick", 36],
@@ -18233,8 +18233,8 @@ html.os-darwin.native-menu #menubar .mproj {
     };
     const pickStyles = (F, n) => shuffle(F.styles).slice(0, n);
     const tones = (R5, off, q, center) => {
-      const base = R5 + off + 48;
-      const ns = QUAL3[q].map((i) => base + i);
+      const base2 = R5 + off + 48;
+      const ns = QUAL3[q].map((i) => base2 + i);
       const m = ns.reduce((a, b) => a + b, 0) / ns.length;
       const sh = Math.round((center - m) / 12) * 12;
       return ns.map((n) => n + sh);
@@ -18354,12 +18354,12 @@ html.os-darwin.native-menu #menubar .mproj {
         });
       });
       shuffle(PROGS3.flatMap((p, pi) => PADV.map((v, vi) => [pi, vi]))).slice(0, 30).forEach(([pi, vi]) => {
-        const [pn, prog] = PROGS3[pi], [vn, iv, base] = PADV[vi];
+        const [pn, prog] = PROGS3[pi], [vn, iv, base2] = PADV[vi];
         const kn = nextKey(), R5 = KEYS[kn].root;
         const notes = [];
         for (let b = 0; b < 4; b++) {
           const off = prog[b % 4][0];
-          let ns = iv.map((i) => R5 + off + base + i);
+          let ns = iv.map((i) => R5 + off + base2 + i);
           const m = ns.reduce((a, c) => a + c, 0) / ns.length;
           const sh = Math.round((55 - m) / 12) * 12;
           ns = ns.map((n) => n + sh);
@@ -19882,12 +19882,12 @@ html.os-darwin.native-menu #menubar .mproj {
         });
       });
       shuffle(PG2.flatMap((p, pi) => PADV.map((v, vi) => [pi, vi]))).slice(0, C.pads).forEach(([pi, vi]) => {
-        const [pn, prog] = PG2[pi], [vn, iv, base] = PADV[vi];
+        const [pn, prog] = PG2[pi], [vn, iv, base2] = PADV[vi];
         const kn = nk(), R5 = KEYS[kn].root;
         const notes = [];
         for (let b = 0; b < 4; b++) {
           const off = prog[b % 4][0];
-          let ns = iv.map((i) => R5 + off + base + i);
+          let ns = iv.map((i) => R5 + off + base2 + i);
           const m = ns.reduce((a, c) => a + c, 0) / ns.length;
           const sh = Math.round((55 - m) / 12) * 12;
           ns = ns.map((n) => n + sh);
@@ -21595,9 +21595,9 @@ html.os-darwin.native-menu #menubar .mproj {
     const segNext2 = (segs, g) => segs[(segs.indexOf(g) + 1) % segs.length];
     const cellHits = (c) => typeof c[2] === "string" ? [...c[2]].map((x, i) => x === "x" ? [i, 1, i % 4 === 0 ? 100 : 86] : null).filter(Boolean) : c[2];
     function tile(total, len, hits, segs, emit, bass) {
-      for (let base = 0; base < total; base += len)
+      for (let base2 = 0; base2 < total; base2 += len)
         for (const h of hits) {
-          let s = base + h[0];
+          let s = base2 + h[0];
           if (s >= total) continue;
           let l = Math.min(h[1], total - s);
           const look4 = bass ? 0 : h[3] || 0;
@@ -21923,7 +21923,7 @@ html.os-darwin.native-menu #menubar .mproj {
   })();
   function flashFor(g, q, nm, push) {
     for (const [rid, rl, bars3, hits, pick8] of FLASH_RH) {
-      const total = bars3 * 16, base = { genre: g, bars: bars3, flash: rid };
+      const total = bars3 * 16, base2 = { genre: g, bars: bars3, flash: rid };
       const dn2 = [];
       hits.forEach(([s, a], i) => {
         const v = Math.round(96 + 31 * a);
@@ -21943,7 +21943,7 @@ html.os-darwin.native-menu #menubar .mproj {
           });
       }
       if (rid === "rush") hits.slice(4).forEach(([s]) => dn2.push({ s, l: 1, n: 2, v: 118 }));
-      push(Object.assign({ name: nm + " Flash: " + rl, type: "drum", notes: dn2, role: "Flash", pool: "fkit" }, base));
+      push(Object.assign({ name: nm + " Flash: " + rl, type: "drum", notes: dn2, role: "Flash", pool: "fkit" }, base2));
       for (const md of ["minor", "major"]) {
         const kn = md === "minor" ? "Am" : "C", R5 = KEYS[kn].root, ch2 = CH[md], sc2 = SCL[md], tag = " (" + (md === "minor" ? "Minor" : "Major") + ")";
         const kk = { keyName: kn, key: KEYS[kn] };
@@ -21956,7 +21956,7 @@ html.os-darwin.native-menu #menubar .mproj {
         push(
           Object.assign(
             { name: "Bass Flash: " + rl + tag, type: "tone", notes: bn, role: "Bass", pool: "fbass" },
-            base,
+            base2,
             kk
           )
         );
@@ -21977,7 +21977,7 @@ html.os-darwin.native-menu #menubar .mproj {
         push(
           Object.assign(
             { name: "Chords Flash: " + rl + tag, type: "tone", notes: cn, role: "Chords", pool: "fchords" },
-            base,
+            base2,
             kk
           )
         );
@@ -22002,7 +22002,7 @@ html.os-darwin.native-menu #menubar .mproj {
         push(
           Object.assign(
             { name: "Lead Flash: " + rl + tag, type: "tone", notes: ln, role: "Lead", pool: "flead" },
-            base,
+            base2,
             kk
           )
         );
@@ -24240,9 +24240,9 @@ html.os-darwin.native-menu #menubar .mproj {
   function voice2(g, prev, lo = 55, hi = 74, power) {
     const iv = power ? [0, 7, 12] : QUAL[g.q].slice(0, 4).map((x) => x % 12);
     let best = null, bd = 1e9;
-    for (let base = lo - 12; base <= hi; base++) {
-      if (base % 12 !== g.pc) continue;
-      const notes = power ? iv.map((x) => base + x) : [...new Set(iv.map((x) => clampN(base + x, base, base + 11)))].sort((a, b) => a - b);
+    for (let base2 = lo - 12; base2 <= hi; base2++) {
+      if (base2 % 12 !== g.pc) continue;
+      const notes = power ? iv.map((x) => base2 + x) : [...new Set(iv.map((x) => clampN(base2 + x, base2, base2 + 11)))].sort((a, b) => a - b);
       for (let inv = 0; inv < notes.length; inv++) {
         const v = notes.map((n, i) => i < inv ? n + 12 : n).sort((a, b) => a - b);
         if (v[0] < lo || v[v.length - 1] > hi + 2) continue;
@@ -24274,11 +24274,11 @@ html.os-darwin.native-menu #menubar .mproj {
     return hitsOver(sg, bars3, rh, (g, at2, l, [v]) => V.get(g).map((n) => ({ s: at2, l, n, v: hum2(v) })));
   }
   function bassTone(g, tok, sg, R5) {
-    const base = 33 + (g.pc - 9 + 12) % 12, q = QUAL[g.q];
-    const t = tok === "R" ? base : tok === "5" ? base + 7 : tok === "8" ? base + 12 : tok === "3" ? base + q[1] : tok === "7" ? base + (q[3] != null && q[3] < 12 ? q[3] : 10) : tok === "b" ? base + (q.includes(11) ? 11 : 10) : tok === "6" ? base + 9 : tok === "4" ? base + 5 : null;
+    const base2 = 33 + (g.pc - 9 + 12) % 12, q = QUAL[g.q];
+    const t = tok === "R" ? base2 : tok === "5" ? base2 + 7 : tok === "8" ? base2 + 12 : tok === "3" ? base2 + q[1] : tok === "7" ? base2 + (q[3] != null && q[3] < 12 ? q[3] : 10) : tok === "b" ? base2 + (q.includes(11) ? 11 : 10) : tok === "6" ? base2 + 9 : tok === "4" ? base2 + 5 : null;
     if (t != null) return clampN(t, 28, 55);
     const n = segNext(sg, g), nb = 33 + (n.pc - 9 + 12) % 12;
-    return clampN(n.pc === g.pc ? base - 2 : nb - 1, 28, 55);
+    return clampN(n.pc === g.pc ? base2 - 2 : nb - 1, 28, 55);
   }
   function bassPart(sg, bars3, rh, R5) {
     return hitsOver(sg, bars3, rh, (g, at2, l, [tok, v]) => [{ s: at2, l, n: bassTone(g, tok, sg, R5), v: hum2(v) }]);
@@ -24492,22 +24492,22 @@ html.os-darwin.native-menu #menubar .mproj {
     for (const [st, w] of DEG) if ((x -= w) < 0) return st;
     return 0;
   }
-  function bar(r, base, density) {
+  function bar(r, base2, density) {
     const on3 = [], out2 = [];
     for (let s = 0; s < 16; s++) on3.push(s === 0 || r() < density);
     for (let s = 0; s < 16; s++) {
       if (!on3[s]) continue;
       const next = on3[(s + 1) % 16] && s < 15, slide = next && r() < 0.28, acc = s % 4 === 0 ? r() < 0.5 : r() < 0.25;
-      out2.push({ s, l: slide ? 1.25 : r() < 0.5 ? 0.5 : 0.75, n: base + weighted(r), v: acc ? 122 : 86 });
+      out2.push({ s, l: slide ? 1.25 : r() < 0.5 ? 0.5 : 0.75, n: base2 + weighted(r), v: acc ? 122 : 86 });
     }
     return out2;
   }
-  function answer(r, first, base) {
+  function answer(r, first, base2) {
     return first.map((n) => {
       const x = { ...n, s: n.s + 16 };
       const q = r();
-      if (q < 0.15) x.n = base + weighted(r);
-      else if (q < 0.25) x.n = n.n + 12 <= base + 24 ? n.n + 12 : n.n;
+      if (q < 0.15) x.n = base2 + weighted(r);
+      else if (q < 0.25) x.n = n.n + 12 <= base2 + 24 ? n.n + 12 : n.n;
       else if (q < 0.32) x.v = n.v > 100 ? 86 : 122;
       return x;
     });
@@ -24515,8 +24515,8 @@ html.os-darwin.native-menu #menubar .mproj {
   for (const g of Object.keys(ACID)) {
     const [tag, roots, styles, low2] = ACID[g], r = mulberry(44061 + g.length * 977 + g.charCodeAt(0));
     for (let i = 0; i < 12; i++) {
-      const root = roots[i % roots.length], base = low2 + (root - low2 % 12 + 12) % 12, bars3 = i % 3 === 2 ? 1 : 2, density = [0.62, 0.72, 0.8, 0.55][i % 4];
-      const one = bar(r, base, density), notes = bars3 === 2 ? [...one, ...answer(r, one, base)] : one;
+      const root = roots[i % roots.length], base2 = low2 + (root - low2 % 12 + 12) % 12, bars3 = i % 3 === 2 ? 1 : 2, density = [0.62, 0.72, 0.8, 0.55][i % 4];
+      const one = bar(r, base2, density), notes = bars3 === 2 ? [...one, ...answer(r, one, base2)] : one;
       FAC.push({
         id: "ac-" + g + "-" + i,
         name: tag + " Acid: " + WORDS[i] + (bars3 === 1 ? " 1-bar" : "") + " (" + NOTE_NAMES[root] + "m)",
@@ -27911,11 +27911,11 @@ html.os-darwin.native-menu #menubar .mproj {
     let bars3 = GLUE_BARS.find((b) => b >= total - 1e-6), body = notes;
     for (const P2 of GLUE_BARS) {
       if (P2 >= total - 1e-6 || Math.abs(total / P2 - Math.round(total / P2)) > 1e-6) continue;
-      const base = notes.filter((n) => n.s < P2 * 16 - 1e-6), reps = Math.round(total / P2), exp2 = [];
-      for (let k2 = 0; k2 < reps; k2++) base.forEach((n) => exp2.push({ ...n, s: n.s + k2 * P2 * 16 }));
+      const base2 = notes.filter((n) => n.s < P2 * 16 - 1e-6), reps = Math.round(total / P2), exp2 = [];
+      for (let k2 = 0; k2 < reps; k2++) base2.forEach((n) => exp2.push({ ...n, s: n.s + k2 * P2 * 16 }));
       if (glueSig(exp2) === glueSig(notes)) {
         bars3 = P2;
-        body = base;
+        body = base2;
         break;
       }
     }
@@ -28229,7 +28229,7 @@ html.os-darwin.native-menu #menubar .mproj {
     for (const f of list4) {
       try {
         const m = parseMidiFile(new Uint8Array(await f.arrayBuffer()));
-        const base = f.name.replace(/\.(mid|midi)$/i, "");
+        const base2 = f.name.replace(/\.(mid|midi)$/i, "");
         const gs = m.groups.filter((g) => g.notes.length);
         if (!gs.length) {
           bad++;
@@ -28238,7 +28238,7 @@ html.os-darwin.native-menu #menubar .mproj {
         const parts5 = gs.map((g, i) => {
           const drum = g.ch === 9 || /drum|kit|perc|beat/i.test(g.name);
           return {
-            name: (gs.length === 1 ? base : g.name || base + " " + (i + 1)).slice(0, 40),
+            name: (gs.length === 1 ? base2 : g.name || base2 + " " + (i + 1)).slice(0, 40),
             type: drum ? "drum" : "tone",
             ch: g.ch,
             notes: g.notes,
@@ -29457,9 +29457,9 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     x.globalAlpha = 0.28;
     x.fillStyle = col;
-    for (let base = -c.off * 16; base < total; base += L3)
+    for (let base2 = -c.off * 16; base2 < total; base2 += L3)
       for (const n of p.notes) {
-        const s = base + n.s;
+        const s = base2 + n.s;
         if (n.s >= L3 || s < 0 || s >= total) continue;
         const yy = g.T + 4 + (p.type === "drum" ? n.n / 11 : 1 - (n.n - lo) / (hi - lo || 1)) * (g.ph - 12);
         x.fillRect(px(s / total), yy, Math.max(2, Math.min(n.l, total - s) / total * g.pw - 1), 3);
@@ -30961,7 +30961,7 @@ html.os-darwin.native-menu #menubar .mproj {
       GENRE_ORDER.forEach((g) => gs.append(el("option", { value: g, selected: UI.libGenre === g }, GENRE_LABELS[g])));
       gh.append(gs);
     }
-    const base = UI.libTab === "fac" ? FAC.map((f) => ({ kind: "fac", id: f.id, m: f })) : UI.libTab === "user" ? userLib().map((p) => ({ kind: "user", id: p.id, m: p })) : Object.values(S.patterns).map((p) => ({ kind: "proj", id: p.id, m: p }));
+    const base2 = UI.libTab === "fac" ? FAC.map((f) => ({ kind: "fac", id: f.id, m: f })) : UI.libTab === "user" ? userLib().map((p) => ({ kind: "user", id: p.id, m: p })) : Object.values(S.patterns).map((p) => ({ kind: "proj", id: p.id, m: p }));
     const pt = $("#prevTrack");
     pt.textContent = "";
     pt.append(el("option", { value: -1, selected: UI.prevTrack === -1 }, "Auto (first matching track)"));
@@ -30982,12 +30982,12 @@ html.os-darwin.native-menu #menubar .mproj {
       ...STYLES.filter((s) => UI.libGenre === "all" || s.genre === UI.libGenre).map((s) => [s.id, s.name])
     ];
     const keyMap = /* @__PURE__ */ new Map();
-    base.forEach((it) => {
+    base2.forEach((it) => {
       const k2 = keyLabel(it.m);
       if (k2) keyMap.set(k2, it.m.key ? it.m.key.root : 99);
     });
     const keyOpts = [["all", "Any key"], ...[...keyMap.entries()].sort((a, b) => a[1] - b[1]).map(([k2]) => [k2, k2])];
-    const bars3 = [...new Set(base.map((it) => it.m.bars))].sort((a, b) => a - b);
+    const bars3 = [...new Set(base2.map((it) => it.m.bars))].sort((a, b) => a - b);
     const barOpts = [["all", "Any length"], ...bars3.map((n) => [String(n), n + (n === 1 ? " bar" : " bars")])];
     const sel3 = $("#libSel");
     sel3.textContent = "";
@@ -31018,7 +31018,7 @@ html.os-darwin.native-menu #menubar .mproj {
       }
       return true;
     };
-    const items = base.filter(pass2);
+    const items = base2.filter(pass2);
     const byName = (a, b) => a.m.name.localeCompare(b.m.name);
     const sorters = {
       name: byName,
@@ -31028,7 +31028,7 @@ html.os-darwin.native-menu #menubar .mproj {
     };
     if (sorters[UI.libSort]) items.sort(sorters[UI.libSort]);
     const active = ["libType", "libGenre", "libRole", "libStyle", "libKey", "libBars", "libTempo"].filter((k2) => UI[k2] !== "all").length + (UI.libFav ? 1 : 0) + (tokens.length ? 1 : 0);
-    $("#libCount").textContent = items.length + " of " + base.length + " patterns";
+    $("#libCount").textContent = items.length + " of " + base2.length + " patterns";
     $("#libClear").style.visibility = active || UI.libSort !== "default" ? "visible" : "hidden";
     const hidden = ["libRole", "libStyle", "libKey", "libBars", "libTempo"].filter((k2) => UI[k2] !== "all").length + (UI.libSort !== "default" ? 1 : 0);
     $("#libMoreSum").textContent = hidden ? "More filters (" + hidden + " active)" : "More filters";
@@ -31039,7 +31039,7 @@ html.os-darwin.native-menu #menubar .mproj {
         el(
           "div",
           { class: "empty" },
-          UI.libTab === "proj" && !base.length ? "No patterns in this song yet. Place one from the factory library or double-click a track lane." : UI.libTab === "user" && !base.length ? "Nothing saved yet. Open a pattern in the editor and press Save to My patterns." : "No patterns match. Try removing a filter or a search word.",
+          UI.libTab === "proj" && !base2.length ? "No patterns in this song yet. Place one from the factory library or double-click a track lane." : UI.libTab === "user" && !base2.length ? "Nothing saved yet. Open a pattern in the editor and press Save to My patterns." : "No patterns match. Try removing a filter or a search word.",
           el("br"),
           el("button", { class: "btn sm", style: "margin-top:8px", onclick: libReset }, "Clear filters")
         )
@@ -33877,9 +33877,9 @@ html.os-darwin.native-menu #menubar .mproj {
       }
     }
     const top = 15, ph = h - top - 3;
-    for (let base = -c.off * 16; base < total; base += L3) {
+    for (let base2 = -c.off * 16; base2 < total; base2 += L3) {
       for (const n of p.notes) {
-        const s = base + n.s;
+        const s = base2 + n.s;
         if (n.s >= L3 || s < 0 || s >= total) continue;
         const px = s / total * w, pw = Math.max(1.5, Math.min(n.l, total - s) / total * w - 0.5);
         let yy;
@@ -34031,7 +34031,7 @@ html.os-darwin.native-menu #menubar .mproj {
   document.addEventListener("fullscreenchange", syncFullBtn);
 
   // src/core/version.js
-  var VERSION = "2.2.2";
+  var VERSION = "2.2.3";
   var LINKS = {
     home: "https://github.com/Mendo-707/mc707-toolbox",
     releases: "https://github.com/Mendo-707/mc707-toolbox/releases",
@@ -34114,10 +34114,10 @@ html.os-darwin.native-menu #menubar .mproj {
       const p = S.patterns[c.pat];
       if (!p || c.mute) continue;
       const L3 = (c.ll || p.bars) * 16, total = c.len * 16;
-      for (let base = -c.off * 16; base < total; base += L3) {
+      for (let base2 = -c.off * 16; base2 < total; base2 += L3) {
         for (const n of p.notes) {
           if (n.s >= L3) continue;
-          const s = base + n.s;
+          const s = base2 + n.s;
           if (s < 0 || s >= total) continue;
           out2.push({
             s: c.start * 16 + s,
@@ -37231,7 +37231,7 @@ html.os-darwin.native-menu #menubar .mproj {
   var devTrack = (t) => DEV === "101" ? Math.max(0, devNum(t) - 1) : t;
   function bankBTrack(l) {
     if (DEV !== "107") return -1;
-    const slot2 = (base, step2) => Math.floor((l - base) / step2), inB = (i) => i >= 4 * 17 && i < 8 * 17 ? Math.floor(i / 17) : -1;
+    const slot2 = (base2, step2) => Math.floor((l - base2) / step2), inB = (i) => i >= 4 * 17 && i < 8 * 17 ? Math.floor(i / 17) : -1;
     if (l >= KIT0) {
       const t = inB(slot2(KIT0, KIT_SLOT));
       if (t >= 0) return t;
@@ -37498,9 +37498,9 @@ html.os-darwin.native-menu #menubar .mproj {
   function allParams(kind) {
     if (ALL[kind]) return ALL[kind];
     const out2 = [];
-    for (const [key, blk, base, n, stride] of LAYOUT[kind])
+    for (const [key, blk, base2, n, stride] of LAYOUT[kind])
       for (let i = 0; i < n; i++)
-        for (const p of ZC_BLOCKS[blk].p) out2.push([pk(key, n > 1 ? i : null, p[0]), p, base + i * stride + p[1]]);
+        for (const p of ZC_BLOCKS[blk].p) out2.push([pk(key, n > 1 ? i : null, p[0]), p, base2 + i * stride + p[1]]);
     return ALL[kind] = out2;
   }
   var INDEX = {};
@@ -37535,11 +37535,11 @@ html.os-darwin.native-menu #menubar .mproj {
     const v = raw - p[6];
     return v < p[3] || v > p[4] ? null : v;
   }
-  function setVal(snd, key, val, base) {
+  function setVal(snd, key, val, base2) {
     const [p, off] = paramOf(snd.kind, key);
     snd.v[key] = val;
     snd.known.add(key);
-    if (base != null) zxWrite(base + off, encode(p, val));
+    if (base2 != null) zxWrite(base2 + off, encode(p, val));
   }
   var blockOf = (k2) => k2.slice(0, k2.indexOf("."));
   function runs2(kind, keys2) {
@@ -37554,11 +37554,11 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     return out2;
   }
-  function writeRuns(snd, base, keys2) {
+  function writeRuns(snd, base2, keys2) {
     for (const r of runs2(snd.kind, keys2)) {
       const data = [];
       for (const [k2, p] of r.items) data.push(...encode(p, snd.v[k2]));
-      zxWrite(base + r.start, data);
+      zxWrite(base2 + r.start, data);
     }
   }
   var MFX_TYPE = "MFX.mfxType";
@@ -37566,37 +37566,37 @@ html.os-darwin.native-menu #menubar .mproj {
   var MFX_RESET_MS = 300;
   var pause2 = (ms) => new Promise((r) => setTimeout(r, ms));
   var mfxJob = /* @__PURE__ */ new Map();
-  async function mfxAfterReset(snd, base, ks) {
-    const job2 = (mfxJob.get(base) || 0) + 1;
-    mfxJob.set(base, job2);
+  async function mfxAfterReset(snd, base2, ks) {
+    const job2 = (mfxJob.get(base2) || 0) + 1;
+    mfxJob.set(base2, job2);
     for (let tryN = 0; tryN < 2; tryN++) {
       await zxFlush();
       await pause2(MFX_RESET_MS);
-      if (job2 !== mfxJob.get(base)) return;
-      writeRuns(snd, base, new Set(ks));
+      if (job2 !== mfxJob.get(base2)) return;
+      writeRuns(snd, base2, new Set(ks));
       const copy = { kind: snd.kind, v: { ...snd.v }, known: /* @__PURE__ */ new Set() };
-      const r = await readSound(copy, base, new Set(ks));
-      if (job2 !== mfxJob.get(base)) return;
+      const r = await readSound(copy, base2, new Set(ks));
+      if (job2 !== mfxJob.get(base2)) return;
       if (!r.ok || ks.every((k2) => copy.v[k2] === snd.v[k2])) return;
     }
   }
-  function sendSound(snd, base, keys2) {
+  function sendSound(snd, base2, keys2) {
     const has2 = (k2) => !keys2 || keys2.has(k2);
     if (!has2(MFX_TYPE)) {
-      writeRuns(snd, base, keys2);
+      writeRuns(snd, base2, keys2);
       return Promise.resolve();
     }
     const later2 = MFX_PARAMS.filter((k2) => k2 in snd.v);
     writeRuns(
       snd,
-      base,
+      base2,
       new Set(
         allParams(snd.kind).map((x) => x[0]).filter((k2) => has2(k2) && !later2.includes(k2))
       )
     );
-    return later2.length ? mfxAfterReset(snd, base, later2) : Promise.resolve();
+    return later2.length ? mfxAfterReset(snd, base2, later2) : Promise.resolve();
   }
-  async function readSound(snd, base, keys2, progress) {
+  async function readSound(snd, base2, keys2, progress) {
     const rs = runs2(snd.kind, keys2);
     let ok = 0, bad = 0, done3 = 0, silent = 0;
     const take3 = (it, bytes) => {
@@ -37607,7 +37607,7 @@ html.os-darwin.native-menu #menubar .mproj {
       return true;
     };
     for (const r of rs) {
-      const data = await zxRead(base + r.start, r.end - r.start);
+      const data = await zxRead(base2 + r.start, r.end - r.start);
       if (data === void 0 && ok === 0 && ++silent >= 3) {
         for (const it of rs.flatMap((x) => x.items)) snd.known.delete(it[0]);
         return { ok, bad: rs.reduce((a, x) => a + x.items.length, 0), silent: true };
@@ -37620,7 +37620,7 @@ html.os-darwin.native-menu #menubar .mproj {
         }
       } else if (data === null && r.items.length > 1) {
         for (const it of r.items) {
-          const d = await zxRead(base + it[2], it[1][2]);
+          const d = await zxRead(base2 + it[2], it[1][2]);
           if (d && take3(it, d)) ok++;
           else {
             snd.known.delete(it[0]);
@@ -38062,10 +38062,10 @@ html.os-darwin.native-menu #menubar .mproj {
   function fwFields() {
     if (FIELDS) return FIELDS;
     FIELDS = [];
-    for (const [blk, base, n, stride, list4] of FW_MAP)
+    for (const [blk, base2, n, stride, list4] of FW_MAP)
       for (const f of list4.split(" ")) {
         const [, id, off, t] = /^(\w+):(\d+)([a-z])$/.exec(f);
-        for (let i = 0; i < n; i++) FIELDS.push([blk + (n > 1 ? i : "") + "." + id, base + i * stride + +off, t]);
+        for (let i = 0; i < n; i++) FIELDS.push([blk + (n > 1 ? i : "") + "." + id, base2 + i * stride + +off, t]);
       }
     return FIELDS;
   }
@@ -38147,8 +38147,8 @@ html.os-darwin.native-menu #menubar .mproj {
     });
     return out2;
   }
-  function fwRecord(snd, base) {
-    const r = base.slice(0, FW_REC);
+  function fwRecord(snd, base2) {
+    const r = base2.slice(0, FW_REC);
     for (const [k2, o, t] of fwFields()) {
       const x = snd.v[k2];
       if (x === void 0) continue;
@@ -38405,10 +38405,10 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     return out2.PRJa ? out2 : null;
   }
-  function clipSteps(u8, base, steps2) {
+  function clipSteps(u8, base2, steps2) {
     const out2 = [];
     for (let s = 0; s < steps2; s++) {
-      const b = base + STEP0 + s * STEP_SIZE, slots = [];
+      const b = base2 + STEP0 + s * STEP_SIZE, slots = [];
       for (let j = 0; j < 16; j++) {
         const note2 = u8[b + j];
         if (note2 === 255 || note2 > 127) continue;
@@ -38434,13 +38434,13 @@ html.os-darwin.native-menu #menubar .mproj {
     for (let t = 0; t < 8; t++) {
       const kind = MPJ_KINDS[u8[P2 + 532 + t * 256]] || "empty", clips = [];
       for (let k2 = 0; k2 < 16; k2++) {
-        const base = P2 + PRJ_CLIPS + (t * 17 + k2) * CLIP_SIZE, size = u8[base + 768], steps2 = u8[base + 769];
+        const base2 = P2 + PRJ_CLIPS + (t * 17 + k2) * CLIP_SIZE, size = u8[base2 + 768], steps2 = u8[base2 + 769];
         if (kind === "looper" || !(steps2 >= 1 && steps2 <= 128) || size > 5) {
           clips.push(null);
           continue;
         }
-        const slots = clipSteps(u8, base, steps2);
-        clips.push({ size, steps: steps2, sound: text(u8, base, 16), slots, notes: slots.reduce((n, s) => n + s.length, 0) });
+        const slots = clipSteps(u8, base2, steps2);
+        clips.push({ size, steps: steps2, sound: text(u8, base2, 16), slots, notes: slots.reduce((n, s) => n + s.length, 0) });
       }
       tracks3.push({ kind, sound: text(u8, P2 + PRJ_CLIPS + (t * 17 + 16) * CLIP_SIZE, 16), clips });
     }
@@ -38608,12 +38608,12 @@ html.os-darwin.native-menu #menubar .mproj {
     putText(u8, P2 + 16, song.name, 16);
     dv.setUint16(P2 + 32, Math.max(2e3, Math.min(3e4, Math.round(song.bpm * 100))), true);
     for (const c of song.clips) {
-      const base = P2 + PRJ_CLIPS2 + (c.t * 17 + c.k) * CLIP_SIZE2, drum = u8[P2 + 512 + c.t * 256 + 20] === 1;
-      for (const [o, v] of Object.entries(drum ? CLIP_ON.drum : CLIP_ON.tone)) u8[base + +o] = v;
-      u8[base + 768] = c.size;
-      u8[base + 769] = c.steps;
+      const base2 = P2 + PRJ_CLIPS2 + (c.t * 17 + c.k) * CLIP_SIZE2, drum = u8[P2 + 512 + c.t * 256 + 20] === 1;
+      for (const [o, v] of Object.entries(drum ? CLIP_ON.drum : CLIP_ON.tone)) u8[base2 + +o] = v;
+      u8[base2 + 768] = c.size;
+      u8[base2 + 769] = c.steps;
       for (let s = 0; s < 128; s++) {
-        const o = base + STEP02 + s * STEP_SIZE2, slots = s < c.steps && c.slots[s] || [];
+        const o = base2 + STEP02 + s * STEP_SIZE2, slots = s < c.steps && c.slots[s] || [];
         for (let j = 0; j < 16; j++) {
           const x = slots[j];
           u8[o + j] = x ? x.note : 255;
@@ -47606,9 +47606,10 @@ html.os-darwin.native-menu #menubar .mproj {
       return { name: name3, kind: "R", lo: a, hi: b, unit: c || "" };
     });
   }
-  var stored = (sp, v) => sp.kind === "D" ? Math.round(v * 10 ** sp.dec) : Math.round(v);
+  var base = (sp) => sp.kind === "R" && sp.lo < 0 ? sp.lo : 0;
+  var stored = (sp, v) => sp.kind === "D" ? Math.round(v * 10 ** sp.dec) : Math.round(v) - base(sp);
   function shown(sp, s) {
-    const v = sp.kind === "D" ? s / 10 ** sp.dec : s;
+    const v = sp.kind === "D" ? s / 10 ** sp.dec : s + base(sp);
     return Math.max(sp.lo, Math.min(sp.hi, v));
   }
   function mfxText(sp, v) {
@@ -47624,6 +47625,7 @@ html.os-darwin.native-menu #menubar .mproj {
       let v = sp.lo;
       if (/^Level$|Level$/.test(sp.name) && sp.kind === "R" && sp.hi === 127) v = 127;
       else if (sp.unit === "dB" && sp.lo < 0) v = 0;
+      else if (sp.kind === "R" && sp.lo < 0 && sp.hi > 0 && !sp.unit) v = 0;
       else if (sp.unit === "pan" || sp.unit === "cent" || sp.unit === "semi" || sp.unit === "%") v = Math.max(sp.lo, 0);
       else if (sp.unit === "bal") v = 50;
       else if (sp.kind === "R" && sp.hi === 127) v = 64;
@@ -50993,7 +50995,7 @@ html.os-darwin.native-menu #menubar .mproj {
         sp.forEach((p, i) => {
           if (p.kind !== "R" || Math.random() > 0.5) return;
           const k2 = MFX_PARAMS[i], span = p.hi - p.lo;
-          out2[k2] = Math.round(Math.max(p.lo, Math.min(p.hi, num3(v, k2) + gauss() * span * 0.2 * s * 2)));
+          out2[k2] = stored(p, Math.max(p.lo, Math.min(p.hi, shown(p, num3(v, k2)) + gauss() * span * 0.2 * s * 2)));
         });
         continue;
       }
@@ -53399,8 +53401,8 @@ html.os-darwin.native-menu #menubar .mproj {
     );
   }
   function tagsPart(inBank) {
-    const all = entries(), base = filterList(all, { ...B, tag: "", q: "" }), tags = [...new Set(all.flatMap((e) => e.tags || []))].sort((a, b) => a.localeCompare(b));
-    const n = (t) => base.filter((e) => (e.tags || []).includes(t)).length;
+    const all = entries(), base2 = filterList(all, { ...B, tag: "", q: "" }), tags = [...new Set(all.flatMap((e) => e.tags || []))].sort((a, b) => a.localeCompare(b));
+    const n = (t) => base2.filter((e) => (e.tags || []).includes(t)).length;
     const item = (label2, count, on3, fn, title) => el(
       "button",
       { type: "button", class: "zbCt zbTagF" + (on3 ? " on" : ""), title, onclick: fn },
@@ -53409,7 +53411,7 @@ html.os-darwin.native-menu #menubar .mproj {
     );
     return [
       el("h4", { class: "zbTagH" }, "Tag"),
-      tags.length ? item("Any", base.length, !B.tag, () => (B.tag = "", render()), "Sounds with any tag or none") : el("p", { class: "hint zbNoTags" }, "No tags yet. Pick sounds and use Tag ▾, or ⋯ › Name, type and tags."),
+      tags.length ? item("Any", base2.length, !B.tag, () => (B.tag = "", render()), "Sounds with any tag or none") : el("p", { class: "hint zbNoTags" }, "No tags yet. Pick sounds and use Tag ▾, or ⋯ › Name, type and tags."),
       ...tags.map(
         (t) => item(t, n(t), B.tag === t, () => (B.tag = B.tag === t ? "" : t, render()), "Only sounds tagged " + t)
       )
@@ -55147,9 +55149,9 @@ html.os-darwin.native-menu #menubar .mproj {
     const live3 = sending();
     let done3 = Promise.resolve();
     if (live3) {
-      const base = zeBase(), t = ZE.t, k2 = ZE.k;
+      const base2 = zeBase(), t = ZE.t, k2 = ZE.k;
       done3 = zeQuietly(
-        () => sendSound(snd, base, new Set(Object.keys(snd.v))),
+        () => sendSound(snd, base2, new Set(Object.keys(snd.v))),
         t,
         () => reselect(t, k2),
         capFor(snd)
@@ -55207,9 +55209,9 @@ html.os-darwin.native-menu #menubar .mproj {
         "Read track " + devNum(ZE.t) + " from the MC-107 first: the editor only sends to a bank B track once it has answered a read"
       );
     if (!await zxConnect()) return status2();
-    const snd = ZE.snd, base = zeBase();
+    const snd = ZE.snd, base2 = zeBase();
     zeQuietly(
-      () => sendSound(snd, base),
+      () => sendSound(snd, base2),
       ZE.t,
       () => reselect(ZE.t, ZE.k),
       capFor(snd)
@@ -55403,13 +55405,13 @@ html.os-darwin.native-menu #menubar .mproj {
     document.querySelectorAll(".zcKbK.held").forEach((x) => x.classList.remove("held"));
   }
   function keyboard() {
-    const base = 12 * (5 + KEYOCT.oct);
+    const base2 = 12 * (5 + KEYOCT.oct);
     const box = el("div", { class: "zcKb", "aria-label": "Play notes" });
     const whites = [];
-    for (let n = base; n <= base + 24; n++) if (![1, 3, 6, 8, 10].includes(n % 12)) whites.push(n);
+    for (let n = base2; n <= base2 + 24; n++) if (![1, 3, 6, 8, 10].includes(n % 12)) whites.push(n);
     const w = 100 / whites.length;
     const key = (n, cls, style) => {
-      const q = QWERTY[n - base];
+      const q = QWERTY[n - base2];
       return el(
         "button",
         {
@@ -55438,7 +55440,7 @@ html.os-darwin.native-menu #menubar .mproj {
     };
     whites.forEach((n, i) => box.append(key(n, "", "left:" + i * w + "%;width:" + w + "%")));
     whites.forEach((n, i) => {
-      if ([0, 2, 5, 7, 9].includes(n % 12) && n < base + 24)
+      if ([0, 2, 5, 7, 9].includes(n % 12) && n < base2 + 24)
         box.append(key(n + 1, " b", "left:" + ((i + 1) * w - w * 0.32) + "%;width:" + w * 0.64 + "%"));
     });
     const oct = (d) => () => {
@@ -55453,7 +55455,7 @@ html.os-darwin.native-menu #menubar .mproj {
         "div",
         { class: "zcKbTools" },
         tool("−", oct(-1), "Octave down (Z)"),
-        el("span", { class: "zcKbOct" }, "C" + (Math.floor(base / 12) - 1)),
+        el("span", { class: "zcKbOct" }, "C" + (Math.floor(base2 / 12) - 1)),
         tool("+", oct(1), "Octave up (X)"),
         tool(
           "Hold",
@@ -58776,9 +58778,9 @@ html.os-darwin.native-menu #menubar .mproj {
       return real[(real.indexOf(g.wrap ? real[0] : g) + 1) % real.length];
     };
     function tile(total, hits, segs, emit, bass) {
-      for (let base = 0; base < total; base += 16)
+      for (let base2 = 0; base2 < total; base2 += 16)
         for (const h of hits) {
-          let s = base + h[0];
+          let s = base2 + h[0];
           if (s >= total) continue;
           let l = Math.min(h[1], total - s);
           const look4 = bass ? 0 : h[3] || 0;
@@ -58858,10 +58860,10 @@ html.os-darwin.native-menu #menubar .mproj {
       for (let n = 55; n <= 91; n++) if (SC2[scale].includes(((n - R5) % 12 + 12) % 12)) sc2.push(n);
       const notes = [];
       let cur2 = 72 + R5 % 12;
-      for (let base = 0; base < total; base += 32) {
-        const answer2 = base / 32 % 2 === 1;
+      for (let base2 = 0; base2 < total; base2 += 32) {
+        const answer2 = base2 / 32 % 2 === 1;
         for (const [o, l, mv] of mot) {
-          const s = base + o;
+          const s = base2 + o;
           if (s >= total) continue;
           const g = segAt3(segs, total, s);
           if (mv === "C") {
@@ -59382,7 +59384,7 @@ html.os-darwin.native-menu #menubar .mproj {
     for (const [, src] of groups2) {
       const segs = harmony(src);
       if (!segs || segs.length < 2) continue;
-      const g = src.genre, prog = PROG.exec(src.name)[1], base = {
+      const g = src.genre, prog = PROG.exec(src.name)[1], base2 = {
         type: "tone",
         genre: g,
         bpm: src.bpm ?? null,
@@ -59395,7 +59397,7 @@ html.os-darwin.native-menu #menubar .mproj {
       const add2 = (role, pool, name3, notes, lively) => {
         if (!notes.length) return;
         uid[g] = (uid[g] || 0) + 1;
-        FAC.push({ ...base, id: "mx" + g + uid[g], name: role + ": " + name3 + " " + prog, notes, role, pool, lively });
+        FAC.push({ ...base2, id: "mx" + g + uid[g], name: role + ": " + name3 + " " + prog, notes, role, pool, lively });
       };
       const ctx2 = { segs, total: src.bars * 16, key: src.key, rnd: rnd6 };
       for (const p of pick(PADS, PER.pad, rnd6)) add2("Pad", "pad", p[0], pad(ctx2, p), false);
@@ -60201,7 +60203,7 @@ html.os-darwin.native-menu #menubar .mproj {
   function addTones(push, [prog, chords], keyName3, root, scale) {
     const key = { root, scale };
     for (const per of [16, 32]) {
-      const total = per * 4, base = { type: "tone", bars: total / 16, key, keyName: keyName3 }, tag = " " + prog;
+      const total = per * 4, base2 = { type: "tone", bars: total / 16, key, keyName: keyName3 }, tag = " " + prog;
       const each = (fn) => {
         const out2 = [];
         chords.forEach(([off, q], ci) => {
@@ -60218,7 +60220,7 @@ html.os-darwin.native-menu #menubar .mproj {
       };
       for (const [nm, cells] of BB_CHORD_RH)
         push({
-          ...base,
+          ...base2,
           name: "Chords: " + nm + tag,
           role: "Chords",
           pool: "chords",
@@ -60231,7 +60233,7 @@ html.os-darwin.native-menu #menubar .mproj {
         });
       for (const [nm, cells] of BB_BASS_RH)
         push({
-          ...base,
+          ...base2,
           name: "Bass: " + nm + tag,
           role: "Bass",
           pool: "bass",
@@ -60243,7 +60245,7 @@ html.os-darwin.native-menu #menubar .mproj {
         });
       for (const [nm, cells] of BB_PLUCK_RH)
         push({
-          ...base,
+          ...base2,
           name: "Pluck: " + nm + tag,
           role: "Lead",
           pool: "pluck",
@@ -60255,14 +60257,14 @@ html.os-darwin.native-menu #menubar .mproj {
           })
         });
       push({
-        ...base,
+        ...base2,
         name: "Pad: Organ drone" + tag,
         role: "Pad",
         pool: "pad",
         notes: each((o, s0, pc3, q) => voice5(pc3, q, 60).forEach((n) => o.push({ s: s0, l: 16, n, v: 80 })))
       });
       push({
-        ...base,
+        ...base2,
         name: "Pad: Swell" + tag,
         role: "Pad",
         pool: "pad",
@@ -60277,7 +60279,7 @@ html.os-darwin.native-menu #menubar .mproj {
           cells.forEach(
             ([p, l, d]) => b + p < total && notes.push({ s: b + p, l: Math.min(l, total - b - p), n: deg(d), v: p % 8 === 0 ? 112 : 98 })
           );
-        push({ ...base, name: "Lead: " + nm + tag, role: "Lead", pool: "lead", lively: true, notes });
+        push({ ...base2, name: "Lead: " + nm + tag, role: "Lead", pool: "lead", lively: true, notes });
       }
     }
   }
@@ -60416,7 +60418,7 @@ html.os-darwin.native-menu #menubar .mproj {
       const chords = chordsOf(src);
       if (!chords) continue;
       const prog = PROG2.exec(src.name)[1], scale = SCALES[src.key.scale] || SCALES.minor;
-      const base = {
+      const base2 = {
         type: "tone",
         genre: src.genre,
         bpm: src.bpm ?? null,
@@ -60428,7 +60430,7 @@ html.os-darwin.native-menu #menubar .mproj {
       };
       const add2 = (pool, role, name3, notes) => {
         if (notes.length)
-          FAC.push({ ...base, id: "lp" + uid++, name: role + ": " + name3 + " " + prog, notes, role, pool });
+          FAC.push({ ...base2, id: "lp" + uid++, name: role + ": " + name3 + " " + prog, notes, role, pool });
       };
       for (const [name3, rh, motif2] of pick8(LEADS, PER2.lead))
         add2(
@@ -61800,7 +61802,7 @@ html.os-darwin.native-menu #menubar .mproj {
   function addTones2(g, put6, [prog, chords], keyName3, root, major) {
     const fam = FAMILY[g], key = { root, scale: major ? "major" : "minor" }, scale = SCALES[key.scale];
     for (const per of [16, 32]) {
-      const total = per * 4, base = { type: "tone", bars: total / 16, key, keyName: keyName3 }, tag = " " + prog;
+      const total = per * 4, base2 = { type: "tone", bars: total / 16, key, keyName: keyName3 }, tag = " " + prog;
       const at2 = (s) => {
         const [off, q] = chords[Math.floor(s / per) % 4];
         return [(root + off) % 12, q];
@@ -61812,7 +61814,7 @@ html.os-darwin.native-menu #menubar .mproj {
       };
       const low2 = 36 + root, gtr = (pc3) => low2 + (pc3 - root + 12) % 12, bass = (pc3) => gtr(pc3) - 12;
       put6({
-        ...base,
+        ...base2,
         name: "Riff: Ringing chords" + tag,
         role: "Chords",
         pool: "chords",
@@ -61828,7 +61830,7 @@ html.os-darwin.native-menu #menubar .mproj {
       for (const [nm, cells] of HV_RIFFS[g]) {
         const lively = cells.length >= 12;
         put6({
-          ...base,
+          ...base2,
           name: "Riff: " + nm + tag,
           role: "Chords",
           pool: "chords",
@@ -61842,7 +61844,7 @@ html.os-darwin.native-menu #menubar .mproj {
           )
         });
         put6({
-          ...base,
+          ...base2,
           name: "Bass: " + nm + tag,
           role: "Bass",
           pool: "bass",
@@ -61857,7 +61859,7 @@ html.os-darwin.native-menu #menubar .mproj {
       }
       for (const [nm, cells] of HV_BASS[fam])
         put6({
-          ...base,
+          ...base2,
           name: "Bass: " + nm + tag,
           role: "Bass",
           pool: "bass",
@@ -61865,7 +61867,7 @@ html.os-darwin.native-menu #menubar .mproj {
             (o, b, pc3) => cells.forEach(([s, l, iv]) => o.push({ s: b + s, l, n: bass(pc3) + iv, v: s % 4 === 0 ? 116 : 100 }))
           )
         });
-      addPads(g, put6, base, tag, perBar, gtr);
+      addPads(g, put6, base2, tag, perBar, gtr);
       const line = (cells, center) => {
         const out2 = [];
         for (let b0 = 0; b0 < total; b0 += 32)
@@ -61883,13 +61885,13 @@ html.os-darwin.native-menu #menubar .mproj {
         return out2;
       };
       for (const [nm, cells] of HV_LEADS[g])
-        put6({ ...base, name: "Lead: " + nm + tag, role: "Lead", pool: "lead", lively: true, notes: line(cells, 64) });
+        put6({ ...base2, name: "Lead: " + nm + tag, role: "Lead", pool: "lead", lively: true, notes: line(cells, 64) });
       for (const [nm, cells] of HV_GTR2[fam])
-        put6({ ...base, name: "Guitar 2: " + nm + tag, role: "Lead", pool: "pluck", notes: line(cells, 57) });
+        put6({ ...base2, name: "Guitar 2: " + nm + tag, role: "Lead", pool: "pluck", notes: line(cells, 57) });
     }
   }
-  function addPads(g, put6, base, tag, perBar, gtr) {
-    const pad3 = (nm, fn) => put6({ ...base, name: "Pad: " + nm + tag, role: "Pad", pool: "pad", notes: perBar(fn) });
+  function addPads(g, put6, base2, tag, perBar, gtr) {
+    const pad3 = (nm, fn) => put6({ ...base2, name: "Pad: " + nm + tag, role: "Pad", pool: "pad", notes: perBar(fn) });
     const triad = (pc3, q, center) => {
       let r = pc3;
       while (r + 4 < center) r += 12;
@@ -63129,11 +63131,11 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     const pickFrom = (spec, occ2) => {
       const m = /^([a-z]+)(\d?)$/.exec(spec);
-      const base = m[1];
+      const base2 = m[1];
       const v = (m[2] ? +m[2] - 1 : 0) + (occ2 - 1);
-      const arr = picks[base];
-      if (!arr || !arr.length) return { base, id: null };
-      return { base, id: arr[v % arr.length] };
+      const arr = picks[base2];
+      if (!arr || !arr.length) return { base: base2, id: null };
+      return { base: base2, id: arr[v % arr.length] };
     };
     const occ = {};
     const sections = [];
@@ -64752,7 +64754,7 @@ html.os-darwin.native-menu #menubar .mproj {
     const w = WIZ, plan2 = wizPlan(w), st = plan2.st;
     stopAll();
     pushUndo();
-    let base = 0;
+    let base2 = 0;
     if (w.mode === "replace") {
       S.clips = [];
       S.patterns = {};
@@ -64764,7 +64766,7 @@ html.os-darwin.native-menu #menubar .mproj {
       S.loop = { on: false, start: 0, end: 8 };
       UI.sel = null;
       ED.selNotes.clear();
-    } else if (S.clips.length) base = Math.ceil(songEnd() / 8) * 8;
+    } else if (S.clips.length) base2 = Math.ceil(songEnd() / 8) * 8;
     if (w.mode === "replace") {
       S.bpm = w.bpm;
       S.swing = w.swing;
@@ -64782,11 +64784,11 @@ html.os-darwin.native-menu #menubar .mproj {
       const f = facById(fid);
       if (!f || len < 1) return;
       const pid = instShift(f, shiftFor(f, w.key), w.key, st.scale);
-      S.clips.push({ id: "c" + S.nextId++, t, start: base + start, len, off: 0, pat: pid });
+      S.clips.push({ id: "c" + S.nextId++, t, start: base2 + start, len, off: 0, pat: pid });
     };
     const kT = kitTrack(), bT = buildTrack();
     plan2.sections.forEach((sec) => {
-      S.markers.push({ bar: base + sec.start, name: sec.name.slice(0, 20) });
+      S.markers.push({ bar: base2 + sec.start, name: sec.name.slice(0, 20) });
       const shared = kT >= 0 && (DEV === "101" || bT === kT);
       if (shared && (sec.build || sec.impact)) {
         const c = sec.cells[kT], end = sec.build ? sec.build.bar : sec.bars, imp = DEV !== "101" && sec.impact ? 1 : 0;
@@ -64826,26 +64828,26 @@ html.os-darwin.native-menu #menubar .mproj {
     if (w.modulate && w.modulate.on) {
       const last3 = [...plan2.sections].reverse().find((s) => /drop|hook|chorus/.test(s.kind));
       if (last3) {
-        const from = base + last3.start;
+        const from = base2 + last3.start;
         S.clips.forEach((c) => {
           if (c.start >= from - 1e-9 && S.tracks[c.t].type === "tone")
             c.tr = clamp((c.tr || 0) + w.modulate.semi, -48, 48);
         });
       }
     }
-    ensureBars(base + plan2.total);
+    ensureBars(base2 + plan2.total);
     S.markers.sort((a2, b) => a2.bar - b.bar);
     if (w.opts.loop) {
       const d = plan2.sections.find((s) => /drop|hook/.test(s.kind));
       if (d) {
-        S.loop = { on: true, start: base + d.start, end: base + d.start + Math.min(d.bars, 16) };
-        S.cursor = base + d.start;
+        S.loop = { on: true, start: base2 + d.start, end: base2 + d.start + Math.min(d.bars, 16) };
+        S.cursor = base2 + d.start;
       }
     }
     closeWiz();
     hooks.renderAll();
     const a = $("#arr");
-    a.scrollLeft = Math.max(0, base * bw);
+    a.scrollLeft = Math.max(0, base2 * bw);
     toast("Song created. Press Space to play.");
     scheduleSave();
   }
@@ -64991,10 +64993,10 @@ html.os-darwin.native-menu #menubar .mproj {
     "sw:chords",
     "next"
   ];
-  var lvGridNotes = (base) => Array.from({ length: 16 }, (_, i) => base + i);
+  var lvGridNotes = (base2) => Array.from({ length: 16 }, (_, i) => base2 + i);
   var lvLayoutNotes = () => LV.padLayout === "kbd" ? lvKbdNotes(LV.padBase) : LV.padLayout === "drum" ? LV_DRUM_NOTES.slice() : lvGridNotes(LV.padBase);
   var LV_KBD_OFF = [0, 2, 4, 5, 7, 9, 11, 12, null, 1, 3, null, 6, 8, 10, null];
-  var lvKbdNotes = (base) => LV_KBD_OFF.map((o) => o == null ? null : base + o);
+  var lvKbdNotes = (base2) => LV_KBD_OFF.map((o) => o == null ? null : base2 + o);
   var LV_TOPFN = ["Oct −", null, null, "Step", null, null, null, "Oct +"];
   var LV_SAVE = [
     "mix",
@@ -65289,9 +65291,9 @@ html.os-darwin.native-menu #menubar .mproj {
   var MID = /* @__PURE__ */ new Set(["garage", "dubstep", "electro", "funk", "afro", "dembow"]);
   var tierOf = (gr) => FAST.has(gr) ? "fast" : MID.has(gr) ? "mid" : "slow";
   var hopTracks = () => [0, 1, 2].map(trackOf).filter((t) => t >= 0 && S.tracks[t].type === "drum");
-  function hopMake(kind, gr, base, rand = Math.random) {
+  function hopMake(kind, gr, base2, rand = Math.random) {
     const R5 = RATE[tierOf(gr)], m = KIND2[kind] ?? 0.5, segs = [];
-    let kit2 = base, last3 = -2 * BAR2;
+    let kit2 = base2, last3 = -2 * BAR2;
     const other = (k2) => (k2 + 1 + Math.floor(rand() * 2)) % 3;
     for (let bar2 = 0; bar2 < 16; bar2++) {
       const at2 = bar2 * BAR2, free = at2 - last3 >= 2 * BAR2;
@@ -65315,11 +65317,11 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     const sw = segs.filter((s) => s[3] === "switch");
     return {
-      base,
+      base: base2,
       segs: segs.map(([a, b, k2, w]) => {
         if (w === "switch") return [a, SPAN2, k2];
         const under = sw.filter((s) => s[0] <= a).pop();
-        const now2 = under ? under[2] : base;
+        const now2 = under ? under[2] : base2;
         return [a, b, k2 === now2 ? (k2 + 1) % 3 : k2];
       }).sort((x, y) => x[0] - y[0])
     };
@@ -67413,8 +67415,8 @@ html.os-darwin.native-menu #menubar .mproj {
     const opts2 = [];
     for (let inv = 0; inv < pcs.length; inv++) {
       const order2 = [...pcs.slice(inv), ...pcs.slice(0, inv)];
-      for (const base of [center - 12, center - 7, center, center + 5]) {
-        let n = nearest(order2[0], base);
+      for (const base2 of [center - 12, center - 7, center, center + 5]) {
+        let n = nearest(order2[0], base2);
         const v = [n];
         for (let i = 1; i < order2.length; i++) {
           n += ((order2[i] - n) % 12 + 12) % 12 || 12;
@@ -71452,8 +71454,8 @@ html.os-darwin.native-menu #menubar .mproj {
     if (a === "next" || a === "prev") {
       const n = LV.scenes.length;
       if (!n) return;
-      const base = LV.cues.filter((c) => c.type === "scene").pop();
-      let j = base ? base.idx : LV.cur;
+      const base2 = LV.cues.filter((c) => c.type === "scene").pop();
+      let j = base2 ? base2.idx : LV.cur;
       for (let k2 = 0; k2 < n; k2++) {
         j = (j + (a === "next" ? 1 : n - 1)) % n;
         if (!lvIsFlash(LV.scenes[j])) break;
@@ -71469,8 +71471,8 @@ html.os-darwin.native-menu #menubar .mproj {
     if (a === "rise:up") return liveRiser("up");
     if (a === "rise:down") return liveRiser("down");
     if (a === "en:up" || a === "en:down") {
-      const base = LV.cues.filter((c) => c.type === "energy").pop();
-      return liveEnergy((base ? base.n : LV.energy) + (a === "en:up" ? 1 : -1));
+      const base2 = LV.cues.filter((c) => c.type === "energy").pop();
+      return liveEnergy((base2 ? base2.n : LV.energy) + (a === "en:up" ? 1 : -1));
     }
     if (a.startsWith("lp:")) return loopAct(a);
     if (a.startsWith("sw:")) return liveSwap(a.slice(3));
@@ -71976,15 +71978,15 @@ html.os-darwin.native-menu #menubar .mproj {
     const pc3 = (n % 12 + 12) % 12;
     const offs = LV_KBD_OFF.filter((o) => o != null && o % 12 === pc3);
     if (!offs.length) return false;
-    let base = n - offs[0];
-    if (offs.length > 1 && n - 12 === LV.padBase) base = LV.padBase;
-    if (base === LV.padBase || base < 0 || base > 115) return false;
-    LV.padBase = base;
-    LV.padNotes = lvKbdNotes(base);
+    let base2 = n - offs[0];
+    if (offs.length > 1 && n - 12 === LV.padBase) base2 = LV.padBase;
+    if (base2 === LV.padBase || base2 < 0 || base2 > 115) return false;
+    LV.padBase = base2;
+    LV.padNotes = lvKbdNotes(base2);
     saveLive();
     liveRenderPads();
     liveRenderSettings();
-    toast("Pads follow the MC-707: octave now starts at " + noteLbl(base));
+    toast("Pads follow the MC-707: octave now starts at " + noteLbl(base2));
     return true;
   }
   var LV_KEYROWS = ["qwertyui", "asdfghjk"];
@@ -73404,8 +73406,8 @@ html.os-darwin.native-menu #menubar .mproj {
     const prev = LV.scenes[LV.cur], sc2 = LV.scenes[idx];
     if (!sc2 || lvIsFlash(sc2)) return;
     const jump = sc2.e - (prev ? prev.e : 0);
-    const base = hard || LV.entry === "hard" ? 0 : ENTRY_TICKS[LV.entry] || 32;
-    const toneFade = jump >= 4 ? Math.min(base, 8) : base;
+    const base2 = hard || LV.entry === "hard" ? 0 : ENTRY_TICKS[LV.entry] || 32;
+    const toneFade = jump >= 4 ? Math.min(base2, 8) : base2;
     LV.gap = null;
     LV.thin = null;
     LV.bov = null;
@@ -73487,7 +73489,7 @@ html.os-darwin.native-menu #menubar .mproj {
         cell.id,
         tick2,
         tone2 ? toneFade : 0,
-        top ? tone2 ? toneFade : 0 : tone2 ? toneFade : jump >= 4 ? 0 : base
+        top ? tone2 ? toneFade : 0 : tone2 ? toneFade : jump >= 4 ? 0 : base2
       );
     }
     if (len && sc2.kind === "build")
@@ -74089,7 +74091,7 @@ html.os-darwin.native-menu #menubar .mproj {
       toast("A break is already playing");
       return;
     }
-    const len = LV.brkLen || 32, U = Math.max(32, len), base = LV.sceneStart || 0, end = base + Math.ceil((TR.tick + 2 + len - base) / U) * U;
+    const len = LV.brkLen || 32, U = Math.max(32, len), base2 = LV.sceneStart || 0, end = base2 + Math.ceil((TR.tick + 2 + len - base2) / U) * U;
     lvQueueBreak(lvMakeBreak(kind || LV.brkStyle, len), end - len);
   }
   function lvQueueBreak(b, tick2) {
@@ -74663,8 +74665,8 @@ html.os-darwin.native-menu #menubar .mproj {
     return sc2 ? sc2.tick : LV.sceneStart;
   }
   function lvBoundary(unitBars) {
-    const base = lvBase(), U = Math.max(1, unitBars) * 32, from = Math.max(TR.tick, base);
-    return base + Math.ceil((from - base) / U) * U;
+    const base2 = lvBase(), U = Math.max(1, unitBars) * 32, from = Math.max(TR.tick, base2);
+    return base2 + Math.ceil((from - base2) / U) * U;
   }
   function lvAutoFill(sc2, nx, tick2) {
     const k2 = trackOf(0), newKit2 = nx.cells[k2] && sc2.cells[k2] && nx.cells[k2].id !== sc2.cells[k2].id;
@@ -76187,11 +76189,11 @@ html.os-darwin.native-menu #menubar .mproj {
     liveRenderCtlBar();
     toast("Raven preset: " + p[1]);
   }
-  function rvOctave(base, kind) {
+  function rvOctave(base2, kind) {
     const c = LV.ctl, wrap = el("div", { class: "rvKb " + kind }), blk = [1, 3, 6, 8, 10];
     let wx = 0;
     for (let i = 0; i < 12; i++) {
-      const n = base + i, isB = blk.includes(n % 12);
+      const n = base2 + i, isB = blk.includes(n % 12);
       const lab = kind === "mute" ? i < 8 ? String(i + 1) : ["All", "Fill", "Drop", "Brk"][i - 8] : c.trMode === "rel" ? i === 0 ? "0" : "+" + i : NOTEN[i];
       const tip = kind === "mute" ? i < 8 ? "Mute " + S.tracks[i].name : ["Unmute all", "Fill", "Build → Drop", "Break"][i - 8] : c.trMode === "rel" ? "Key +" + i + " from the set's key" : "Key of " + NOTEN[i];
       wrap.append(
@@ -76291,7 +76293,7 @@ html.os-darwin.native-menu #menubar .mproj {
     );
   }
   function ravenMc707(chSel2, noteIn2) {
-    const oct = (title, base, tip, set2, kind) => el(
+    const oct = (title, base2, tip, set2, kind) => el(
       "div",
       { class: "rvMap" },
       el(
@@ -76299,15 +76301,15 @@ html.os-darwin.native-menu #menubar .mproj {
         { class: "rvMapH" },
         el("b", {}, title),
         el("span", {}, "from"),
-        noteIn2(base, tip, (v) => {
+        noteIn2(base2, tip, (v) => {
           set2(v);
           saveLive();
           liveRenderPerf();
           liveRenderSettings();
         }),
-        el("em", {}, noteLbl(base))
+        el("em", {}, noteLbl(base2))
       ),
-      rvOctave(base, kind)
+      rvOctave(base2, kind)
     );
     return el(
       "div",
@@ -77486,11 +77488,11 @@ html.os-darwin.native-menu #menubar .mproj {
       ];
     }
     const hs = LV.hist;
-    let base = null;
-    for (const h of hs) if (h.tick <= tickf) base = h;
-    if (!base) base = hs[0] || { tick: 0, idx: LV.cur, ids: lvIds() };
-    const segs = [base];
-    for (const h of hs) if (h.tick > tickf && h.tick > base.tick) segs.push(h);
+    let base2 = null;
+    for (const h of hs) if (h.tick <= tickf) base2 = h;
+    if (!base2) base2 = hs[0] || { tick: 0, idx: LV.cur, ids: lvIds() };
+    const segs = [base2];
+    for (const h of hs) if (h.tick > tickf && h.tick > base2.tick) segs.push(h);
     if (LV.jam) lvJamAhead().forEach((a) => segs.push({ ...a, idx: a.scene ? LV.jam.to : LV.cur, start: a.tick }));
     LV.cues.filter((c) => c.type === "scene").forEach((c) => {
       if (!segs.some((s) => s.tick === c.tick && s.idx === c.idx)) {
@@ -86577,9 +86579,9 @@ html.os-darwin.native-menu #menubar .mproj {
     k2 = Math.max(0, Math.min(n, Math.round(k2)));
     const out2 = Array.from({ length: n }, (_, i) => Math.floor((i + 1) * k2 / n) - Math.floor(i * k2 / n) ? 1 : 0);
     const first = out2.indexOf(1);
-    const base = first > 0 ? out2.slice(first).concat(out2.slice(0, first)) : out2;
+    const base2 = first > 0 ? out2.slice(first).concat(out2.slice(0, first)) : out2;
     const r = (Math.round(rot) % n + n) % n;
-    return base.slice(n - r).concat(base.slice(0, n - r));
+    return base2.slice(n - r).concat(base2.slice(0, n - r));
   }
   var cycle = (pat2, len) => Array.from({ length: len }, (_, i) => pat2[i % pat2.length]);
   var CLAVES = [
@@ -86704,24 +86706,24 @@ html.os-darwin.native-menu #menubar .mproj {
     } else add(out2, at2 + 15.5, LANE_KEY.s, human(r, 96, hm), 0.5);
   }
   function genHats(o, bars3, r) {
-    const base = {
+    const base2 = {
       4: [0, 4, 8, 12],
       8: range(0, 16, 2),
       off: [2, 6, 10, 14],
       16: range(0, 16),
       gallop: [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15]
     }[o.rate] || range(0, 16), acc = ACCENTS[o.accent] || ACCENTS.off, hm = o.human / 100, dyn = o.dyn / 100, out2 = [], lane = o.cym === "ride" ? LANE_KEY.rd : LANE_KEY.h;
-    const keep5 = o.gaps > 0 ? euclid(Math.round(base.length * (1 - o.gaps / 100 * 0.55)), base.length, Math.floor(r() * 4)) : null;
+    const keep5 = o.gaps > 0 ? euclid(Math.round(base2.length * (1 - o.gaps / 100 * 0.55)), base2.length, Math.floor(r() * 4)) : null;
     for (let b = 0; b < bars3; b++) {
       const at2 = b * 16, opens = /* @__PURE__ */ new Set();
       if (o.open === "off")
-        base.filter((s) => s % 4 === 2).forEach((s) => r() < 0.25 + o.openAmt / 100 * 0.75 && opens.add(s));
+        base2.filter((s) => s % 4 === 2).forEach((s) => r() < 0.25 + o.openAmt / 100 * 0.75 && opens.add(s));
       if (o.open === "end")
         [14, 6].forEach((s, i) => (i === 0 ? r() < 0.4 + o.openAmt / 120 : r() < o.openAmt / 150) && opens.add(s));
       if (o.open === "euclid") euclid(1 + Math.round(o.openAmt / 100 * 4), 16, 2).forEach((x, s) => x && opens.add(s));
       const rolled = /* @__PURE__ */ new Set();
       for (let q = 0; q < 4; q++) if (r() < o.rolls / 100 * (q === 3 ? 0.7 : 0.25)) rolled.add(q);
-      base.forEach((s, i) => {
+      base2.forEach((s, i) => {
         if (keep5 && !keep5[i] && s % 4) return;
         if (rolled.has(Math.floor(s / 4))) return;
         const a = acc(s), v = 100 * (1 - dyn) + (34 + 90 * a) * dyn;
@@ -86916,10 +86918,10 @@ html.os-darwin.native-menu #menubar .mproj {
     return prog;
   }
   function subsFor(sym, mode, next) {
-    const base = sym.replace(/(7|maj7|m7|9|add9|6|sus2|sus4|5)$/, ""), d = degOf(sym), out2 = [];
+    const base2 = sym.replace(/(7|maj7|m7|9|add9|6|sus2|sus4|5)$/, ""), d = degOf(sym), out2 = [];
     if (!/\//.test(sym)) {
       out2.push(romanOf((d + 5) % 7, mode), romanOf((d + 2) % 7, mode), romanOf(d, PARALLEL(mode)));
-      out2.push(base.replace(/[°+]/g, "") + "sus4", base + "7", base.replace(/[°+]/g, "") + "add9");
+      out2.push(base2.replace(/[°+]/g, "") + "sus4", base2 + "7", base2.replace(/[°+]/g, "") + "add9");
       if (d === 4) out2.push("bII7");
     }
     if (next && !/^(i|I)\b/.test(next))
@@ -87274,8 +87276,8 @@ html.os-darwin.native-menu #menubar .mproj {
   function take2(o, c, r) {
     const [lo0, hi0] = REG2[o.reg] || REG2.mid, span = 7 + Math.round(o.range / 100 * 17), mid = (lo0 + hi0) / 2, lo = Math.round(mid - span / 2), hi = Math.round(mid + span / 2), scale = keyNotes(c.root, c.mode, lo - 12, hi + 12), units = phrase2(o, c.bars, r), cont = CONTOUR[o.contour] || CONTOUR.arch, cScale = span > 12 ? 1 : 0.6;
     const pcs0 = chordPcs(c.prog[0], c.mode).map((p) => (c.root + p) % 12);
-    let base = scale.reduce((b, n) => pcs0.includes(n % 12) && Math.abs(n - mid) < Math.abs(b - mid) ? n : b, scale[0]);
-    const bi2 = scale.indexOf(base);
+    let base2 = scale.reduce((b, n) => pcs0.includes(n % 12) && Math.abs(n - mid) < Math.abs(b - mid) ? n : b, scale[0]);
+    const bi2 = scale.indexOf(base2);
     const out2 = [];
     units.forEach((u, b) => {
       const lift = Math.round(cont[Math.floor(b * 4 / Math.max(1, c.bars)) % 4] * cScale);
@@ -90124,7 +90126,7 @@ html.os-darwin.native-menu #menubar .mproj {
     }
     stopAll();
     pushUndo();
-    const base = S.clips.length ? Math.ceil(songEnd() / 8) * 8 : 0;
+    const base2 = S.clips.length ? Math.ceil(songEnd() / 8) * 8 : 0;
     if (!S.clips.length) {
       S.bpm = LV.bpm;
       S.swing = LV.swing;
@@ -90145,7 +90147,7 @@ html.os-darwin.native-menu #menubar .mproj {
         const f = facById(run2.id);
         if (f) {
           const pid = lvCapPat(f, run2.key, run2.mode || LV.mode, st);
-          S.clips.push({ id: "c" + S.nextId++, t, start: base + run2.s, len: run2.e - run2.s, off: 0, pat: pid });
+          S.clips.push({ id: "c" + S.nextId++, t, start: base2 + run2.s, len: run2.e - run2.s, off: 0, pat: pid });
           count++;
         }
         run2 = null;
@@ -90169,15 +90171,15 @@ html.os-darwin.native-menu #menubar .mproj {
       if (g.x.idx !== lastIdx) {
         lastIdx = g.x.idx;
         const sc2 = LV.scenes[g.x.idx];
-        S.markers.push({ bar: base + g.s, name: (sc2 ? sc2.name : "Scene").slice(0, 20) });
+        S.markers.push({ bar: base2 + g.s, name: (sc2 ? sc2.name : "Scene").slice(0, 20) });
         if (sc2)
           for (let t = 0; t < 8; t++) {
             if (!devOn(t)) continue;
             const c = sc2.cells[t], r = c && c.clip === "random" ? LV_RCLIP[g.x.idx + ":" + t] : null, k2 = c && c.clip != null ? c.clip === "random" ? r != null ? r : -1 : c.clip : -1;
             if (k2 !== (pin[t] == null ? -1 : pin[t])) {
               const ms = cmMarks();
-              ms.filter((m) => m.t === t && m.bar === base + g.s).forEach((m) => ms.splice(ms.indexOf(m), 1));
-              ms.push({ t, bar: base + g.s, k: k2 });
+              ms.filter((m) => m.t === t && m.bar === base2 + g.s).forEach((m) => ms.splice(ms.indexOf(m), 1));
+              ms.push({ t, bar: base2 + g.s, k: k2 });
               pin[t] = k2;
             }
           }
@@ -90185,10 +90187,10 @@ html.os-darwin.native-menu #menubar .mproj {
     });
     cmMarks().sort((a, b) => a.bar - b.bar || a.t - b.t);
     S.markers.sort((a, b) => a.bar - b.bar);
-    ensureBars(base + endBar);
+    ensureBars(base2 + endBar);
     setMode("song");
     renderAll();
-    $("#arr").scrollLeft = Math.max(0, base * bw);
+    $("#arr").scrollLeft = Math.max(0, base2 * bw);
     scheduleSave();
     toast("Captured " + endBar + " bars into Song Mode (" + count + " clips)");
   }
@@ -90956,7 +90958,7 @@ html.os-darwin.native-menu #menubar .mproj {
     hits.sort(
       (a, b) => b[0] - a[0] || (a[1].bank || "").localeCompare(b[1].bank || "") || (a[1].no || 0) - (b[1].no || 0)
     );
-    const base = role === "drums" ? 1 : 3, fit2 = hits.filter(([n]) => n > base + 1), take3 = (fit2.length >= 12 ? fit2 : hits.slice(0, Math.max(12, fit2.length))).map(([, e]) => e);
+    const base2 = role === "drums" ? 1 : 3, fit2 = hits.filter(([n]) => n > base2 + 1), take3 = (fit2.length >= 12 ? fit2 : hits.slice(0, Math.max(12, fit2.length))).map(([, e]) => e);
     const out2 = [...list4, ...mine], seen2 = new Set(out2.map(itemKey));
     for (const e of take3) {
       if (out2.length >= POOL_MAX) break;
@@ -93656,20 +93658,20 @@ html.os-darwin.native-menu #menubar .mproj {
   var panText3 = (v) => v === 0 ? "C" : v < 0 ? "L" + -v : v + "R";
   function slotControl(p, i) {
     const [name3, kind, a, b, c, d] = p;
-    const base = { key: i, name: name3 };
-    if (kind === "S") return { ...base, min: 0, max: 1, list: ["OFF", "ON"] };
-    if (kind === "N") return { ...base, min: 0, max: NOTES.length - 1, list: NOTES };
-    if (kind === "L") return { ...base, min: 0, max: a.length - 1, list: a, unit: b || "" };
+    const base2 = { key: i, name: name3 };
+    if (kind === "S") return { ...base2, min: 0, max: 1, list: ["OFF", "ON"] };
+    if (kind === "N") return { ...base2, min: 0, max: NOTES.length - 1, list: NOTES };
+    if (kind === "L") return { ...base2, min: 0, max: a.length - 1, list: a, unit: b || "" };
     if (kind === "D") {
       const f = 10 ** c;
       return {
-        ...base,
+        ...base2,
         min: Math.round(a * f),
         max: Math.round(b * f),
         text: (v) => (v / f).toFixed(c) + (d ? " " + d : "")
       };
     }
-    return { ...base, min: a, max: b, text: (v) => c === "pan" ? panText3(v) : v + (c ? " " + c : "") };
+    return { ...base2, min: a, max: b, text: (v) => c === "pan" ? panText3(v) : v + (c ? " " + c : "") };
   }
   function mfxControls(type) {
     return mfxParams(type).map((sp, i) => {
@@ -93695,14 +93697,14 @@ html.os-darwin.native-menu #menubar .mproj {
     });
   }
   function byteControl([name3, at2, kind, a, b, c]) {
-    const base = { key: at2, name: name3 };
-    if (kind === "S") return { ...base, min: 0, max: 1, list: ["OFF", "ON"] };
-    if (kind === "L") return { ...base, min: 0, max: a.length - 1, list: a, unit: b || "" };
-    if (kind === "G") return { ...base, min: a, max: b, off: 64, text: (v) => (v > 0 ? "+" : "") + v + " dB" };
+    const base2 = { key: at2, name: name3 };
+    if (kind === "S") return { ...base2, min: 0, max: 1, list: ["OFF", "ON"] };
+    if (kind === "L") return { ...base2, min: 0, max: a.length - 1, list: a, unit: b || "" };
+    if (kind === "G") return { ...base2, min: a, max: b, off: 64, text: (v) => (v > 0 ? "+" : "") + v + " dB" };
     if (kind === "H")
-      return { ...base, min: a, max: b, off: 64, text: (v) => (v > 0 ? "+" : "") + (v / 2).toFixed(1) + " dB" };
-    if (kind === "M") return { ...base, min: 0, max: 99, text: (v) => 10 + v * 10 + " ms" };
-    return { ...base, min: a, max: b, text: (v) => v + (c ? " " + c : "") };
+      return { ...base2, min: a, max: b, off: 64, text: (v) => (v > 0 ? "+" : "") + (v / 2).toFixed(1) + " dB" };
+    if (kind === "M") return { ...base2, min: 0, max: 99, text: (v) => 10 + v * 10 + " ms" };
+    return { ...base2, min: a, max: b, text: (v) => v + (c ? " " + c : "") };
   }
   var typeOf2 = (sec) => {
     const m = FXN.master || {};

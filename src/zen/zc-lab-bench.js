@@ -10,7 +10,7 @@
 import { el, toast } from '../core/dom.js';
 import { ZE } from './zc-editor.js';
 import { MFX_PARAMS, paramOf } from './zc-tone.js';
-import { mfxParams } from './zc-mfx.js';
+import { mfxParams, shown, stored } from './zc-mfx.js';
 import { miniSvg } from './zc-lab-scope.js';
 import { KNOBS } from './zc-lab-knobs.js';
 
@@ -127,7 +127,7 @@ function mutateOnce(ctx, strength) {
         if (p.kind !== 'R' || Math.random() > 0.5) return;
         const k = MFX_PARAMS[i],
           span = p.hi - p.lo;
-        out[k] = Math.round(Math.max(p.lo, Math.min(p.hi, num(v, k) + gauss() * span * 0.2 * s * 2)));
+        out[k] = stored(p, Math.max(p.lo, Math.min(p.hi, shown(p, num(v, k)) + gauss() * span * 0.2 * s * 2)));
       });
       continue;
     }

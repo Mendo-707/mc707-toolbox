@@ -536,8 +536,8 @@ test('ZenCore effects: settings survive the MC-707 resetting them after a type c
   await page.waitForTimeout(1500);
   assert.deepEqual(
     await page.evaluate(() => [1, 2, 3, 4, 5].map(window.__slot)),
-    [64, 64, 0, 0, 127],
-    'the MC-707 ends up with the starting values'
+    [64, 64, 15, 15, 127],
+    'the MC-707 ends up with the starting values (0 dB is stored as 15)'
   );
   const lvl = await page.evaluate(() =>
     [...document.querySelectorAll('.zcC')].find(c => /^Level/.test(c.textContent)).textContent.replace(/\s+/g, '')
