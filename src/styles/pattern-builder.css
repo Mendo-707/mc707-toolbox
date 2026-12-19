@@ -10,8 +10,9 @@
   align-items: center;
   justify-content: center;
   padding: 12px;
-  background: radial-gradient(1400px 700px at 50% 20%, rgb(0 0 0 / 30%), transparent), rgb(0 0 0 / 64%);
-  backdrop-filter: blur(4px);
+  /* no backdrop blur: the app behind keeps moving while a pattern plays, and blurring the whole screen
+     again every frame held playback to about 20 frames a second */
+  background: radial-gradient(1400px 700px at 50% 20%, rgb(0 0 0 / 30%), transparent), rgb(0 0 0 / 72%);
   animation: pbFade 0.16s ease-out;
 }
 @keyframes pbFade {

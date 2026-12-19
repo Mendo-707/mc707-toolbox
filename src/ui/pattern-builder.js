@@ -33,6 +33,7 @@ import {
   makeScreen,
   patternOf,
   remember,
+  TYPES,
   trackFor,
   undo
 } from './pb-state.js';
@@ -97,16 +98,24 @@ function stop() {
 function tick() {
   W.raf = requestAnimationFrame(tick);
   if (!W.box) return;
-  const on = TR.playing && TR.mode === 'scenes' && TR.scn && TR.scn.pb;
+  const on = !!(TR.playing && TR.mode === 'scenes' && TR.scn && TR.scn.pb);
   if (W.playing && !on) ((W.playing = false), head());
-  W.box.classList.toggle('playing', !!on);
-  if (on) {
-    const st = ((TR.tick - TR.scn.from) % (PB.ctx.bars * 32)) / 2;
-    W.box.style.setProperty('--st', st.toFixed(2));
-    /* a grid showing other bars hides its playhead */
-    W.box
-      .querySelectorAll('.pbCvWrap[data-span]')
-      .forEach(w => w.classList.toggle('phOut', st < +w.dataset.from || st >= +w.dataset.from + +w.dataset.span));
+  if (on !== W.on) W.box.classList.toggle('playing', (W.on = on));
+  if (!on) return;
+  /* every frame touches only the playheads (setting it on the whole window restyled all of it each
+     frame, about 20 frames a second while playing), and only when it has moved */
+  const st = (((TR.tick - TR.scn.from) % (PB.ctx.bars * 32)) / 2).toFixed(2);
+  if (st === W.st && W.phs) return;
+  W.st = st;
+  if (!W.phs || !W.phs[0] || !W.phs[0].isConnected) {
+    W.phs = [...W.box.querySelectorAll('.pbPh')];
+    W.wraps = [...W.box.querySelectorAll('.pbCvWrap[data-span]')];
+  }
+  for (const ph of W.phs) ph.style.setProperty('--st', st);
+  /* a grid showing other bars hides its playhead */
+  for (const w of W.wraps) {
+    const out = +st < +w.dataset.from || +st >= +w.dataset.from + +w.dataset.span;
+    if (out !== w.classList.contains('phOut')) w.classList.toggle('phOut', out);
   }
 }
 
@@ -351,23 +360,23 @@ function render() {
     el('div', { class: 'pbBody' }, body)
   );
   W.box.dataset.screen = sc;
-  /* the displays follow their space: drawn once laid out, and again whenever the stage changes size */
+  W.phs = null;
+  W.on = undefined;
+  W.st = '';
+  /* the displays follow their space: drawn once laid out (the observer's first report comes then), and
+     again whenever the stage changes size; at most once a frame (they used to draw twice per change) */
   if (W.ro) W.ro.disconnect();
   const redraw = () => W.displays.forEach(d => d.draw());
-  requestAnimationFrame(() => {
-    redraw();
-    requestAnimationFrame(redraw);
-  });
-  if (window.ResizeObserver) {
-    let raf = 0,
-      first = true;
-    W.ro = new ResizeObserver(() => {
-      if (first) return void (first = false);
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(redraw);
-    });
-    W.box.querySelectorAll('.pbStage, .pbBand').forEach(x => W.ro.observe(x));
-  }
+  let raf = 0;
+  const soon = () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(redraw);
+  };
+  const stages = W.box.querySelectorAll('.pbStage, .pbBand');
+  if (window.ResizeObserver && stages.length) {
+    W.ro = new ResizeObserver(soon);
+    stages.forEach(x => W.ro.observe(x));
+  } else soon();
 }
 
 /* ---------- the window ---------- */
@@ -419,6 +428,8 @@ function close(keepClip = false) {
 /** Open the Pattern Builder (on a kind's screen when given one). */
 export function patternBuilderOpen(type, fromClip = false) {
   close(fromClip);
+  /* a kind the builder doesn't make (from an odd clip) opens where it was, instead of failing */
+  if (type && !/^full/.test(type) && !DRUMS.includes(type) && !TYPES.includes(type)) type = '';
   if (type && /^full/.test(type)) PB.screen = 'drums';
   else if (type) {
     if (DRUMS.includes(type)) ((PB.screen = 'drums'), (PB.drumTab = type));

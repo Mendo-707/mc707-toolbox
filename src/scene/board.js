@@ -117,7 +117,7 @@ function slot(t, k, sel, act) {
     inScene = !!sel && sel.pick[t] === k,
     uses = c ? clipUses(q, t, k) : 0,
     ck = checked(t, k),
-    cur = SC.edit && SC.t === t && SC.k === k;
+    cur = SC.t === t && SC.k === k;
   const tip = p
     ? 'Clip ' +
       (k + 1) +

@@ -547,6 +547,21 @@ body[data-mode='scene'] #scene {
   border-top: 3px solid var(--tc);
   background: var(--panel);
 }
+.scnDockEmpty {
+  align-items: center;
+  justify-content: center;
+}
+.scnDockMsg {
+  max-width: 560px;
+  padding: 24px;
+  text-align: center;
+}
+.scnDockMsg h3 {
+  margin: 0 0 6px;
+}
+.scnDockMsg .hint {
+  margin: 0 0 14px;
+}
 .scnDockHead {
   display: flex;
   flex-wrap: wrap;

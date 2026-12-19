@@ -412,10 +412,24 @@ export function liveBpm(d) {
 }
 
 /**
- * New patterns while playing: from the next bar the tone parts drop out and the drums carry on; the
- * new set's drums take over halfway, and its first scene comes in after 2 or 4 bars (on a phrase line).
+ * A new genre while playing: its set comes in like New patterns, while the tempo glides to the new one
+ * (4 bars for a big change, 2 for a small one). Half or double the tempo (87 to 174) needs no glide: the
+ * pulse is the same, so the new set simply lands. Returns the bars it takes.
  */
-export function lvBlendIn() {
+export function lvGenreIn(from) {
+  const r = LV.bpm / from,
+    same = Math.abs(r - 2) < 0.08 || Math.abs(r - 0.5) < 0.02,
+    big = Math.abs(LV.bpm - from) > 12;
+  return lvBlendIn({ bars: big && !same ? 4 : 2, from: same ? 0 : from });
+}
+
+/**
+ * New patterns while playing: from the next bar the tone parts fade out (half a bar) and the drums carry
+ * on; in the last bar the drums play a fill (when fills are on), and the whole new set lands together on
+ * the downbeat after 2 bars (1 bar on Hard cut). The drums used to switch on their own halfway, without a
+ * fill, and the new set took 2 or 4 bars.
+ */
+export function lvBlendIn(opts = {}) {
   LV.jam = null;
   LV.cues = LV.cues.filter(
     c =>
@@ -423,11 +437,19 @@ export function lvBlendIn() {
       !(c.type === 'fill' && c.auto)
   );
   const t0 = lvBoundary(1),
-    bars = Math.random() < 0.5 ? 2 : 4,
+    bars = opts.bars || (LV.entry === 'hard' ? 1 : 2),
     end = t0 + bars * 32;
+  /* a new genre: the tempo glides from where it was to the new one while the set comes in */
+  LV.glide = opts.from && Math.abs(opts.from - LV.bpm) >= 1 ? { from: opts.from, t0, t1: end } : null;
   LV.cues.push({ type: 'blend', tick: t0 });
-  LV.cues.push({ type: 'blendDrums', tick: t0 + Math.max(1, Math.floor(bars / 2)) * 32 });
-  LV.cues.push({ type: 'scene', idx: 0, tick: end });
+  /* a fill on the beat playing now leads into the new set */
+  const k = trackOf(0);
+  if (LV.fills && bars > 1 && LV.fillIds.length && lvTop(k)) {
+    const f = facById(lvRand(LV.fillIds));
+    if (f) LV.cues.push({ type: 'fill', tick: end - 32, end, f, auto: true });
+  }
+  /* everything new arrives at once, at full level: after the drums alone, a slow fade-in sounds late */
+  LV.cues.push({ type: 'scene', idx: 0, tick: end, hard: true, fresh: true });
   lvSortCues();
   LV.ver++;
   return bars;

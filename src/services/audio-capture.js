@@ -247,7 +247,9 @@ export function capCloseAll() {
   Object.keys(AUDREC.caps).forEach(capClose);
 }
 /* ---- per-track inputs: Windows often lists the MC-707's USB audio as separate stereo inputs
-   (Mix, Track 1 … Track 8) instead of one 20-channel input, so each track can pick its own input and channels. ---- */
+   (Mix, Track 1 … Track 8) instead of one 20-channel input, so each track can pick its own input and channels.
+   On Linux, Chromium only gets the first two of the 20 channels from PipeWire, so there the inputs are
+   split into stereo pairs by PipeWire itself (scripts/linux/mc707-pipewire.sh) and picked the same way. ---- */
 export const RT_KEYS = ['mix', 't0', 't1', 't2', 't3', 't4', 't5', 't6', 't7', 'ext'];
 export const rtDefPair = k =>
   k === 'mix' ? 0 : k === 'ext' ? 9 : AUD.stemPairs[+k.slice(1)] >= 0 ? AUD.stemPairs[+k.slice(1)] : +k.slice(1) + 1;
@@ -272,7 +274,8 @@ export function rtAutoMatch() {
     n++;
   };
   for (const d of rtMcDevs()) {
-    const L = d.label;
+    /* PipeWire setups on Linux often name the inputs MC707_Track_1, MC707_Mix and so on */
+    const L = d.label.replace(/_/g, ' ');
     let m;
     if ((m = /track\s*(\d)/i.exec(L))) set('t' + (+m[1] - 1), d.deviceId);
     else if (/\b(mix|master|main)\b/i.test(L)) set('mix', d.deviceId);

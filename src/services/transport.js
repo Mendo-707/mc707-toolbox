@@ -280,6 +280,10 @@ export function advance() {
    Shorter stalls (a browser tab's ordinary hiccups) are covered by planning ahead, with nothing audible. */
 const LATE = 0.25,
   AHEAD = 0.2; /* how far ahead notes are scheduled (s) */
+/* the Pattern Builder redraws its whole window on a change (up to a few hundred ms on a slow computer), so
+   while it plays it plans further ahead; a change is then heard a little later, which suits editing.
+   Live Mode and the song keep the short plan, so pads and mutes answer at once. */
+const ahead = () => (TR.mode === 'scenes' && TR.scn && TR.scn.pb ? 0.35 : AHEAD);
 let errToast = 0;
 /** A tick that went wrong: logged, shown at most every 30 s, and the clock carries on. */
 function tickError(e, tick) {
@@ -310,7 +314,7 @@ export function sched() {
     TR.nextTime = ctx.currentTime + 0.01;
     TR.late = (TR.late || 0) + 1;
   }
-  const horizon = ctx.currentTime + AHEAD;
+  const horizon = ctx.currentTime + ahead();
   while (TR.nextTime < horizon && !TR.ending) {
     const tick = TR.tick;
     /* one bad tick never stops the music: it is logged and the clock moves on */

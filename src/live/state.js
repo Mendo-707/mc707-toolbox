@@ -7,6 +7,7 @@ import { DEV } from '../core/device.js';
 import { STYLES } from '../library/styles.js';
 import { S } from '../core/state.js';
 import { trackOf } from '../core/tracks.js';
+import { TR } from '../services/transport.js';
 /** How long a part fades in or out at a scene change, in ticks, for each Entry setting ('hard' = 0). */
 export const ENTRY_TICKS = { smooth: 32, slow: 64, long: 128, vlong: 256 };
 
@@ -199,7 +200,20 @@ export const LV = Object.assign(
   }
 );
 /* Live's tempo and swing, read by the transport while Live Mode plays */
-export const liveTempo = () => LV.bpm;
+/**
+ * The tempo playing now. A genre change glides from the old tempo to the new one (LV.bpm) while the new
+ * set comes in (LV.glide: from, t0, t1 in ticks), eased so it leaves and lands gently. The MC-707's clock
+ * follows it, since every tick is timed by it.
+ */
+export function liveTempo() {
+  const g = LV.glide;
+  if (!g) return LV.bpm;
+  const x = (TR.tick - g.t0) / (g.t1 - g.t0);
+  if (x >= 1 || !(g.t1 > g.t0)) return LV.bpm;
+  if (x <= 0) return g.from;
+  const e = x * x * (3 - 2 * x);
+  return g.from + (LV.bpm - g.from) * e;
+}
 export const liveSwingAmt = () => LV.swing;
 (function fixLive() {
   if (LV.layout !== LV_LAYOUT) {

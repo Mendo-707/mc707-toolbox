@@ -7,9 +7,10 @@
 // Reads: LV, STYLES.
 // Owns: localStorage 'mc707-live-pick' ('0' = do not ask when Live Mode opens), 'mc707-live-recent' (the
 // styles picked lately, newest first).
-import { $, el } from '../core/dom.js';
+import { $, el, toast } from '../core/dom.js';
 import { FAMLABEL, FAMS, STYLES } from '../library/styles.js';
-import { LV, lvStyle } from './state.js';
+import { LV, liveTempo, lvStyle } from './state.js';
+import { lvGenreIn, lvOn } from './cues.js';
 import { liveNewSet } from './scene-templates.js';
 import { liveRender } from './panels.js';
 import { liveSettingsOpen } from './settings-page.js';
@@ -85,7 +86,22 @@ export function liveGenrePick() {
   const pick = id => {
     close();
     remember(id);
-    if (id !== LV.style || !LV.scenes.length) liveNewSet(id);
+    if (id !== LV.style || !LV.scenes.length) {
+      /* while playing, the new genre comes in on the beat and the tempo glides to it */
+      const playing = lvOn() && LV.scenes.length,
+        from = liveTempo();
+      liveNewSet(id);
+      if (playing) {
+        const bars = lvGenreIn(from);
+        toast(
+          lvStyle().name +
+            ' comes in over ' +
+            bars +
+            ' bars' +
+            (LV.glide ? ', the tempo gliding from ' + Math.round(from) + ' to ' + LV.bpm + ' BPM' : '')
+        );
+      }
+    }
     liveRender();
   };
   let fam = cur.fam || FAMS[0],

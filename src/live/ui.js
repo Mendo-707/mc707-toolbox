@@ -331,7 +331,7 @@ export function liveInit() {
           liveNewSet();
           if (lvOn()) {
             const bars = lvBlendIn();
-            toast('New patterns: down to the drums, the new set comes in over ' + bars + ' bars');
+            toast('New patterns: down to the drums, the new set lands in ' + bars + (bars === 1 ? ' bar' : ' bars'));
           } else toast('New set built from ' + lvStyle().name);
           liveRender();
         },

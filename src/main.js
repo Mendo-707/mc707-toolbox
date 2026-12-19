@@ -85,6 +85,7 @@ import './library/pools.js';
 import './live/set-builder.js';
 import './live/engine.js';
 import { liveBuildDrop, liveCue, lvBlendIn } from './live/cues.js';
+import { liveGenrePick } from './live/genre-picker.js';
 import { liveMoveNow, lvRestCC, lvUserOwns } from './live/moves.js';
 import { liveActDown, liveActUp } from './live/pads.js';
 import { liveJamEnd, liveJamStart } from './live/jam.js';
@@ -428,6 +429,7 @@ PROJ.t = projTitle;
       jamStart: liveJamStart,
       jamEnd: liveJamEnd,
       blend: lvBlendIn,
+      genre: liveGenrePick,
       move: liveMoveNow,
       restCC: lvRestCC,
       humApply: lvHumApply,

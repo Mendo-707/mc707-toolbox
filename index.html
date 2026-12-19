@@ -5345,7 +5345,8 @@ input[type='number'] {
   border-radius: 4px;
   background: color-mix(in srgb, var(--tc) 7%, transparent);
 }
-.lpHead {
+/* the Looper's playhead (not .lpHead, which is the genre picker's header) */
+.lpPlayhead {
   position: absolute;
   bottom: 0;
   width: 2px;
@@ -10795,6 +10796,21 @@ body[data-mode='scene'] #scene {
   border-top: 3px solid var(--tc);
   background: var(--panel);
 }
+.scnDockEmpty {
+  align-items: center;
+  justify-content: center;
+}
+.scnDockMsg {
+  max-width: 560px;
+  padding: 24px;
+  text-align: center;
+}
+.scnDockMsg h3 {
+  margin: 0 0 6px;
+}
+.scnDockMsg .hint {
+  margin: 0 0 14px;
+}
 .scnDockHead {
   display: flex;
   flex-wrap: wrap;
@@ -13485,8 +13501,9 @@ body[data-mode='scene'] #scene {
   align-items: center;
   justify-content: center;
   padding: 12px;
-  background: radial-gradient(1400px 700px at 50% 20%, rgb(0 0 0 / 30%), transparent), rgb(0 0 0 / 64%);
-  backdrop-filter: blur(4px);
+  /* no backdrop blur: the app behind keeps moving while a pattern plays, and blurring the whole screen
+     again every frame held playback to about 20 frames a second */
+  background: radial-gradient(1400px 700px at 50% 20%, rgb(0 0 0 / 30%), transparent), rgb(0 0 0 / 72%);
   animation: pbFade 0.16s ease-out;
 }
 @keyframes pbFade {
@@ -26276,6 +26293,7 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   var LATE = 0.25;
   var AHEAD = 0.2;
+  var ahead = () => TR.mode === "scenes" && TR.scn && TR.scn.pb ? 0.35 : AHEAD;
   var errToast = 0;
   function tickError(e, tick2) {
     TR.errs = (TR.errs || 0) + 1;
@@ -26301,7 +26319,7 @@ html.os-darwin.native-menu #menubar .mproj {
       TR.nextTime = ctx2.currentTime + 0.01;
       TR.late = (TR.late || 0) + 1;
     }
-    const horizon = ctx2.currentTime + AHEAD;
+    const horizon = ctx2.currentTime + ahead();
     while (TR.nextTime < horizon && !TR.ending) {
       const tick2 = TR.tick;
       try {
@@ -34031,7 +34049,7 @@ html.os-darwin.native-menu #menubar .mproj {
   document.addEventListener("fullscreenchange", syncFullBtn);
 
   // src/core/version.js
-  var VERSION = "2.2.3";
+  var VERSION = "2.2.4";
   var LINKS = {
     home: "https://github.com/Mendo-707/mc707-toolbox",
     releases: "https://github.com/Mendo-707/mc707-toolbox/releases",
@@ -43851,9 +43869,9 @@ html.os-darwin.native-menu #menubar .mproj {
       if (prev && tracks3.every((t) => prev.clips[t] === clips[t])) prev.b = b;
       else segs.push({ a, b, clips });
     }
-    const empty2 = (s) => tracks3.every((t) => s.clips[t] < 0);
-    while (segs.length && empty2(segs[0])) segs.shift();
-    while (segs.length && empty2(segs[segs.length - 1])) segs.pop();
+    const empty3 = (s) => tracks3.every((t) => s.clips[t] < 0);
+    while (segs.length && empty3(segs[0])) segs.shift();
+    while (segs.length && empty3(segs[segs.length - 1])) segs.pop();
     const out2 = [];
     for (const s of segs)
       for (let a = s.a; a < s.b; a += MAX_LEN) out2.push({ a, bars: Math.min(MAX_LEN, s.b - a), clips: s.clips });
@@ -56531,9 +56549,9 @@ html.os-darwin.native-menu #menubar .mproj {
       if (prev && prev.b === a && cells.every((x, t) => x ? sameClip(x, prev.cells[t]) : !prev.cells[t])) prev.b = b;
       else segs.push({ a, b, cells });
     }
-    const empty2 = (s) => s.cells.every((x) => !x);
-    while (segs.length && empty2(segs[0])) segs.shift();
-    while (segs.length && empty2(segs[segs.length - 1])) segs.pop();
+    const empty3 = (s) => s.cells.every((x) => !x);
+    while (segs.length && empty3(segs[0])) segs.shift();
+    while (segs.length && empty3(segs[segs.length - 1])) segs.pop();
     const clips = emptyClips(), out2 = [];
     let over = 0;
     for (const s of segs) {
@@ -57614,7 +57632,7 @@ html.os-darwin.native-menu #menubar .mproj {
         scheduleSave();
       }
     });
-    const p = pending(), n = p.clips.length + p.scenes.length, empty2 = !rows().length && !(S.scn && S.scn.clips.flat().some(Boolean));
+    const p = pending(), n = p.clips.length + p.scenes.length, empty3 = !rows().length && !(S.scn && S.scn.clips.flat().some(Boolean));
     return el(
       "header",
       { class: "scnTop" },
@@ -57667,10 +57685,10 @@ html.os-darwin.native-menu #menubar .mproj {
             {
               type: "button",
               class: "btn" + (n ? " on" : ""),
-              title: n ? "Write the " + n + " changed or new clips and scenes to the MC-707" : empty2 ? "Fill some clips and add a scene first" : "Everything is written",
+              title: n ? "Write the " + n + " changed or new clips and scenes to the MC-707" : empty3 ? "Fill some clips and add a scene first" : "Everything is written",
               onclick: () => writeChanged()
             },
-            n ? "Write " + n + " changes" : empty2 ? "Nothing to write yet" : "✓ All written"
+            n ? "Write " + n + " changes" : empty3 ? "Nothing to write yet" : "✓ All written"
           ),
           el(
             "button",
@@ -57770,7 +57788,7 @@ html.os-darwin.native-menu #menubar .mproj {
     );
   }
   function slot(t, k2, sel3, act) {
-    const q = S.scn, c = q.clips[t][k2], p = c && S.patterns[c.pat], st = clipState(q, S.patterns, t, k2), tn = toneOf(c), inScene = !!sel3 && sel3.pick[t] === k2, uses2 = c ? clipUses(q, t, k2) : 0, ck2 = checked(t, k2), cur2 = SC.edit && SC.t === t && SC.k === k2;
+    const q = S.scn, c = q.clips[t][k2], p = c && S.patterns[c.pat], st = clipState(q, S.patterns, t, k2), tn = toneOf(c), inScene = !!sel3 && sel3.pick[t] === k2, uses2 = c ? clipUses(q, t, k2) : 0, ck2 = checked(t, k2), cur2 = SC.t === t && SC.k === k2;
     const tip = p ? "Clip " + (k2 + 1) + ": " + p.name + (c.tr ? " (" + (c.tr > 0 ? "+" : "") + c.tr + ")" : "") + (tn ? ", tone " + tn.name : ", the clip’s own sound") + (c.pump ? ", pumps its " + (c.pump.mode === "level" ? "volume" : "filter") + " on the kicks" : "") + ". " + MARK_TIP[st] + ". " + (uses2 ? "In " + uses2 + " scene" + (uses2 === 1 ? "" : "s") : "In no scene yet") + (ck2 && ck2.notes ? ". On the MC-707 it holds notes (" + (ck2.name || "no name") + "): writing replaces them" : "") : "Clip " + (k2 + 1) + ": empty. Click to choose a pattern" + (ck2 ? ck2.notes ? ". On the MC-707 it holds notes (" + (ck2.name || "no name") + ")" : ". Empty on the MC-707 too" : "");
     return el(
       "button",
@@ -58002,13 +58020,6 @@ html.os-darwin.native-menu #menubar .mproj {
     SC.tab = v;
     SC.draw();
   }
-  function closeEdit() {
-    closeSound();
-    SC.edit = false;
-    SC.big = false;
-    undock();
-    SC.draw();
-  }
   function undock(later2 = false) {
     closeSound(later2);
     const ed = editorEl(), work = document.getElementById("work");
@@ -58114,18 +58125,39 @@ html.os-darwin.native-menu #menubar .mproj {
           SC.big ? "⤡ Collapse" : "⤢ Expand",
           () => (SC.big = !SC.big, SC.draw()),
           SC.big ? "Show the whole board again" : "Give the editor the board’s room"
+        )
+      )
+    );
+  }
+  function empty(t, k2) {
+    return el(
+      "div",
+      { class: "scnDock scnDockEmpty", style: "--tc:" + TRACK_COLORS[t] },
+      el(
+        "div",
+        { class: "scnDockMsg" },
+        el("h3", {}, "Edit a clip here"),
+        el(
+          "p",
+          { class: "hint" },
+          "Click a clip on the board and its notes and sound open here. Arrows move on the board, Enter edits, Space plays; right-click a clip, a track, a scene or a chip for more."
         ),
-        b("✕ Close", closeEdit, "Close the editor")
+        el(
+          "button",
+          { type: "button", class: "btn on", onclick: () => choosePattern(t, k2, () => editClip(t, k2)) },
+          "Choose a pattern for " + devNum(t) + " " + S.tracks[t].name + ", clip " + (k2 + 1) + "…"
+        )
       )
     );
   }
   function dock2(changed4) {
     const t = SC.t, k2 = SC.k, c = clipAt(t, k2), p = c && S.patterns[c.pat];
-    if (!SC.edit || !p) {
-      if (SC.edit) SC.edit = SC.big = false;
+    if (!p) {
+      SC.big = false;
       undock(true);
-      return null;
+      return empty(t, k2);
     }
+    SC.edit = true;
     if (!editorEl().isConnected) document.getElementById("work").append(editorEl());
     if (SC.tab === "sound") {
       const h = soundHost(t, k2);
@@ -58249,7 +58281,7 @@ html.os-darwin.native-menu #menubar .mproj {
       { label: "How It Plays on the MC-707…", action: sceneGuideOpen }
     ])
   };
-  function empty() {
+  function empty2() {
     return el(
       "div",
       { class: "scnEmpty" },
@@ -58285,7 +58317,7 @@ html.os-darwin.native-menu #menubar .mproj {
     if (!S.scn) {
       SC.edit = SC.big = false;
       undock(true);
-      host2.append(empty());
+      host2.append(empty2());
       return;
     }
     const wrap = el("div", { class: "sBoardWrap" });
@@ -65134,7 +65166,15 @@ html.os-darwin.native-menu #menubar .mproj {
       beat: 0
     }
   );
-  var liveTempo = () => LV.bpm;
+  function liveTempo() {
+    const g = LV.glide;
+    if (!g) return LV.bpm;
+    const x = (TR.tick - g.t0) / (g.t1 - g.t0);
+    if (x >= 1 || !(g.t1 > g.t0)) return LV.bpm;
+    if (x <= 0) return g.from;
+    const e = x * x * (3 - 2 * x);
+    return g.from + (LV.bpm - g.from) * e;
+  }
   var liveSwingAmt = () => LV.swing;
   (function fixLive() {
     if (LV.layout !== LV_LAYOUT) {
@@ -68673,10 +68713,10 @@ html.os-darwin.native-menu #menubar .mproj {
     const form2 = one(o.forms);
     const dark = ctx2.mood.dark >= 0.5;
     const pcsOf = (c) => (dark && c.tones.length > 2 ? [0, c.tones[2]] : c.tones).map((t) => (c.root + t) % 12);
-    const snap3 = (c, n, dir, ahead) => {
+    const snap3 = (c, n, dir, ahead2) => {
       const pcs = pcsOf(c);
       for (let d = 0; d <= 12; d++)
-        for (const x of ahead ? [n + Math.sign(dir) * d] : dir >= 0 ? [n + d, n - d] : [n - d, n + d])
+        for (const x of ahead2 ? [n + Math.sign(dir) * d] : dir >= 0 ? [n + d, n - d] : [n - d, n + d])
           if (pcs.includes((x % 12 + 12) % 12)) return x;
       return n;
     };
@@ -71310,7 +71350,7 @@ html.os-darwin.native-menu #menubar .mproj {
           layers ? el("span", { class: "lpLayers", title: layers + " layers (↶ takes the last overdub off)" }, "×" + layers) : null
         ),
         notes.length || rec ? riffRoll(notes, bars3, { cls: "mini" }) : el("div", { class: "lpEmpty" }),
-        el("i", { class: "lpHead", style: "display:none" })
+        el("i", { class: "lpPlayhead", style: "display:none" })
       ),
       el(
         "button",
@@ -71341,7 +71381,7 @@ html.os-darwin.native-menu #menubar .mproj {
     );
   }
   function head3(p, t) {
-    const h = p.querySelector(".lpHead");
+    const h = p.querySelector(".lpPlayhead");
     if (!h) return;
     const st = padState(t), now2 = riffHeard();
     let x = -1;
@@ -72852,9 +72892,9 @@ html.os-darwin.native-menu #menubar .mproj {
 
   // src/live/later.js
   var LATER = [];
-  function lvLater(t, nn, v, ahead, len, skip) {
-    const k2 = Math.floor(ahead + 1e-9);
-    LATER.push({ tick: TR.tick + k2, sub: Math.max(0, ahead - k2), t, nn, v, len, skip });
+  function lvLater(t, nn, v, ahead2, len, skip) {
+    const k2 = Math.floor(ahead2 + 1e-9);
+    LATER.push({ tick: TR.tick + k2, sub: Math.max(0, ahead2 - k2), t, nn, v, len, skip });
   }
   function lvLaterTick(tick2, nt, td) {
     for (let i = 0; i < LATER.length; i++) {
@@ -73885,6 +73925,7 @@ html.os-darwin.native-menu #menubar .mproj {
   function liveStart(idx, later2 = false) {
     if (BUSY.write) return void toast(BUSY.write);
     lvLaterClear();
+    LV.glide = null;
     if (REC.on) hooks.recStop();
     stopAll();
     ensureAudio();
@@ -74630,9 +74671,9 @@ html.os-darwin.native-menu #menubar .mproj {
       }
     }
     if (R5() < p * 0.45 && lvMelodicCount() < 3) {
-      const empty2 = [6, 7, 5].flatMap(tracksOf).filter((t) => !lvTop(t) && !LV.mute[t] && !lvEmute(t));
-      if (empty2.length) {
-        const t = lvRand(empty2), id = lvRand(lvFitIds(t, liveSwapIds(t), null, slotOf(t) === 6));
+      const empty3 = [6, 7, 5].flatMap(tracksOf).filter((t) => !lvTop(t) && !LV.mute[t] && !lvEmute(t));
+      if (empty3.length) {
+        const t = lvRand(empty3), id = lvRand(lvFitIds(t, liveSwapIds(t), null, slotOf(t) === 6));
         if (id) {
           const gf = facById(id), stay = Math.ceil(Math.max(U, (gf ? gf.bars : 1) * 32) / U) * U;
           LV.cues.push({ type: "guest", t, id, tick: end }, { type: "guestOut", t, id, tick: end + stay });
@@ -74929,15 +74970,24 @@ html.os-darwin.native-menu #menubar .mproj {
     if (b) b.value = LV.bpm;
     liveStatus(lvTickF());
   }
-  function lvBlendIn() {
+  function lvGenreIn(from) {
+    const r = LV.bpm / from, same = Math.abs(r - 2) < 0.08 || Math.abs(r - 0.5) < 0.02, big = Math.abs(LV.bpm - from) > 12;
+    return lvBlendIn({ bars: big && !same ? 4 : 2, from: same ? 0 : from });
+  }
+  function lvBlendIn(opts2 = {}) {
     LV.jam = null;
     LV.cues = LV.cues.filter(
       (c) => !["scene", "gap", "thin", "bov", "swap", "guest", "blend", "blendDrums"].includes(c.type) && !(c.type === "fill" && c.auto)
     );
-    const t0 = lvBoundary(1), bars3 = Math.random() < 0.5 ? 2 : 4, end = t0 + bars3 * 32;
+    const t0 = lvBoundary(1), bars3 = opts2.bars || (LV.entry === "hard" ? 1 : 2), end = t0 + bars3 * 32;
+    LV.glide = opts2.from && Math.abs(opts2.from - LV.bpm) >= 1 ? { from: opts2.from, t0, t1: end } : null;
     LV.cues.push({ type: "blend", tick: t0 });
-    LV.cues.push({ type: "blendDrums", tick: t0 + Math.max(1, Math.floor(bars3 / 2)) * 32 });
-    LV.cues.push({ type: "scene", idx: 0, tick: end });
+    const k2 = trackOf(0);
+    if (LV.fills && bars3 > 1 && LV.fillIds.length && lvTop(k2)) {
+      const f = facById(lvRand(LV.fillIds));
+      if (f) LV.cues.push({ type: "fill", tick: end - 32, end, f, auto: true });
+    }
+    LV.cues.push({ type: "scene", idx: 0, tick: end, hard: true, fresh: true });
     lvSortCues();
     LV.ver++;
     return bars3;
@@ -77741,7 +77791,7 @@ html.os-darwin.native-menu #menubar .mproj {
             liveNewSet();
             if (lvOn()) {
               const bars3 = lvBlendIn();
-              toast("New patterns: down to the drums, the new set comes in over " + bars3 + " bars");
+              toast("New patterns: down to the drums, the new set lands in " + bars3 + (bars3 === 1 ? " bar" : " bars"));
             } else toast("New set built from " + lvStyle().name);
             liveRender();
           },
@@ -79224,7 +79274,7 @@ html.os-darwin.native-menu #menubar .mproj {
       n++;
     };
     for (const d of rtMcDevs()) {
-      const L3 = d.label;
+      const L3 = d.label.replace(/_/g, " ");
       let m;
       if (m = /track\s*(\d)/i.exec(L3)) set2("t" + (+m[1] - 1), d.deviceId);
       else if (/\b(mix|master|main)\b/i.test(L3)) set2("mix", d.deviceId);
@@ -81649,7 +81699,7 @@ html.os-darwin.native-menu #menubar .mproj {
     );
   }
   function kitPadPanel(o) {
-    const p = o.pad, empty2 = p.inst <= 1, sign = (v) => (v > 0 ? "+" : "") + v;
+    const p = o.pad, empty3 = p.inst <= 1, sign = (v) => (v > 0 ? "+" : "") + v;
     const set2 = (k2) => (v) => o.change({ [k2]: v });
     return el(
       "div",
@@ -81663,7 +81713,7 @@ html.os-darwin.native-menu #menubar .mproj {
           {
             type: "button",
             class: "btn sm",
-            disabled: empty2,
+            disabled: empty3,
             title: "The one before in its group",
             "aria-label": "Previous sound in its group",
             onclick: () => o.step(-1)
@@ -81672,16 +81722,16 @@ html.os-darwin.native-menu #menubar .mproj {
         ),
         el(
           "span",
-          { class: "kbPadInst" + (empty2 ? " none" : "") },
-          empty2 ? "Empty: pick a sound in the list" : o.name(p.inst),
-          empty2 ? null : el("small", {}, " " + o.group(p.inst))
+          { class: "kbPadInst" + (empty3 ? " none" : "") },
+          empty3 ? "Empty: pick a sound in the list" : o.name(p.inst),
+          empty3 ? null : el("small", {}, " " + o.group(p.inst))
         ),
         el(
           "button",
           {
             type: "button",
             class: "btn sm",
-            disabled: empty2,
+            disabled: empty3,
             title: "The next one in its group",
             "aria-label": "Next sound in its group",
             onclick: () => o.step(1)
@@ -81693,31 +81743,31 @@ html.os-darwin.native-menu #menubar .mproj {
           {
             type: "button",
             class: "btn sm",
-            disabled: empty2 || o.busy,
+            disabled: empty3 || o.busy,
             title: o.busy ? "Not while the instruments are being recorded" : "Hear it (or press its key)",
             onclick: o.hear
           },
           "Hear"
         ),
-        el("button", { type: "button", class: "btn sm", disabled: empty2, onclick: o.clear }, "Clear")
+        el("button", { type: "button", class: "btn sm", disabled: empty3, onclick: o.clear }, "Clear")
       ),
       el(
         "div",
         { class: "kbKnobs" },
-        knob3("Level", p.level ?? 110, 0, 127, 110, (v) => String(v), set2("level"), empty2),
-        knob3("Pan", p.pan || 0, -64, 63, 0, (v) => v ? v < 0 ? "L" + -v : "R" + v : "C", set2("pan"), empty2),
-        knob3("Reverb", p.rev ?? 60, 0, 127, 60, (v) => String(v), set2("rev"), empty2),
-        knob3("Tune", p.tune || 0, -24, 24, 0, (v) => sign(v) + " st", set2("tune"), empty2),
-        knob3("Fine", p.fine || 0, -50, 50, 0, (v) => sign(v) + " ct", set2("fine"), empty2),
+        knob3("Level", p.level ?? 110, 0, 127, 110, (v) => String(v), set2("level"), empty3),
+        knob3("Pan", p.pan || 0, -64, 63, 0, (v) => v ? v < 0 ? "L" + -v : "R" + v : "C", set2("pan"), empty3),
+        knob3("Reverb", p.rev ?? 60, 0, 127, 60, (v) => String(v), set2("rev"), empty3),
+        knob3("Tune", p.tune || 0, -24, 24, 0, (v) => sign(v) + " st", set2("tune"), empty3),
+        knob3("Fine", p.fine || 0, -50, 50, 0, (v) => sign(v) + " ct", set2("fine"), empty3),
         el(
           "label",
-          { class: "kbKnob" + (empty2 ? " off" : "") },
+          { class: "kbKnob" + (empty3 ? " off" : "") },
           el("span", {}, "Choke"),
           el(
             "select",
             {
               "aria-label": "Choke group",
-              disabled: empty2,
+              disabled: empty3,
               title: "Pads in the same group cut each other off (an open hat stopped by the closed hat)",
               onchange: (e) => o.change({ choke: +e.target.value })
             },
@@ -81731,7 +81781,7 @@ html.os-darwin.native-menu #menubar .mproj {
       el(
         "p",
         { class: "hint" },
-        p.choke && !empty2 ? "Choke group " + p.choke + ": pads in the same group cut each other off (hats get group 1 by themselves). " : "",
+        p.choke && !empty3 ? "Choke group " + p.choke + ": pads in the same group cut each other off (hats get group 1 by themselves). " : "",
         "Double-click a slider to put it back."
       )
     );
@@ -84962,7 +85012,16 @@ html.os-darwin.native-menu #menubar .mproj {
     const pick8 = (id) => {
       close3();
       remember2(id);
-      if (id !== LV.style || !LV.scenes.length) liveNewSet(id);
+      if (id !== LV.style || !LV.scenes.length) {
+        const playing3 = lvOn() && LV.scenes.length, from = liveTempo();
+        liveNewSet(id);
+        if (playing3) {
+          const bars3 = lvGenreIn(from);
+          toast(
+            lvStyle().name + " comes in over " + bars3 + " bars" + (LV.glide ? ", the tempo gliding from " + Math.round(from) + " to " + LV.bpm + " BPM" : "")
+          );
+        }
+      }
       liveRender();
     };
     let fam = cur2.fam || FAMS[0], q = "";
@@ -85181,8 +85240,8 @@ html.os-darwin.native-menu #menubar .mproj {
         for (const c of grid2.querySelectorAll(".lpStyle")) {
           if (c === b) continue;
           const r = c.getBoundingClientRect(), ox = r.left - r0.left, oy = r.top - r0.top;
-          const ahead = dy ? Math.sign(oy) === dy && Math.abs(oy) > 4 : Math.abs(oy) < 4 && Math.sign(ox) === dx;
-          if (!ahead) continue;
+          const ahead2 = dy ? Math.sign(oy) === dy && Math.abs(oy) > 4 : Math.abs(oy) < 4 && Math.sign(ox) === dx;
+          if (!ahead2) continue;
           const sc2 = dy ? Math.abs(oy) * 1e3 + Math.abs(ox) : Math.abs(ox);
           if (sc2 < bs) bs = sc2, best = c;
         }
@@ -89526,13 +89585,21 @@ html.os-darwin.native-menu #menubar .mproj {
   function tick() {
     W4.raf = requestAnimationFrame(tick);
     if (!W4.box) return;
-    const on3 = TR.playing && TR.mode === "scenes" && TR.scn && TR.scn.pb;
+    const on3 = !!(TR.playing && TR.mode === "scenes" && TR.scn && TR.scn.pb);
     if (W4.playing && !on3) W4.playing = false, head4();
-    W4.box.classList.toggle("playing", !!on3);
-    if (on3) {
-      const st = (TR.tick - TR.scn.from) % (PB.ctx.bars * 32) / 2;
-      W4.box.style.setProperty("--st", st.toFixed(2));
-      W4.box.querySelectorAll(".pbCvWrap[data-span]").forEach((w) => w.classList.toggle("phOut", st < +w.dataset.from || st >= +w.dataset.from + +w.dataset.span));
+    if (on3 !== W4.on) W4.box.classList.toggle("playing", W4.on = on3);
+    if (!on3) return;
+    const st = ((TR.tick - TR.scn.from) % (PB.ctx.bars * 32) / 2).toFixed(2);
+    if (st === W4.st && W4.phs) return;
+    W4.st = st;
+    if (!W4.phs || !W4.phs[0] || !W4.phs[0].isConnected) {
+      W4.phs = [...W4.box.querySelectorAll(".pbPh")];
+      W4.wraps = [...W4.box.querySelectorAll(".pbCvWrap[data-span]")];
+    }
+    for (const ph of W4.phs) ph.style.setProperty("--st", st);
+    for (const w of W4.wraps) {
+      const out2 = +st < +w.dataset.from || +st >= +w.dataset.from + +w.dataset.span;
+      if (out2 !== w.classList.contains("phOut")) w.classList.toggle("phOut", out2);
     }
   }
   async function askName(what) {
@@ -89734,21 +89801,21 @@ html.os-darwin.native-menu #menubar .mproj {
       el("div", { class: "pbBody" }, body)
     );
     W4.box.dataset.screen = sc2;
+    W4.phs = null;
+    W4.on = void 0;
+    W4.st = "";
     if (W4.ro) W4.ro.disconnect();
     const redraw2 = () => W4.displays.forEach((d) => d.draw());
-    requestAnimationFrame(() => {
-      redraw2();
-      requestAnimationFrame(redraw2);
-    });
-    if (window.ResizeObserver) {
-      let raf3 = 0, first = true;
-      W4.ro = new ResizeObserver(() => {
-        if (first) return void (first = false);
-        cancelAnimationFrame(raf3);
-        raf3 = requestAnimationFrame(redraw2);
-      });
-      W4.box.querySelectorAll(".pbStage, .pbBand").forEach((x) => W4.ro.observe(x));
-    }
+    let raf3 = 0;
+    const soon = () => {
+      cancelAnimationFrame(raf3);
+      raf3 = requestAnimationFrame(redraw2);
+    };
+    const stages = W4.box.querySelectorAll(".pbStage, .pbBand");
+    if (window.ResizeObserver && stages.length) {
+      W4.ro = new ResizeObserver(soon);
+      stages.forEach((x) => W4.ro.observe(x));
+    } else soon();
   }
   function onKey4(e) {
     if (!W4.ov) return;
@@ -89795,6 +89862,7 @@ html.os-darwin.native-menu #menubar .mproj {
   }
   function patternBuilderOpen(type, fromClip = false) {
     close2(fromClip);
+    if (type && !/^full/.test(type) && !DRUMS2.includes(type) && !TYPES2.includes(type)) type = "";
     if (type && /^full/.test(type)) PB.screen = "drums";
     else if (type) {
       if (DRUMS2.includes(type)) PB.screen = "drums", PB.drumTab = type;
@@ -94076,6 +94144,7 @@ html.os-darwin.native-menu #menubar .mproj {
         jamStart: liveJamStart,
         jamEnd: liveJamEnd,
         blend: lvBlendIn,
+        genre: liveGenrePick,
         move: liveMoveNow,
         restCC: lvRestCC,
         humApply: lvHumApply,

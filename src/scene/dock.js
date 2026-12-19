@@ -1,4 +1,5 @@
-// Scene Mode's clip editor, under the board: Notes is Song Mode's own pattern editor (steps, piano roll,
+// Scene Mode's clip editor, always under the board (it follows the selected clip; an empty clip shows how
+// to fill it): Notes is Song Mode's own pattern editor (steps, piano roll,
 // velocity, length and its tools), Sound the ZenCore editor with its Sound browser (sound-tab.js), both
 // for the selected clip. Above it, the clip's own controls: which clip, the clip before or after, the
 // pattern, tone and transpose, the scenes that play it, an own copy of a pattern other clips share,
@@ -35,14 +36,6 @@ export function editClip(t, k, tab) {
 function setTab(v) {
   if (v === 'notes') closeSound();
   SC.tab = v;
-  SC.draw();
-}
-/** Close the editor (the board gets the room back). */
-export function closeEdit() {
-  closeSound();
-  SC.edit = false;
-  SC.big = false;
-  undock();
   SC.draw();
 }
 /** Put the editor back in Song Mode and let go of the pattern (later: while Scene Mode draws). */
@@ -177,14 +170,36 @@ function head(t, k, c) {
         SC.big ? '⤡ Collapse' : '⤢ Expand',
         () => ((SC.big = !SC.big), SC.draw()),
         SC.big ? 'Show the whole board again' : 'Give the editor the board’s room'
+      )
+    )
+  );
+}
+
+/* the selected clip is empty: what the editor shows until it has a pattern */
+function empty(t, k) {
+  return el(
+    'div',
+    { class: 'scnDock scnDockEmpty', style: '--tc:' + TRACK_COLORS[t] },
+    el(
+      'div',
+      { class: 'scnDockMsg' },
+      el('h3', {}, 'Edit a clip here'),
+      el(
+        'p',
+        { class: 'hint' },
+        'Click a clip on the board and its notes and sound open here. Arrows move on the board, Enter edits, Space plays; right-click a clip, a track, a scene or a chip for more.'
       ),
-      b('✕ Close', closeEdit, 'Close the editor')
+      el(
+        'button',
+        { type: 'button', class: 'btn on', onclick: () => choosePattern(t, k, () => editClip(t, k)) },
+        'Choose a pattern for ' + devNum(t) + ' ' + S.tracks[t].name + ', clip ' + (k + 1) + '…'
+      )
     )
   );
 }
 
 /**
- * The editor for the selected clip, or null when it is closed.
+ * The editor for the selected clip (always there while there are scenes).
  * @param {() => void} changed  runs after edits in the editor, to redraw the board
  */
 export function dock(changed) {
@@ -192,11 +207,12 @@ export function dock(changed) {
     k = SC.k,
     c = clipAt(t, k),
     p = c && S.patterns[c.pat];
-  if (!SC.edit || !p) {
-    if (SC.edit) SC.edit = SC.big = false;
+  if (!p) {
+    SC.big = false;
     undock(true);
-    return null;
+    return empty(t, k);
   }
+  SC.edit = true;
   /* the editor draws into the page, so it has to be in it while the pattern opens */
   if (!editorEl().isConnected) document.getElementById('work').append(editorEl());
   if (SC.tab === 'sound') {

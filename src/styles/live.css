@@ -2289,7 +2289,8 @@ input[type='number'] {
   border-radius: 4px;
   background: color-mix(in srgb, var(--tc) 7%, transparent);
 }
-.lpHead {
+/* the Looper's playhead (not .lpHead, which is the genre picker's header) */
+.lpPlayhead {
   position: absolute;
   bottom: 0;
   width: 2px;

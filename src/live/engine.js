@@ -813,6 +813,7 @@ export function liveTick(tick, nt, td) {
 export function liveStart(idx, later = false) {
   if (BUSY.write) return void toast(BUSY.write);
   lvLaterClear();
+  LV.glide = null;
   if (REC.on) hooks.recStop();
   stopAll();
   ensureAudio();

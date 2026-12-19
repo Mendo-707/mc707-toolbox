@@ -301,7 +301,7 @@ function pad(t, chosen) {
           : null
       ),
       notes.length || rec ? riffRoll(notes, bars, { cls: 'mini' }) : el('div', { class: 'lpEmpty' }),
-      el('i', { class: 'lpHead', style: 'display:none' })
+      el('i', { class: 'lpPlayhead', style: 'display:none' })
     ),
     el(
       'button',
@@ -333,7 +333,7 @@ function pad(t, chosen) {
 }
 /* the playhead along a pad's roll, and the count-in filling its button */
 function head(p, t) {
-  const h = p.querySelector('.lpHead');
+  const h = p.querySelector('.lpPlayhead');
   if (!h) return;
   const st = padState(t),
     now = riffHeard();

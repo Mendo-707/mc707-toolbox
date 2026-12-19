@@ -229,13 +229,22 @@ test('Scene Mode: the screen fills a clip from the picker, opens it in the edito
   assert.equal(await page.locator('#scene .scRowC .scChip').nth(3).textContent(), '1');
   await page.locator('.scnDockHead button', { hasText: 'Expand' }).click();
   assert.equal(await page.locator('#scene .sbRow:not(.sbHead)').count(), 1, 'the board keeps only this track');
-  await page.locator('.scnDockHead button', { hasText: 'Close' }).click();
-  assert.equal(await page.evaluate(() => document.getElementById('editor').parentNode.id), 'work');
+  await page.locator('.scnDockHead button', { hasText: 'Collapse' }).click();
+  assert.equal(await page.locator('#scene .sbRow:not(.sbHead)').count(), 16, 'the whole board again');
+  /* the editor stays under the board; an empty clip shows how to fill it */
+  await page.locator('#scene .sbClip[data-t="3"][data-k="0"]').click();
+  await page.keyboard.press('ArrowDown');
+  await page.locator('#scene .scnDockEmpty').waitFor();
+  await page.keyboard.press('ArrowUp');
+  await page.locator('#scene .scnDock #editor').waitFor();
   /* Space plays the chain, and again stops */
   await page.keyboard.press('Space');
   await page.waitForFunction(() => window.__app.TR.playing && window.__app.TR.mode === 'scenes');
   await page.keyboard.press('Space');
   await page.waitForFunction(() => !window.__app.TR.playing);
+  /* leaving Scene Mode gives the editor back to Song Mode */
+  await page.evaluate(() => window.__app.scene.setMode('song'));
+  assert.equal(await page.evaluate(() => document.getElementById('editor').parentNode.id), 'work');
   assert.deepEqual(errors, []);
 });
 
